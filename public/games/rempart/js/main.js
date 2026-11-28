@@ -22,9 +22,14 @@ const COULEUR_ENNEMI = { rodeur: '#a0522d', filou: '#c0703a', cuirasse: '#5b5f66
 const NOMS_SPECIAUX = { canons: 'Deux canons', zone: 'Gel en zone', brise: 'Brise-armure' };
 
 /* ------------------------------------------------------------ état */
+/** Graphismes : « ultra » (rendu réaliste, PC par défaut) ou « normal » (plus léger, téléphone par défaut). */
+function qualiteGraphismes() {
+  try { const q = localStorage.getItem('rempart.graphismes'); if (q === 'ultra' || q === 'normal') return q; } catch {}
+  return mobile ? 'normal' : 'ultra';
+}
 let monde;
 try {
-  monde = creerMonde($('#scene'), { mobile });
+  monde = creerMonde($('#scene'), { mobile, qualite: qualiteGraphismes() });
 } catch (err) {
   document.body.innerHTML = '<p class="sans-js">Votre appareil ne permet pas la 3D (WebGL). REMPART ne peut pas démarrer.</p>';
   throw err;
@@ -750,6 +755,12 @@ function majSon() {
   for (const id of ['#b-musique', '#b-musique2']) $(id).setAttribute('aria-pressed', son.reglage('musique'));
 }
 for (const id of ['#b-son', '#b-son2']) $(id).addEventListener('click', () => { son.debloquer(); son.basculer('son'); majSon(); });
+// Changer la qualité recrée tout le rendu : on recharge la page.
+$('#b-graphismes').textContent = qualiteGraphismes() === 'ultra' ? '✨ Graphismes : Ultra' : '✨ Graphismes : Normal';
+$('#b-graphismes').addEventListener('click', () => {
+  try { localStorage.setItem('rempart.graphismes', qualiteGraphismes() === 'ultra' ? 'normal' : 'ultra'); } catch {}
+  location.reload();
+});
 for (const id of ['#b-musique', '#b-musique2']) $(id).addEventListener('click', () => { son.debloquer(); son.basculer('musique'); majSon(); });
 majSon();
 

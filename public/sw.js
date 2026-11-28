@@ -10,7 +10,7 @@
  * plus cher qu'une poignée de millisecondes de latence.
  */
 
-const VERSION = 'v224';
+const VERSION = 'v225';
 const CACHE = `insert-coin-${VERSION}`;
 
 /** Coquille de l'application : tout ce qu'il faut pour jouer hors connexion. */
@@ -203,6 +203,7 @@ const SHELL = [
   '/games/rempart/js/main.js',
   '/games/rempart/js/modeles3d.js',
   '/games/rempart/js/monde3d.js',
+  '/games/rempart/js/postfx.js',
   '/games/rempart/js/sons.js',
   '/shared/rempart/donnees.js',
   '/shared/rempart/ia.js',

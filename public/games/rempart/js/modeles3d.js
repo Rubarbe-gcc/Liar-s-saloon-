@@ -11,7 +11,90 @@ import * as THREE from '../../../vendor/three/three.module.min.js';
 
 const G = {}, M = {};
 const geo = (k, f) => (G[k] ??= f());
-const mat = (k, o) => (M[k] ??= new THREE.MeshStandardMaterial({ flatShading: true, roughness: 0.72, metalness: 0.08, ...o }));
+let facettes = true; // false en qualité Ultra : rendu lisse
+const mat = (k, o) => (M[k] ??= usureAuto(new THREE.MeshStandardMaterial({ flatShading: facettes, roughness: 0.72, metalness: 0.08, ...o })));
+/** Qualité Ultra : tous les matériaux des modèles passent en rendu lisse (les reflets de l'environnement font le reste). */
+export function lisserModeles() {
+  facettes = false;
+  for (const m of Object.values(M)) { m.flatShading = false; usureAuto(m); m.needsUpdate = true; }
+}
+
+/* --------------------------------------------- usure des surfaces (Ultra) */
+const BRUIT3 = `
+float h31(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float b3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h31(i), h31(i + vec3(1,0,0)), f.x), mix(h31(i + vec3(0,1,0)), h31(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(h31(i + vec3(0,0,1)), h31(i + vec3(1,0,1)), f.x), mix(h31(i + vec3(0,1,1)), h31(i + vec3(1,1,1)), f.x), f.y), f.z); }
+float f3(vec3 p){ return b3(p) * 0.55 + b3(p * 2.13 + 4.1) * 0.3 + b3(p * 4.37 + 9.3) * 0.15; }
+`;
+/**
+ * Usure d'un matériau, en coordonnées de l'objet (elle suit le modèle) :
+ * 'metal' : rayures, taches de rouille, rugosité irrégulière ; 'rouille' (les Rouilleux) : beaucoup
+ * plus de rouille et de crasse ; 'peint' : pierre, bois ou peinture irréguliers, éclats.
+ * Partout : un micro-relief (bump) et de la poussière au pied (hauteur dans le monde).
+ */
+function usure(m, genre) {
+  if (m.userData.usure) return m;
+  m.userData.usure = genre;
+  const rouille = genre === 'rouille' ? 0.55 : genre === 'metal' ? 0.18 : 0.0;
+  m.customProgramCacheKey = () => 'usure-' + genre;
+  m.onBeforeCompile = sh => {
+    sh.vertexShader = 'varying vec3 vObj;\nvarying float vHaut;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nvObj = position;\nvHaut = (modelMatrix * vec4(transformed, 1.0)).y;');
+    sh.fragmentShader = 'varying vec3 vObj;\nvarying float vHaut;\n' + BRUIT3 + `
+// Pierres taillées autour d'un axe vertical : rangées de 0,085, blocs de 0,15 décalés d'une rangée à l'autre.
+vec2 blocs(vec3 p){
+  float rr = length(p.xz);
+  if (rr < 0.05) return vec2(-1.0);
+  float v = p.y / 0.12, u = atan(p.z, p.x) * rr / 0.21 + floor(v) * 0.5;
+  return vec2(floor(u), floor(v));
+}
+float bloc(vec3 p){ // distance au joint le plus proche (0 = dans le joint)
+  float rr = length(p.xz);
+  float v = p.y / 0.12, u = atan(p.z, p.x) * rr / 0.21 + floor(v) * 0.5;
+  vec2 f = fract(vec2(u, v));
+  return min(min(f.x, 1.0 - f.x) * 0.21 / 0.12, min(f.y, 1.0 - f.y));
+}
+float hauteurUsure(vec3 p){
+  ${genre === 'pierre'
+    ? 'return smoothstep(0.02, 0.16, bloc(p)) * 0.9 + f3(p * 18.0) * 0.12;'
+    : `return f3(p * 14.0) * 0.6 + b3(p * vec3(90.0, 6.0, 90.0)) * ${genre === 'peint' ? '0.15' : '0.4'} + b3(p * 45.0) * 0.25;`}
+}
+` + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float uN = f3(vObj * 7.0), uR = f3(vObj * 3.2 + 11.0);
+float uTache = ${rouille > 0 ? `smoothstep(${(0.72 - rouille * 0.35).toFixed(3)}, ${(0.84 - rouille * 0.3).toFixed(3)}, uR)` : '0.0'};
+diffuseColor.rgb *= 0.86 + uN * 0.28;
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.14, 0.06) * (0.7 + uN * 0.6), uTache * 0.85);
+float uPied = smoothstep(0.35, 0.0, vHaut);
+diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.55, 0.45), uPied * 0.55);
+${genre === 'peint' ? 'diffuseColor.rgb *= 1.0 - smoothstep(0.78, 0.9, f3(vObj * 22.0)) * 0.25;' : ''}
+${genre === 'pierre' ? `{
+  vec2 bq = blocs(vObj);
+  diffuseColor.rgb *= mix(0.42, 0.8 + 0.4 * h31(vec3(bq, 3.0)), bq.x > -0.5 ? smoothstep(0.02, 0.09, bloc(vObj)) : 1.0);
+}` : ''}`)
+      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+roughnessFactor = clamp(roughnessFactor + (f3(vObj * 18.0) - 0.5) * 0.3 + uTache * 0.45 + uPied * 0.2
+  - b3(vObj * vec3(120.0, 5.0, 120.0)) * ${genre === 'peint' ? '0.0' : '0.22'}, 0.08, 1.0);`)
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor *= 1.0 - uTache * 0.8;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+{
+  float hgt = hauteurUsure(vObj) * ${genre === 'rouille' ? '0.012' : genre === 'pierre' ? '0.02' : '0.007'};
+  vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), vN = normal;
+  vec3 r1 = cross(sy, vN), r2 = cross(vN, sx);
+  float det = dot(sx, r1);
+  vec3 grad = sign(det) * (dFdx(hgt) * r1 + dFdy(hgt) * r2);
+  normal = normalize(abs(det) * vN - grad);
+}`);
+  };
+  m.needsUpdate = true;
+  return m;
+}
+/** Choisit l'usure selon le matériau (rien sur ce qui brille ou se voit à travers). */
+function usureAuto(m, genre) {
+  if (facettes || m.transparent || (m.emissiveIntensity > 0.5 && m.emissive && m.emissive.getHex() !== 0)) return m;
+  return usure(m, genre || (m.metalness >= 0.45 ? 'metal' : 'peint'));
+}
 
 function piece(g, m, x = 0, y = 0, z = 0, parent = null) {
   const o = new THREE.Mesh(g, m);
@@ -22,12 +105,34 @@ function piece(g, m, x = 0, y = 0, z = 0, parent = null) {
   return o;
 }
 
-const cyl = (rt, rb, h, s = 8) => geo(`cyl${rt},${rb},${h},${s}`, () => new THREE.CylinderGeometry(rt, rb, h, s));
-const boite = (x, y, z) => geo(`box${x},${y},${z}`, () => new THREE.BoxGeometry(x, y, z));
-const boule = (r, w = 10, h = 8) => geo(`sph${r},${w},${h}`, () => new THREE.SphereGeometry(r, w, h));
+// En Ultra, les formes ont plus de segments et les boîtes des arêtes arrondies (qui accrochent la lumière).
+const seg = s => (facettes ? s : Math.min(36, Math.round(s * 2)));
+const cyl = (rt, rb, h, s = 8) => geo(`cyl${rt},${rb},${h},${seg(s)}`, () => new THREE.CylinderGeometry(rt, rb, h, seg(s)));
+const boite = (x, y, z) => geo(`box${x},${y},${z},${facettes}`, () => (facettes ? new THREE.BoxGeometry(x, y, z) : boiteArrondie(x, y, z, Math.min(x, y, z) * 0.14)));
+const boule = (r, w = 10, h = 8) => geo(`sph${r},${seg(w)},${seg(h)}`, () => new THREE.SphereGeometry(r, seg(w), Math.max(4, Math.round(seg(h) * 0.8))));
 const octa = r => geo(`oct${r}`, () => new THREE.OctahedronGeometry(r));
-const cone = (r, h, s = 6) => geo(`cone${r},${h},${s}`, () => new THREE.ConeGeometry(r, h, s));
-const tore = (r, t, s = 8, n = 16) => geo(`tor${r},${t}`, () => new THREE.TorusGeometry(r, t, s, n));
+const cone = (r, h, s = 6) => geo(`cone${r},${h},${seg(s)}`, () => new THREE.ConeGeometry(r, h, seg(s)));
+const tore = (r, t, s = 8, n = 16) => geo(`tor${r},${t},${seg(s)}`, () => new THREE.TorusGeometry(r, t, seg(s), seg(n)));
+
+/** Une boîte aux arêtes arrondies (rayon r), normales lisses. */
+function boiteArrondie(w, h, d, r) {
+  const g = new THREE.BoxGeometry(w, h, d, 4, 4, 4);
+  const p = g.attributes.position, n = g.attributes.normal, v = new THREE.Vector3(), c = new THREE.Vector3();
+  const ix = w / 2 - r, iy = h / 2 - r, iz = d / 2 - r;
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    c.set(Math.max(-ix, Math.min(ix, v.x)), Math.max(-iy, Math.min(iy, v.y)), Math.max(-iz, Math.min(iz, v.z)));
+    const dir = v.sub(c);
+    if (dir.lengthSq() < 1e-12) continue;
+    dir.normalize();
+    p.setXYZ(i, c.x + dir.x * r, c.y + dir.y * r, c.z + dir.z * r);
+    n.setXYZ(i, dir.x, dir.y, dir.z);
+  }
+  return g;
+}
+
+/** Un matériau de pierre taillée (en Ultra : blocs, joints, relief). */
+const pierre = (k, o) => (M[k] ??= (facettes ? usureAuto : m => usure(m, 'pierre'))(new THREE.MeshStandardMaterial({ flatShading: facettes, roughness: 0.85, metalness: 0.02, ...o })));
 
 const lueur = (couleur, i = 1.2) => mat(`lueur${couleur}${i}`, { color: couleur, emissive: couleur, emissiveIntensity: i, roughness: 0.4 });
 
@@ -42,8 +147,8 @@ const SOCLES = [
 
 function socle(niveau, accent, g, eclat = accent) {
   const s = SOCLES[niveau - 1];
-  piece(cyl(s.r + 0.08, s.r + 0.11, 0.1, 8), mat(`socleBas${niveau}`, { color: s.bas }), 0, 0.05, 0, g);
-  piece(cyl(s.r, s.r + 0.06, s.h, 8), mat(`socle${niveau}`, { color: s.corps }), 0, 0.1 + s.h / 2, 0, g);
+  piece(cyl(s.r + 0.08, s.r + 0.11, 0.1, 8), pierre(`socleBas${niveau}`, { color: s.bas, roughness: 0.9 }), 0, 0.05, 0, g);
+  piece(cyl(s.r, s.r + 0.06, s.h, 8), pierre(`socle${niveau}`, { color: s.corps, roughness: 0.88 }), 0, 0.1 + s.h / 2, 0, g);
   if (niveau >= 2) piece(cyl(s.r + 0.02, s.r + 0.02, 0.06, 8), niveau >= 3 ? OR : METAL, 0, 0.1 + s.h * 0.72, 0, g);
   if (niveau >= 3) {
     for (let i = 0; i < 4; i++) {
@@ -323,7 +428,7 @@ const ROUILLE = '#a0522d', ROUILLE_SOMBRE = '#6e3b1f', FER = '#5a5a5a';
 function matsPropres() {
   const liste = [];
   const m = (couleur, o = {}) => {
-    const x = new THREE.MeshStandardMaterial({ color: couleur, flatShading: true, roughness: 0.7, metalness: 0.2, ...o });
+    const x = usureAuto(new THREE.MeshStandardMaterial({ color: couleur, flatShading: facettes, roughness: 0.7, metalness: 0.2, ...o }), 'rouille');
     liste.push(x);
     return x;
   };
