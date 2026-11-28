@@ -89,6 +89,10 @@ export function creerRendu(canvas) {
   const g = canvas.getContext('2d');
   let W = 0, H = 0, dpr = 1;
   let fond = null;
+  // Post-traitement cinématique : bloom (lueur diffuse), grain.
+  let bloomA = null, bloomB = null, grain = null, grainMotif = null;
+  const supporteFiltre = (() => { try { const c = document.createElement('canvas').getContext('2d'); c.filter = 'blur(2px)'; return c.filter === 'blur(2px)'; } catch { return false; } })();
+  const QUALITE = !(typeof navigator !== 'undefined' && navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 3);
   let zone = { haut: 70, bas: 140 };
   let vue = { s: 1, cx: 0, cy: 0, rot: 0 };
   let secousse = 0;
@@ -109,13 +113,68 @@ export function creerRendu(canvas) {
     fond.width = canvas.width; fond.height = canvas.height;
     const f = fond.getContext('2d');
     f.scale(dpr, dpr);
-    f.fillStyle = '#03060c'; f.fillRect(0, 0, W, H);
-    const rad = f.createRadialGradient(W / 2, H / 2, 0, W / 2, H / 2, Math.max(W, H) * 0.7);
-    rad.addColorStop(0, 'rgba(14,40,80,.55)'); rad.addColorStop(1, 'rgba(0,0,0,0)');
+
+    // Fond profond : nuit bleutée, lueur centrale, brume de profondeur.
+    f.fillStyle = '#01030a'; f.fillRect(0, 0, W, H);
+    let rad = f.createRadialGradient(W / 2, H * 0.42, 0, W / 2, H * 0.42, Math.max(W, H) * 0.8);
+    rad.addColorStop(0, 'rgba(18,52,104,.6)'); rad.addColorStop(0.55, 'rgba(8,22,48,.25)'); rad.addColorStop(1, 'rgba(0,0,0,0)');
     f.fillStyle = rad; f.fillRect(0, 0, W, H);
+
+    // Un « sol de données » en perspective, dans le bas : des lignes qui fuient.
+    f.save();
+    f.beginPath(); f.rect(0, H * 0.52, W, H * 0.48); f.clip();
+    const hor = H * 0.52, vx = W / 2;
     f.lineWidth = 1;
-    for (let x = 0; x < W; x += 28) { f.strokeStyle = x % 140 === 0 ? 'rgba(46,242,255,.07)' : 'rgba(46,242,255,.03)'; f.beginPath(); f.moveTo(x + 0.5, 0); f.lineTo(x + 0.5, H); f.stroke(); }
-    for (let y = 0; y < H; y += 28) { f.strokeStyle = y % 140 === 0 ? 'rgba(46,242,255,.07)' : 'rgba(46,242,255,.03)'; f.beginPath(); f.moveTo(0, y + 0.5); f.lineTo(W, y + 0.5); f.stroke(); }
+    for (let i = 1; i <= 26; i++) {
+      const yy = hor + (H - hor) * (i / 26) * (i / 26);
+      f.strokeStyle = `rgba(46,242,255,${0.05 + 0.05 * (i / 26)})`;
+      f.beginPath(); f.moveTo(0, yy); f.lineTo(W, yy); f.stroke();
+    }
+    for (let i = -14; i <= 14; i++) {
+      f.strokeStyle = 'rgba(46,242,255,.04)';
+      f.beginPath(); f.moveTo(vx + i * 26, hor); f.lineTo(vx + i * (W / 8), H); f.stroke();
+    }
+    f.restore();
+
+    // Grille fine partout (très discrète, comme une baie de serveurs).
+    f.lineWidth = 1;
+    for (let x = 0; x < W; x += 30) { f.strokeStyle = x % 150 === 0 ? 'rgba(46,242,255,.05)' : 'rgba(46,242,255,.02)'; f.beginPath(); f.moveTo(x + 0.5, 0); f.lineTo(x + 0.5, H); f.stroke(); }
+    for (let y = 0; y < H; y += 30) { f.strokeStyle = y % 150 === 0 ? 'rgba(46,242,255,.05)' : 'rgba(46,242,255,.02)'; f.beginPath(); f.moveTo(0, y + 0.5); f.lineTo(W, y + 0.5); f.stroke(); }
+
+    // Pistes de circuit imprimé : des coudes avec de petites soudures.
+    const rnd = (() => { let a = 0x9e3779b9; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
+    const nTraces = Math.round((W * H) / 26000);
+    for (let i = 0; i < nTraces; i++) {
+      let x = Math.round(rnd() * W), y = Math.round(rnd() * H);
+      const teinte = rnd() < 0.5 ? '46,242,255' : '110,130,170';
+      f.strokeStyle = `rgba(${teinte},${0.05 + rnd() * 0.07})`;
+      f.lineWidth = 1.2;
+      f.beginPath(); f.moveTo(x, y);
+      const seg = 2 + Math.floor(rnd() * 3);
+      for (let k = 0; k < seg; k++) {
+        if (rnd() < 0.5) x += (rnd() < 0.5 ? -1 : 1) * (20 + rnd() * 70); else y += (rnd() < 0.5 ? -1 : 1) * (20 + rnd() * 70);
+        f.lineTo(x, y);
+      }
+      f.stroke();
+      f.fillStyle = `rgba(${teinte},.14)`; f.beginPath(); f.arc(x, y, 2, 0, Math.PI * 2); f.fill();
+    }
+
+    // Vignette cuite dans le fond.
+    rad = f.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.35, W / 2, H / 2, Math.max(W, H) * 0.75);
+    rad.addColorStop(0, 'rgba(0,0,0,0)'); rad.addColorStop(1, 'rgba(0,0,0,.6)');
+    f.fillStyle = rad; f.fillRect(0, 0, W, H);
+
+    // Tampons de bloom (basse résolution) et grain.
+    const bf = 4;
+    const bw = Math.max(1, Math.round(canvas.width / bf)), bh = Math.max(1, Math.round(canvas.height / bf));
+    bloomA = Object.assign(document.createElement('canvas'), { width: bw, height: bh });
+    bloomB = Object.assign(document.createElement('canvas'), { width: bw, height: bh });
+    grain = Object.assign(document.createElement('canvas'), { width: 128, height: 128 });
+    const gg = grain.getContext('2d');
+    const img = gg.createImageData(128, 128);
+    for (let i = 0; i < img.data.length; i += 4) { const v = 120 + Math.floor(Math.random() * 136); img.data[i] = img.data[i + 1] = img.data[i + 2] = v; img.data[i + 3] = 255; }
+    gg.putImageData(img, 0, 0);
+    grainMotif = g.createPattern(grain, 'repeat');
   }
 
   function cadrer(angleMoi) {
@@ -442,6 +501,16 @@ export function creerRendu(canvas) {
       g.fillStyle = grad; g.fill();
       g.strokeStyle = fl ? fl.c : c; g.lineWidth = (fl ? 3 : 2) + up(nd, 'blindage') * 1.2; g.stroke();
       if (up(nd, 'blindage')) { polygone(g, x, y, r * 0.8, cotes, rot); g.strokeStyle = rgba(c, 0.35); g.lineWidth = 1; g.stroke(); }
+      // Reflet de verre : une lueur spéculaire en haut à gauche, un liseré lumineux.
+      g.globalCompositeOperation = 'lighter';
+      const hx = x - r * 0.32, hy = y - r * 0.4;
+      const hg = g.createRadialGradient(hx, hy, 0, hx, hy, r * 0.95);
+      hg.addColorStop(0, 'rgba(255,255,255,.55)'); hg.addColorStop(0.45, 'rgba(255,255,255,.08)'); hg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = hg; g.beginPath(); g.arc(hx, hy, r * 0.95, 0, Math.PI * 2); g.fill();
+      const rim = g.createLinearGradient(x, y - r, x, y + r);
+      rim.addColorStop(0, rgba(c, 0)); rim.addColorStop(0.82, rgba(c, 0)); rim.addColorStop(1, rgba(c, 0.5));
+      g.strokeStyle = rim; g.lineWidth = Math.max(1, r * 0.08); trace(); g.stroke();
+      g.globalCompositeOperation = 'source-over';
       if (nd.type === 'noyau' && !nd.eteint) {
         polygone(g, x, y, r * 0.62, 3, -now * 1.2); g.strokeStyle = rgba(c, 0.9); g.lineWidth = 1.5; g.stroke();
         if (formeNoyau) contourNoyau(g, x, y, r * 1.22, formeNoyau, now); else polygone(g, x, y, r * 1.22, 6, Math.PI / 6);
@@ -634,6 +703,24 @@ export function creerRendu(canvas) {
     }
     g.globalAlpha = 1;
 
+    // --- BLOOM : une lueur diffuse sur tout ce qui brille (effet « optique ») ---
+    if (QUALITE && supporteFiltre && bloomA) {
+      const ba = bloomA.getContext('2d'), bb = bloomB.getContext('2d');
+      const bw = bloomA.width, bh = bloomA.height;
+      ba.globalCompositeOperation = 'source-over'; ba.filter = 'none'; ba.clearRect(0, 0, bw, bh);
+      ba.drawImage(canvas, 0, 0, bw, bh);                          // réduction
+      bb.globalCompositeOperation = 'source-over'; bb.filter = 'none'; bb.clearRect(0, 0, bw, bh);
+      bb.drawImage(bloomA, 0, 0);
+      bb.globalCompositeOperation = 'multiply'; bb.drawImage(bloomA, 0, 0); // « carré » : le sombre s'efface, le vif reste
+      bb.globalCompositeOperation = 'source-over';
+      ba.clearRect(0, 0, bw, bh); ba.filter = 'blur(3px)'; ba.drawImage(bloomB, 0, 0); ba.filter = 'none';
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.imageSmoothingEnabled = true;
+      g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.85;
+      g.drawImage(bloomA, 0, 0, canvas.width, canvas.height);
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+    }
+
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     // Éclair d'écran et glitch.
     if (flash.a > 0.01) {
@@ -680,6 +767,20 @@ export function creerRendu(canvas) {
         const y = Math.random() * H, h = 4 + Math.random() * 26, dx = (Math.random() - 0.5) * 40;
         g.drawImage(canvas, 0, y * dpr, canvas.width, h * dpr, dx, y, W, h);
       }
+    }
+
+    // Grain de film, animé, très léger : la touche « capture d'écran réelle ».
+    if (QUALITE && grainMotif) {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalCompositeOperation = 'overlay';
+      g.globalAlpha = 0.05;
+      g.save();
+      g.translate(-Math.floor(Math.random() * 128), -Math.floor(Math.random() * 128));
+      g.fillStyle = grainMotif;
+      g.fillRect(0, 0, canvas.width + 128, canvas.height + 128);
+      g.restore();
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
     }
   }
 
