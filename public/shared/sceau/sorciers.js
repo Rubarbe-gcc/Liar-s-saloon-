@@ -63,7 +63,7 @@ export const SORCIERS = [
     id: 'bastien', nom: 'Bastien Poingfer', surnom: 'le Gong', element: 'onde', passif: 'resonance',
     couleurs: { robe: '#5a3a12', accent: '#ffc94a', peau: '#c68a62', cheveux: '#3a2410' }, chapeau: 'bandeau',
     style: 'Bagarreur : chaque coup qui touche fait vibrer le suivant (jusqu’à +48 %) ; paume d’onde, Grand Gong à charger, ruée, garde qui rend les coups.',
-    mult: { pv: 1.05, vitesse: 1.1, frappe: 0.92, feu: 0.9, eclair: 1, givre: 0.95, mur: 1, mine: 0.9, dash: 1 },
+    mult: { pv: 1.0, vitesse: 1.1, frappe: 0.92, feu: 0.9, eclair: 1, givre: 0.95, mur: 1, mine: 0.9, dash: 1 },
     ia: { distance: 2.2, feu: 0.15, eclair: 0.3, givre: 0.15, mine: 0.1, mur: 0.05 },
     frappe: 'Gong de bronze', sorts: ['paume', 'gong', 'ruee', 'garde'],
     territoire: { k: 'echos', nom: 'L’Arène des Échos', effet: 'Chacun de tes coups frappe une seconde fois, une demi-seconde plus tard.', signe: 'gong', ciel: '#1f1404', brume: '#6a4a12', sol: '#2a1c08', lumiere: '#ffd36a' },
