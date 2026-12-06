@@ -47,6 +47,20 @@ const recordDe = (boss, d) => records[boss]?.[d] ?? null;
 /* Les portraits (SVG)                                                  */
 /* ------------------------------------------------------------------ */
 
+/** Le signe des mains qui ouvre chaque Territoire : [nom, comment le faire]. */
+const SIGNES_NOMS = {
+  paumes: ['la Flamme ouverte', 'les deux paumes en avant, les doigts écartés qui ondulent comme un feu'],
+  triangle: ['le Paratonnerre', 'les deux index levés au-dessus de la tête, qui grésillent'],
+  coupe: ['la Coupe de givre', 'les mains en coupe devant soi, autour d’un flocon'],
+  poings: ['le Poing de roche', 'deux poings serrés jusqu’à trembler, l’un devant, l’autre contre le cœur'],
+  croix: ['le Double Pinceau', 'les bras ouverts, chaque main tient un pinceau invisible et trace'],
+  gong: ['la Paume du gong', 'une paume tendue qui vibre, l’autre poing armé'],
+  orbite: ['l’Astre retenu', 'les bras écartés, paumes vers le ciel, les doigts qui retiennent un astre'],
+  prisme: ['le Prisme', 'trois doigts levés vers le ciel, l’autre paume à plat comme un miroir'],
+  lame: ['la Main-Lame', 'un bras tendu, la main en lame qui montre son tranchant, l’autre poing à la garde'],
+  cadre: ['le Cadre', 'les doigts en équerre devant les yeux, qui cadrent l’horizon'],
+  modele: ['le Modelage', 'les mains devant soi qui pétrissent une forme invisible'],
+};
 const CHAPEAUX = {
   pointu: (c) => `<ellipse cx="32" cy="23" rx="17" ry="3.5" fill="${c.robe}"/><path d="M22 23 L42 23 L37 6 L44 2 L31 5 Z" fill="${c.robe}"/><rect x="23" y="19" width="18" height="3" fill="${c.accent}"/>`,
   capuche: (c) => `<path d="M17 40 Q15 12 32 11 Q49 12 47 40 Q44 22 32 21 Q20 22 17 40Z" fill="${c.robe}"/><path d="M22 26 Q32 18 42 26" stroke="${c.accent}" stroke-width="2" fill="none"/>`,
@@ -75,7 +89,7 @@ function portraitBoss(b, taille = 56) {
 const portraitDe = (c) => (c.kind === 'boss' ? portraitBoss(BOSS[c.id]) : c.kind === 'mannequin' ? '<svg viewBox="0 0 64 64" width="56" height="56"><circle cx="32" cy="32" r="31" fill="#3a2a14"/><circle cx="32" cy="34" r="14" fill="#c9a45a"/><circle cx="32" cy="34" r="7" fill="#d63a2a"/><circle cx="32" cy="34" r="3" fill="#f4ead2"/></svg>' : portrait(SORCIER[c.id]));
 const nomDe = (c) => (c.kind === 'boss' ? BOSS[c.id].nom : c.kind === 'mannequin' ? 'Mannequin' : SORCIER[c.id].nom);
 const couleurDe = (c) => (c.kind === 'boss' ? BOSS[c.id].couleurs.rune : c.kind === 'mannequin' ? '#ffd27a' : SORCIER[c.id].couleurs.accent);
-const ELEMENTS = { feu: '🔥 Feu', foudre: '⚡ Foudre', givre: '❄️ Givre', pierre: '🪨 Pierre', encre: '🖋️ Encre', onde: '🔔 Onde', 'gravité': '🪐 Gravité', verre: '🔷 Verre' };
+const ELEMENTS = { feu: '🔥 Feu', foudre: '⚡ Foudre', givre: '❄️ Givre', pierre: '🪨 Pierre', encre: '🖋️ Encre', onde: '🔔 Onde', 'gravité': '🪐 Gravité', verre: '🔷 Verre', tranchant: '🗡️ Tranchant', espace: '🌀 Espace', glaise: '🏺 Glaise' };
 
 /* ------------------------------------------------------------------ */
 /* Le choix des sorciers                                                */
@@ -93,7 +107,7 @@ function fiche(id) {
   const s = SORCIER[id];
   $('fiche').style.setProperty('--c1', s.couleurs.accent);
   $('fiche').innerHTML = `<div class="tete">${portrait(s, 46)}<span><b>${s.nom} · « ${s.surnom} »</b><br><small>${ELEMENTS[s.element]} · Frappe : ${s.frappe}</small></span></div>
-    <p>${s.style}</p><ul class="kit">${sortsDe(s).map((sp, i) => `<li><kbd>${touches.nomTouche(touches.toucheDe(TOUCHES_SORTS[i]))}</kbd> ${sp.icone} ${sp.nom}</li>`).join('')}</ul><div class="terr"><strong>Territoire : ${s.territoire.nom}</strong><p>${s.territoire.effet} Et ses coups y touchent forcément.</p></div><p class="devise">« ${s.devise} »</p>`;
+    <p>${s.style}</p><ul class="kit">${sortsDe(s).map((sp, i) => `<li><kbd>${touches.nomTouche(touches.toucheDe(TOUCHES_SORTS[i]))}</kbd> ${sp.icone} ${sp.nom}</li>`).join('')}</ul><div class="terr"><strong>Territoire : ${s.territoire.nom}</strong><p>${s.territoire.effet} Et ses coups y touchent forcément.</p><p class="signe">✋ Signe : <b>${SIGNES_NOMS[s.territoire.signe]?.[0] ?? ""}</b> — ${SIGNES_NOMS[s.territoire.signe]?.[1] ?? ""}</p></div><p class="devise">« ${s.devise} »</p>`;
 }
 
 const segments = (id, valeurs, actuel) => `<div class="segments" id="${id}">${valeurs.map(([v, nom]) => `<button data-v="${v}" class="${String(v) === String(actuel) ? 'oui' : ''}">${nom}</button>`).join('')}</div>`;

@@ -90,6 +90,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .fiche .terr { margin-top: 10px; padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--c1) 18%, transparent); border-left: 3px solid var(--c1); }
 .fiche .terr strong { font-family: var(--titre); color: #fff; letter-spacing: .05em; }
 .fiche .devise { font-style: italic; }
+.fiche .terr .signe { margin: 6px 0 0; font-size: .92em; opacity: .9; }
+.fiche .terr .signe b { color: var(--c1); }
 .options { display: grid; gap: 10px; margin: 10px 0 14px; }
 .option { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .option > span { min-width: 110px; color: var(--doux); }

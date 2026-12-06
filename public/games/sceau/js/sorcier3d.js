@@ -48,19 +48,74 @@ const DESSINS = {
 const DESSIN_DEFAUT = { taille: 1, carrure: 1, cheveux: 'meches', tenue: 'long', manteau: '#222222', chemise: '#111111', pantalon: '#1a1a1a', bottes: '#111111', col: 'haut', gants: null, marques: [], tete: null };
 
 /** Les poses des bras pour chaque signe des mains : [épaule x, épaule z, coude]. */
-const SIGNES = {
+export const SIGNES = {
   paumes: [[-1.3, 0.62, -0.35], [-1.3, -0.62, -0.35]],
   triangle: [[-2.2, 0.55, -0.5], [-2.2, -0.55, -0.5]],
-  coupe: [[-0.8, 0.42, -0.7], [-0.8, -0.42, -0.7]],
+  coupe: [[-0.8, 0.4, -1.45], [-0.8, -0.4, -1.45]],
   poings: [[-1.5, 0.5, -0.4], [-0.9, -0.42, -1.4]],
   croix: [[-1.45, 0.95, -0.6], [-1.45, -0.95, -0.6]],
   gong: [[-1.7, 0.2, -0.2], [-0.5, -0.9, -1.2]],
   orbite: [[-1.15, 1.3, -0.4], [-1.15, -1.3, -0.4]],
   prisme: [[-2.0, 0.25, -0.3], [-1.05, -0.25, -0.9]],
   lame: [[-1.6, 0.1, -0.05], [-0.4, -0.5, -1.7]], // un bras tendu comme une lame, l'autre au fourreau
-  cadre: [[-1.75, 0.55, -1.1], [-1.75, -0.55, -1.1]], // les doigts forment un cadre devant les yeux
-  modele: [[-1.0, 0.75, -1.2], [-1.0, -0.75, -1.2]], // les mains autour d'une forme invisible
+  cadre: [[-1.2, 0.3, -1.85], [-1.2, -0.3, -1.85]], // les doigts forment un cadre devant les yeux
+  modele: [[-0.4, 0, -1.6], [-0.4, 0, -1.6]], // les mains autour d'une forme invisible
 };
+
+/** Longueur des phalanges : index, majeur, annulaire, auriculaire. */
+const LONG_DOIGTS = [[0.034, 0.026], [0.038, 0.03], [0.035, 0.027], [0.028, 0.022]];
+
+/** Les formes de la main : [pouce, index, majeur, annulaire, auriculaire] (0 tendu → 1 replié), écart des doigts. */
+export const MAINS = {
+  repos: [[0.35, 0.3, 0.35, 0.4, 0.45], 0.1],
+  poing: [[0.9, 1, 1, 1, 1], 0],
+  ouverte: [[0, 0, 0, 0, 0], 0.35],
+  flamme: [[0.05, 0.05, 0.12, 0.22, 0.32], 1],
+  pointe: [[0.85, 0, 1, 1, 1], 0],
+  lame: [[0.65, 0, 0, 0, 0], 0],
+  equerre: [[0, 0, 1, 1, 1], 1],
+  coupe: [[0.3, 0.45, 0.42, 0.42, 0.45], 0],
+  griffe: [[0.45, 0.6, 0.6, 0.6, 0.6], 0.9],
+  pince: [[0.55, 0.62, 0.05, 0.05, 0.05], 0.45],
+  trois: [[0.85, 0, 0, 0, 1], 0.5],
+  sceau: [[0.2, 0, 0, 0.9, 0.9], 0.15],
+};
+
+/**
+ * Le signe des mains propre à chaque Territoire (m : forme de chaque main ;
+ * p : poignet [plier, tourner, pencher] ; anim : comment les doigts bougent).
+ */
+export const SIGNES_MAINS = {
+  paumes: { m: ['flamme', 'flamme'], p: [[-1.2, 3.14, 0], [-1.2, 3.14, 0]], anim: 'flammes' }, // Ysolde : deux paumes ouvertes, les doigts qui ondulent comme des flammes
+  triangle: { m: ['pointe', 'pointe'], p: [[0.2, 0, 0], [0.2, 0, 0]], anim: 'etincelle' }, // Corentin : deux index levés qui se touchent, un paratonnerre qui grésille
+  coupe: { m: ['coupe', 'coupe'], p: [[0.6, 0.4, 0], [0.6, -0.4, 0]], anim: 'souffle' }, // Maëlle : les mains en coupe, autour d'un flocon
+  poings: { m: ['poing', 'poing'], p: [[0, 0, 0], [0.3, 0, 0]], anim: 'serre' }, // Tobias : deux poings qui serrent jusqu'à trembler
+  croix: { m: ['pince', 'pince'], p: [[0.4, 0, 0], [0.4, 0, 0]], anim: 'ecrit' }, // Sélène : chaque main tient un pinceau invisible et trace
+  gong: { m: ['ouverte', 'poing'], p: [[1.2, 0, 0], [0.2, 0, 0]], anim: 'vibre' }, // Bastien : une paume qui vibre, l'autre poing armé
+  orbite: { m: ['griffe', 'griffe'], p: [[0.7, 1.3, 0], [0.7, -1.3, 0]], anim: 'respire' }, // Isaure : paumes vers le ciel, qui retiennent un astre
+  prisme: { m: ['trois', 'ouverte'], p: [[0.3, 0, 0], [1.0, 0.6, 0]], anim: 'tourne' }, // Aldric : trois doigts levés (le prisme), une paume plate (le miroir)
+  lame: { m: ['lame', 'poing'], p: [[0, 1.5, 0], [0.2, 0, 0]], anim: 'fil' }, // Lysandre : la main en lame qui montre son tranchant, l'autre à la garde
+  cadre: { m: ['equerre', 'equerre'], p: [[0.6, 1.5, 0], [0.6, -1.5, 0]], anim: 'cadre' }, // Ilian : deux équerres qui cadrent l'horizon devant ses yeux
+  modele: { m: ['griffe', 'griffe'], p: [[0.4, 0.9, 0], [0.4, -0.9, 0]], anim: 'petrir' }, // Vesna : les doigts qui pétrissent une forme invisible
+};
+
+/** Les doigts qui bougent pendant le signe. Renvoie [courbures, écart, poignet] modifiés. */
+function animerSigne(anim, c, s, p, t, i) {
+  c = c.slice(); p = p.slice();
+  const sens = i ? -1 : 1;
+  if (anim === 'flammes') for (let d = 1; d < 5; d++) c[d] += 0.22 * (0.5 + 0.5 * Math.sin(t * 9 + d * 1.3 + i));
+  else if (anim === 'etincelle') { for (let d = 2; d < 5; d++) c[d] -= Math.sin(t * 37 + d * 5) > 0.7 ? 0.35 : 0; p[2] += Math.sin(t * 61) * 0.04; }
+  else if (anim === 'souffle') for (let d = 0; d < 5; d++) c[d] += 0.12 * Math.sin(t * 2.2);
+  else if (anim === 'serre') p[2] += Math.sin(t * 47) * 0.05;
+  else if (anim === 'ecrit') { p[0] += Math.sin(t * 4.5 + i) * 0.35; p[2] += Math.cos(t * 3.1 + i) * 0.3; }
+  else if (anim === 'vibre') { if (!i) p[0] += Math.sin(t * 55) * 0.05; else c[0] = 0.9 + Math.sin(t * 6) * 0.1; }
+  else if (anim === 'respire') { for (let d = 0; d < 5; d++) c[d] += 0.18 * Math.sin(t * 1.8 + d * 0.4); s += 0.2 * Math.sin(t * 1.8); }
+  else if (anim === 'tourne') p[1] += Math.sin(t * 1.6 + i) * 0.5 * sens;
+  else if (anim === 'fil') { if (!i) p[1] += Math.sin(t * 1.4) * 0.5; }
+  else if (anim === 'cadre') p[2] += Math.sin(t * 1.5) * 0.12 * sens;
+  else if (anim === 'petrir') for (let d = 0; d < 5; d++) c[d] += 0.38 * (0.5 + 0.5 * Math.sin(t * 4 - d * 0.9 + i * 1.5)) - 0.2;
+  return [c.map((v) => Math.max(0, Math.min(1, v))), Math.max(0, s), p];
+}
 
 /* ---------------- Formes ---------------- */
 
@@ -407,17 +462,30 @@ export function creerSorcier3d(s) {
     }
     // La main : paume, doigts repliés, pouce.
     const poignet = new THREE.Group(); poignet.position.y = -0.26;
-    const mainMat = D.gants === 'gants' ? cuir('#15161a') : D.gants === 'gantelets' ? metal('#2e2a28', c.accent) : peau;
-    const paume = boite(0.072, 0.085, 0.03, mainMat); paume.position.y = -0.045;
-    const doigts = boite(0.068, 0.06, 0.026, mainMat); doigts.geometry.translate(0, -0.03, 0); doigts.position.set(0, -0.085, 0.004);
-    const pouce = membre(0.012, 0.01, 0.055, mainMat); pouce.position.set(-k * 0.035, -0.02, 0.015); pouce.rotation.set(-0.4, 0, -k * 0.6);
+    const mainMat = D.gants === 'gants' ? cuir('#15161a') : D.gants === 'gantelets' ? metal('#2e2a28', c.accent) : D.gants === 'glaise' ? new THREE.MeshStandardMaterial({ color: '#8a6a4a', roughness: 0.95 }) : peau;
+    const paume = boite(0.072, 0.075, 0.03, mainMat); paume.position.y = -0.045;
+    // Quatre doigts de deux phalanges (index près du pouce), et le pouce.
+    const doigts = [];
+    for (let i = 0; i < 4; i++) {
+      const xo = -k * (0.026 - i * 0.0173), r = i === 3 ? 0.0075 : 0.0088;
+      const [l1, l2] = LONG_DOIGTS[i];
+      const f1 = new THREE.Group(); f1.position.set(xo, -0.079, 0.002);
+      f1.add(membre(r, r * 0.92, l1, mainMat));
+      const f2 = new THREE.Group(); f2.position.y = -l1 + r * 0.6;
+      f2.add(membre(r * 0.9, r * 0.75, l2, mainMat));
+      f1.add(f2); poignet.add(f1);
+      doigts.push({ f1, f2, xo });
+    }
+    const p1 = new THREE.Group(); p1.position.set(-k * 0.034, -0.022, 0.012);
+    p1.add(membre(0.012, 0.011, 0.032, mainMat));
+    const p2 = new THREE.Group(); p2.position.y = -0.03; p2.add(membre(0.0105, 0.009, 0.028, mainMat)); p1.add(p2);
     const lueur = boule(0.1, new THREE.MeshBasicMaterial({ color: c.accent, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
     lueur.position.y = -0.07;
-    poignet.add(paume, doigts, pouce, lueur);
+    poignet.add(paume, p1, lueur);
     coude.add(poignet);
     epaule.add(delto, haut, coude);
     torse.add(epaule);
-    bras.push({ epaule, coude, poignet, doigts, lueur, main: paume, rx: 0, rz: k * 0.12, cx: -0.3 });
+    bras.push({ k, epaule, coude, poignet, doigts, pouce: [p1, p2], lueur, main: paume, rx: 0, rz: k * 0.12, cx: -0.3, mc: [0.7, 0.8, 0.8, 0.8, 0.8], ms: 0, mp: [0, 0, 0] });
   }
 
   /* Les pans du manteau (ou de la cape) qui flottent. */
@@ -478,7 +546,7 @@ export function creerSorcier3d(s) {
       while (d < -Math.PI) d += Math.PI * 2;
       angle += d * Math.min(1, dt * 14);
       racine.rotation.y = angle;
-      const v = Math.hypot(p.vx, p.vy), s = Math.min(1, v / 6);
+      const v = Math.hypot(p.vx, p.vy), vs = Math.min(1, v / 6);
       const avant = (p.vx * p.fx + p.vy * p.fy) / 8, cote = (p.vx * -p.fy + p.vy * p.fx) / 8;
       foulee += v * dt * 2.3 * (avant < -0.05 ? -1 : 1);
       souffle += dt;
@@ -488,10 +556,10 @@ export function creerSorcier3d(s) {
 
       /* Les jambes : garde, course, saut, élan. */
       let J = [[-0.12, 0.22], [0.05, 0.16]]; // [cuisse, genou] gauche, droite
-      if (s > 0.05) {
+      if (vs > 0.05) {
         J = [
-          [lerp(-0.12, -Math.sin(ph) * 0.8 - 0.1, s), lerp(0.22, 0.2 + s * (0.35 + 1.0 * Math.max(0, Math.cos(ph))), s)],
-          [lerp(0.05, Math.sin(ph) * 0.8 - 0.1, s), lerp(0.16, 0.2 + s * (0.35 + 1.0 * Math.max(0, -Math.cos(ph))), s)],
+          [lerp(-0.12, -Math.sin(ph) * 0.8 - 0.1, vs), lerp(0.22, 0.2 + vs * (0.35 + 1.0 * Math.max(0, Math.cos(ph))), vs)],
+          [lerp(0.05, Math.sin(ph) * 0.8 - 0.1, vs), lerp(0.16, 0.2 + vs * (0.35 + 1.0 * Math.max(0, -Math.cos(ph))), vs)],
         ];
       }
       if (!p.sol) J = [[-1.0, 1.4], [-0.35, 0.9]];
@@ -500,7 +568,7 @@ export function creerSorcier3d(s) {
       /* Les bras : garde de combat, course, et chaque action. */
       const garde = posesBras([-0.45, 0.28, -1.75], [-0.25, -0.22, -1.5]);
       const course = posesBras([Math.sin(ph) * 0.7, 0.18, -1.4], [-Math.sin(ph) * 0.7, -0.18, -1.4]);
-      let L = garde[0].map((x, i) => lerp(x, course[0][i], s)), R = garde[1].map((x, i) => lerp(x, course[1][i], s));
+      let L = garde[0].map((x, i) => lerp(x, course[0][i], vs)), R = garde[1].map((x, i) => lerp(x, course[1][i], vs));
       let lueur = p.eveil > 0 ? 0.5 + Math.sin(t * 12) * 0.2 : 0;
       let tordre = 0, pencheX = 0, regardHaut = 0;
       if (!p.sol) { L = [-0.5, 0.8, -0.5]; R = [-0.5, -0.8, -0.5]; }
@@ -552,15 +620,27 @@ export function creerSorcier3d(s) {
       if (p.etourdi > 0 && !(a && a.k === 'signe') && !enDome) { L = [0.25, 0.3, -0.2]; R = [0.25, -0.3, -0.2]; J = [[0.05, 0.35], [-0.1, 0.4]]; }
 
       /* On pose tout, en douceur. */
-      const k = Math.min(1, dt * 18);
+      const k = Math.min(1, dt * 18), kd = Math.min(1, dt * 12);
+      // Les mains : le signe du Territoire (doigts qui bougent), sinon poing serré, ou main ouverte quand elle brûle.
+      const SM = (a && a.k === 'signe') || enDome ? SIGNES_MAINS[s.territoire?.signe] || SIGNES_MAINS.paumes : null;
       for (const [i, cb] of [[0, L], [1, R]]) {
         const b = bras[i];
         b.rx = lerp(b.rx, cb[0], k); b.rz = lerp(b.rz, cb[1], k); b.cx = lerp(b.cx, cb[2], k);
         b.epaule.rotation.set(b.rx, 0, b.rz);
         b.coude.rotation.set(b.cx, 0, 0);
-        b.poignet.rotation.x = b.cx < -1 ? 0.3 : 0;
-        b.doigts.rotation.x = lueur > 0.5 ? -0.2 : -0.9; // poing serré, ou main ouverte quand elle brûle
-        b.lueur.material.opacity = lerp(b.lueur.material.opacity, lueur, k);
+        let cible, ecart, pg;
+        if (SM) { const f = MAINS[SM.m[i]]; [cible, ecart, pg] = animerSigne(SM.anim, f[0], f[1], SM.p[i], t, i); }
+        else { const f = MAINS[p.pv <= 0 ? 'repos' : lueur > 0.5 ? 'ouverte' : 'poing']; cible = f[0]; ecart = f[1]; pg = [0, 0, 0]; }
+        for (let d = 0; d < 5; d++) b.mc[d] = lerp(b.mc[d], cible[d], kd);
+        b.ms = lerp(b.ms, ecart, kd);
+        for (let d = 0; d < 3; d++) b.mp[d] = lerp(b.mp[d], pg[d], kd);
+        b.doigts.forEach((dg, d) => { const cc = b.mc[d + 1]; dg.f1.rotation.set(-cc * 1.45, 0, b.ms * dg.xo * 9 * (1 - cc * 0.6)); dg.f2.rotation.x = -cc * 1.7; });
+        const c0 = b.mc[0];
+        b.pouce[0].rotation.set(-0.3 - c0 * 0.7, 0, b.k * (-0.45 - b.ms * 0.5 + c0 * 0.95));
+        b.pouce[1].rotation.x = -c0 * 1.1;
+        b.poignet.rotation.set((b.cx < -1 ? 0.3 : 0) + b.mp[0], b.mp[1], b.mp[2]);
+        b.lueur.material.opacity = lerp(b.lueur.material.opacity, SM ? lueur * 0.35 : lueur, k);
+        b.lueur.scale.setScalar(SM ? 0.6 : 1);
       }
       for (const [i, cj] of [[0, J[0]], [1, J[1]]]) {
         const j = jambes[i];
@@ -572,17 +652,17 @@ export function creerSorcier3d(s) {
       // Le bassin descend quand les genoux plient (la jambe la plus tendue touche le sol), le torse respire, se tord, penche.
       const hauteur = (j) => Math.cos(j.rx) * 0.45 + Math.cos(j.rx + j.gx) * 0.43;
       const plie = Math.max(hauteur(jambes[0]), hauteur(jambes[1]));
-      bassin.position.y = p.sol ? Math.max(0.68, plie + 0.075) + Math.abs(Math.sin(ph)) * 0.035 * s : 0.95;
+      bassin.position.y = p.sol ? Math.max(0.68, plie + 0.075) + Math.abs(Math.sin(ph)) * 0.035 * vs : 0.95;
       torse.rotation.y = lerp(torse.rotation.y, tordre, k);
-      torse.rotation.x = lerp(torse.rotation.x, pencheX + s * 0.12, k);
+      torse.rotation.x = lerp(torse.rotation.x, pencheX + vs * 0.12, k);
       torse.scale.set(1, 1 + Math.sin(souffle * 2.4) * 0.008, 1 + Math.sin(souffle * 2.4) * 0.012);
       corps.rotation.x = lerp(corps.rotation.x, dash ? avant * 0.9 : avant * 0.25, Math.min(1, dt * 10));
       corps.rotation.z = lerp(corps.rotation.z, -cote * 0.3, Math.min(1, dt * 10));
       corps.position.y = 0;
-      tete.rotation.x = lerp(tete.rotation.x, regardHaut - s * 0.1 - pencheX * 0.5, k);
+      tete.rotation.x = lerp(tete.rotation.x, regardHaut - vs * 0.1 - pencheX * 0.5, k);
       tete.rotation.y = lerp(tete.rotation.y, -tordre * 0.6, k);
       tete.rotation.z = p.etourdi > 0 ? Math.sin(t * 8) * 0.2 : 0;
-      for (const pa of T.pans) pa.rotation.x = 0.6 + s * 0.8 + Math.sin(t * 8 + pa.position.x * 40) * 0.12;
+      for (const pa of T.pans) pa.rotation.x = 0.6 + vs * 0.8 + Math.sin(t * 8 + pa.position.x * 40) * 0.12;
 
       // Les pans du manteau traînent derrière la course et ondulent.
       for (const pn of pans) {
