@@ -61,7 +61,15 @@ export const SORCIERS = [
   },
 ];
 export const SORCIER = Object.fromEntries(SORCIERS.map((s) => [s.id, s]));
-export const TERRITOIRES = Object.fromEntries(SORCIERS.map((s) => [s.territoire.k, { ...s.territoire, sorcier: s.id, couleur: s.couleurs.accent }]));
+/** Les incantations, dites pendant que le dôme se referme (trois lignes, la dernière nomme le Territoire). */
+export const INCANTATIONS = {
+  forge: ['Le fer se souvient du feu.', 'Que chaque braise devienne une enclume.', 'Referme-toi, Forge Ardente.'],
+  ciel: ['La foudre ne demande jamais la permission.', 'Le ciel a une fissure, et c’est moi qui la tiens.', 'Ouvre-toi, Ciel Fendu.'],
+  lac: ['L’eau qui dort ne pardonne rien.', 'Sous la glace, le temps se couche.', 'Fige-toi, Lac Immobile.'],
+  menhirs: ['Les pierres étaient là avant nous.', 'Elles seront encore là après toi.', 'Lève-toi, Cercle des Menhirs.'],
+  encre: ['Chaque mot que j’écris est un piège.', 'Chaque pas que tu fais, je l’ai déjà dessiné.', 'Déplie-toi, Toile d’Encre.'],
+};
+export const TERRITOIRES = Object.fromEntries(SORCIERS.map((s) => [s.territoire.k, { ...s.territoire, sorcier: s.id, couleur: s.couleurs.accent, incantation: INCANTATIONS[s.territoire.k] }]));
 
 /** Les trois difficultés des boss : W allonge (ou raccourcit) les préparations, dg règle ses dégâts. */
 export const DIFFICULTES = [

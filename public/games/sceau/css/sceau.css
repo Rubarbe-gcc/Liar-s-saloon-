@@ -173,9 +173,26 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .cine .bande.haut { top: 0; }
 .cine .bande.bas { bottom: 0; }
 .nom-terr { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; }
-.nom-terr small { display: block; letter-spacing: .5em; color: var(--c1); font-size: .9em; opacity: 0; animation: monte .6s .2s forwards; }
-.nom-terr b { display: block; font-family: var(--titre); font-size: clamp(2rem, 8vw, 5.4rem); letter-spacing: .14em; color: #fff; text-shadow: 0 0 40px var(--c1), 0 0 10px var(--c1); opacity: 0; animation: tombe .9s .4s cubic-bezier(.2, 1.4, .4, 1) forwards; }
-.nom-terr em { display: block; max-width: 640px; margin: 10px auto 0; font-style: normal; color: var(--doux); opacity: 0; animation: monte .6s 1s forwards; }
+.nom-terr small { display: block; letter-spacing: .5em; color: var(--c1); font-size: .9em; opacity: 0; }
+.nom-terr b { display: block; font-family: var(--titre); font-size: clamp(2rem, 8vw, 5.4rem); letter-spacing: .14em; color: #fff; text-shadow: 0 0 40px var(--c1), 0 0 10px var(--c1); opacity: 0; }
+.nom-terr em { display: block; max-width: 640px; margin: 10px auto 0; font-style: normal; color: var(--doux); opacity: 0; }
+.nom-terr.montre small { animation: monte .4s forwards; }
+.nom-terr.montre b { animation: tombe .6s .1s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+.nom-terr.montre em { animation: monte .5s .45s forwards; }
+.cine .vignette { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, transparent 35%, rgba(0, 0, 0, .75) 100%); opacity: 0; transition: opacity .4s; }
+.cine.mains .vignette, .cine.regard .vignette { opacity: 1; }
+.cine.mains .bande, .cine.regard .bande { transform: scaleY(1.35); }
+.incant { position: absolute; left: 7%; right: 7%; bottom: calc(12vh + 22px); text-align: left; font-family: var(--titre); font-size: clamp(1.05rem, 3.2vw, 1.9rem); letter-spacing: .06em; color: #fff; }
+.incant span { display: block; opacity: 0; transform: translateX(-14px); filter: blur(4px); transition: opacity .35s, transform .5s, filter .35s; text-shadow: 0 0 18px var(--c1), 0 2px 0 rgba(0, 0, 0, .7); margin-top: .25em; }
+.incant span.dit { opacity: 1; transform: none; filter: none; }
+.incant span.nomme { color: var(--c1); font-size: 1.15em; }
+.cine.dome .incant span, .cine.nom .incant span { opacity: 0; transition: opacity .6s; }
+.coup-sur { position: absolute; top: 104px; left: 50%; transform: translateX(-50%); text-align: center; padding: 6px 18px 8px; border-radius: 12px; background: rgba(8, 6, 26, .7); border: 1px solid var(--c1, #fff); box-shadow: 0 0 22px var(--c1, #fff); min-width: 220px; pointer-events: none; }
+.coup-sur b { display: block; font-family: var(--titre); letter-spacing: .3em; color: var(--c1, #fff); text-shadow: 0 0 12px var(--c1, #fff); animation: pulse .5s infinite alternate; }
+.coup-sur small { display: block; font-size: .75rem; color: var(--doux); margin: 2px 0 5px; }
+.coup-sur-barre { height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .15); overflow: hidden; }
+.coup-sur-barre i { display: block; height: 100%; background: var(--c1, #fff); }
+.coup-sur.adverse { border-color: var(--rouge); }
 @keyframes tombe { from { opacity: 0; transform: scale(2.2); letter-spacing: .6em; filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
 @keyframes monte { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 

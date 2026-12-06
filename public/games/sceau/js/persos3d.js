@@ -186,7 +186,10 @@ export function creerSorcier3d(s) {
           lueur = 0.6 + Math.sin(t * 20) * 0.4;
         }
       }
-      if (p.etourdi > 0 && !(a && a.k === 'signe')) { L = [0.4, 0.5]; R = [0.4, -0.5]; }
+      // Pendant la cinématique du dôme, le lanceur garde son signe, les mains qui brûlent de lumière.
+      const enDome = m.territoire && m.territoire.phase === 'dome' && m.territoire.e === p.e;
+      if (enDome) { const pose = SIGNES[s.territoire.signe] || SIGNES.paumes; L = pose[0]; R = pose[1]; lueur = 0.75 + Math.sin(t * 9) * 0.25; }
+      if (p.etourdi > 0 && !(a && a.k === 'signe') && !enDome) { L = [0.4, 0.5]; R = [0.4, -0.5]; }
       const k = Math.min(1, dt * 18);
       for (const [i, cible2] of [[0, L], [1, R]]) {
         const b = bras[i];

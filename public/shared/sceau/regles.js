@@ -57,7 +57,9 @@ export const SORTS = {
 export const NOMS_SORTS = { eclair: 'Éclair', feu: 'Boule de feu', bouclier: 'Bouclier', mur: 'Mur de pierre', mine: 'Mine', givre: 'Givre' };
 
 /** Le Territoire : le signe (interruptible), la cinématique (le monde attend), puis les règles changent. */
-export const TERRITOIRE = { signe: 50, dome: 120, duree: 480, choc: 180, donne: 1, recu: 0.6, parade: 8, brise: 50 };
+export const TERRITOIRE = { signe: 50, dome: 210, duree: 480, choc: 180, donne: 1, recu: 0.6, parade: 8, brise: 50 };
+/** Les plans de la cinématique du dôme (en images depuis son début) : les mains, le regard, le dôme qui se ferme, le nom. */
+export const CINE = { regard: 70, dome: 115, ferme: 180, nom: 172, lignes: [8, 38, 74] };
 
 export const MANCHE = { duree: 99 * 60, victoires: 2, fin: 170, intro: 110 };
 

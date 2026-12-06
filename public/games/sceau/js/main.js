@@ -8,8 +8,9 @@
  */
 
 import { SORCIERS, SORCIER, BOSS, DIFFICULTES, TERRITOIRES } from '../../../shared/sceau/sorciers.js';
-import { creerCombat, pas, chronoTexte, tempsTexte, reparerDecor, FPS, MANCHE } from '../../../shared/sceau/combat.js';
+import { creerCombat, pas, chronoTexte, tempsTexte, reparerDecor, FPS, MANCHE, TERRITOIRE } from '../../../shared/sceau/combat.js';
 import { NIVEAUX } from '../../../shared/sceau/ia.js';
+import { CINE } from '../../../shared/sceau/regles.js';
 import { creerScene } from './scene3d.js';
 import * as son from './sons.js';
 import * as touches from './touches.js';
@@ -353,8 +354,9 @@ function reagir(evs) {
         $('terr-lanceur').textContent = `${nomCourt(ev.joueur).toUpperCase()} · TERRITOIRE`;
         $('terr-nom').textContent = T.nom;
         $('terr-effet').textContent = T.effet;
-        c.classList.remove('cache');
-        for (const el of c.querySelectorAll('small, b, em')) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+        $('incant').innerHTML = T.incantation.map((l, i) => `<span${i === T.incantation.length - 1 ? ' class="nomme"' : ''}>${l}</span>`).join('');
+        $('nom-terr').classList.remove('montre');
+        c.className = 'cine mains';
         break;
       }
       case 'territoire-actif': $('cine').classList.add('cache'); son.ambiance({ forge: 49, ciel: 73, lac: 82, menhirs: 41, encre: 46 }[ev.nom] || 55, 0.06); break;
@@ -387,6 +389,29 @@ function reagir(evs) {
 
 /* ---------------- Le tableau ---------------- */
 
+/** La cinématique du dôme (plans, incantation, nom) et l'indicateur « coup sûr » pendant le Territoire. */
+function majTerritoire(m) {
+  const tr = m.territoire;
+  const cine = $('cine');
+  if (tr && tr.phase === 'dome' && !cine.classList.contains('cache')) {
+    const plan = tr.t < CINE.regard ? 'mains' : tr.t < CINE.dome ? 'regard' : tr.t < CINE.nom ? 'dome' : 'nom';
+    if (!cine.classList.contains(plan)) cine.className = `cine ${plan}`;
+    const lignes = $('incant').children;
+    for (let i = 0; i < lignes.length; i++) lignes[i].classList.toggle('dit', tr.t >= CINE.lignes[i]);
+    if (plan === 'nom') $('nom-terr').classList.add('montre');
+  }
+  const cs = $('coup-sur');
+  const actif = !!(tr && tr.phase === 'actif' && m.phase === 'combat');
+  cs.classList.toggle('cache', !actif);
+  if (!actif) return;
+  const T = TERRITOIRES[tr.k];
+  const moi = tr.e === P.local;
+  cs.style.setProperty('--c1', T.couleur);
+  cs.classList.toggle('adverse', !moi);
+  $('coup-sur-texte').textContent = moi ? `${T.nom} · tes coups ne se parent pas` : `${T.nom} · ton bouclier ne te protège plus`;
+  $('coup-sur-jauge').style.width = `${Math.max(0, 100 - (tr.t / TERRITOIRE.duree) * 100)}%`;
+}
+
 function afficher(dt) {
   const m = P.m;
   const a = Math.min(1, P.acc / (P.periode || PAS));
@@ -403,6 +428,7 @@ function afficher(dt) {
     for (let i = 0; i < pips.length; i++) pips[i].classList.toggle('oui', m.victoires[e] > i);
   });
   $('hud-chrono').textContent = chronoTexte(m);
+  majTerritoire(m);
   $('hud-manche').textContent = m.mode === 'duel' ? `MANCHE ${m.manche}` : m.mode === 'boss' ? 'TEMPS' : 'BAC À SABLE';
   if (m.mode === 'boss') {
     const b = m.c[1];

@@ -10,7 +10,7 @@
 
 import * as THREE from '../../../vendor/three/three.module.min.js';
 import { SORCIER, BOSS, TERRITOIRES } from '../../../shared/sceau/sorciers.js';
-import { TERRITOIRE, SORTS } from '../../../shared/sceau/regles.js';
+import { TERRITOIRE, SORTS, CINE } from '../../../shared/sceau/regles.js';
 import { creerSorcier3d, creerBoss3d, creerMannequin3d } from './persos3d.js';
 import { creerEffets, vers3d, LUEUR } from './effets3d.js';
 
@@ -436,7 +436,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
 
   /* ---------------- La caméra ---------------- */
   const cam = { pos: new THREE.Vector3(0, 8, -Rar), vise: new THREE.Vector3(), secousse: 0, fov: 58 };
-  let temps = 0, terrK = 0, terrCle = null, domeProg = 0, domeForce = 0, flashCiel = 0, introT = 0;
+  let temps = 0, terrK = 0, terrCle = null, domeFerme = false, domeProg = 0, domeForce = 0, flashCiel = 0, introT = 0;
   const choc = { faisceaux: [0, 1].map(() => new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.35, 1, 10, 1, true), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }))), coeur: new THREE.Sprite(new THREE.SpriteMaterial({ map: LUEUR, blending: THREE.AdditiveBlending, depthWrite: false })) };
   for (const f of choc.faisceaux) { f.visible = false; scene.add(f); }
   choc.coeur.visible = false;
@@ -474,12 +474,30 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
     if (tr && tr.phase === 'dome') {
       const c = mm.c[tr.e], p = P[tr.e];
       const f = new THREE.Vector3(c.fx, 0, c.fy);
-      const gros = p.clone().addScaledVector(f, 2.3).add(new THREE.Vector3(0.3, 1.45, 0));
+      const cote = new THREE.Vector3(-f.z, 0, f.x);
+      const mains = p.clone().addScaledVector(f, 0.45).add(new THREE.Vector3(0, 1.25, 0));
+      const visage = p.clone().add(new THREE.Vector3(0, 1.62, 0));
+      // Plan 1 : les mains, la caméra tourne lentement autour du signe.
+      if (tr.t < CINE.regard) {
+        const u = tr.t / CINE.regard;
+        const a = -1.05 + u * 0.75;
+        const r = 2.7 - u * 0.5;
+        const voulu = mains.clone().addScaledVector(f, Math.cos(a) * r).addScaledVector(cote, Math.sin(a) * r).add(new THREE.Vector3(0, 0.35 - u * 0.15, 0));
+        return { voulu, vise: mains.clone().add(new THREE.Vector3(0, 0.15, 0)), fov: 40 - u * 6, vif: true };
+      }
+      // Plan 2 : le regard, en contre-plongée, qui s'approche.
+      if (tr.t < CINE.dome) {
+        const u = (tr.t - CINE.regard) / (CINE.dome - CINE.regard);
+        const voulu = visage.clone().addScaledVector(f, 2.3 - u * 0.7).addScaledVector(cote, 0.35).add(new THREE.Vector3(0, -0.75 + u * 0.15, 0));
+        return { voulu, vise: visage, fov: 38 - u * 6, vif: true };
+      }
+      // Plan 3 : derrière le lanceur, la caméra s'élève pendant que le dôme se ferme.
+      const u = lisse(clamp((tr.t - CINE.dome) / (CINE.ferme - CINE.dome + 15), 0, 1));
+      const dos = p.clone().addScaledVector(f, -3.2).addScaledVector(cote, 0.9).add(new THREE.Vector3(0, 1.9, 0));
       const large = p.clone().addScaledVector(f, -Rar * 0.55).add(new THREE.Vector3(0, Rar * 0.75, 0));
-      const u = lisse(clamp((tr.t - 40) / 75, 0, 1));
-      const voulu = gros.clone().lerp(large, u);
-      const vise = p.clone().add(new THREE.Vector3(0, 1.3 - u * 1.2, 0)).lerp(new THREE.Vector3(0, 0, 0), u * 0.7);
-      return { voulu, vise, fov: 44 + u * 18, vif: tr.t < 3 };
+      const voulu = dos.lerp(large, u);
+      const vise = visage.clone().lerp(new THREE.Vector3(0, 0, 0), u * 0.75);
+      return { voulu, vise, fov: 50 + u * 14, vif: tr.t < CINE.dome + 2 };
     }
     if (tr && tr.phase === 'choc') {
       const a = P[0], b = P[1];
@@ -535,6 +553,22 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
       // Le signe : le sceau tourne derrière, de plus en plus grand.
       const signe = !!(c.action && c.action.k === 'signe');
       p.sceau.visible = signe;
+      // Pendant les deux premiers plans du dôme, le sceau grandit derrière lui et la lumière s'enroule vers ses mains.
+      const trd = mm.territoire;
+      const cineMains = !!(trd && trd.phase === 'dome' && trd.e === i && trd.t < CINE.dome);
+      if (cineMains) {
+        p.sceau.visible = true;
+        p.sceau.position.copy(P[i]).add(new THREE.Vector3(-c.fx * 0.9, 1.5, -c.fy * 0.9));
+        p.sceau.lookAt(P[i].clone().add(new THREE.Vector3(c.fx * 5, 1.5, c.fy * 5)));
+        p.sceau.rotateZ(temps * 0.8);
+        p.sceau.scale.setScalar(1.2 + (trd.t / CINE.dome) * 1.4);
+        const mains = P[i].clone().add(new THREE.Vector3(c.fx * 0.45, 1.25, c.fy * 0.45));
+        for (let k = 0; k < 3; k++) {
+          const a = R() * Math.PI * 2, r = 0.9 + R() * 0.9;
+          const d = new THREE.Vector3(Math.cos(a) * r, (R() - 0.5) * 1.2, Math.sin(a) * r);
+          fx.emettre({ p: mains.clone().add(d), v: d.clone().multiplyScalar(-2.2).add(new THREE.Vector3(-d.z, 0, d.x).multiplyScalar(1.4)), couleur: R() < 0.25 ? '#ffffff' : coul, taille: 0.09 + R() * 0.08, fin: 0.02, vie: 0.45, frein: 0 });
+        }
+      }
       if (signe) {
         const u = Math.min(1, c.action.t / TERRITOIRE.signe);
         p.sceau.position.copy(P[i]).add(new THREE.Vector3(-c.fx * 0.6, 1.4, -c.fy * 0.6));
@@ -600,7 +634,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
     const k = plan.vif ? 1 : 1 - Math.exp(-dt * (mm.territoire && mm.territoire.phase !== 'actif' ? 5 : 7));
     cam.pos.lerp(plan.voulu, k);
     cam.vise.lerp(plan.vise, plan.vif ? 1 : 1 - Math.exp(-dt * 9));
-    cam.fov += (plan.fov - cam.fov) * Math.min(1, dt * 4);
+    cam.fov = plan.vif ? plan.fov : cam.fov + (plan.fov - cam.fov) * Math.min(1, dt * 4);
     camera.position.copy(cam.pos);
     cam.secousse = Math.max(0, cam.secousse - dt * 2.2);
     if (cam.secousse > 0) {
@@ -628,13 +662,23 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
 
   function majTerritoire(mm, dt, P) {
     const tr = mm.territoire;
-    const actif = tr && (tr.phase === 'actif' || (tr.phase === 'dome' && tr.t > 40));
+    const actif = tr && (tr.phase === 'actif' || (tr.phase === 'dome' && tr.t > CINE.dome));
     if (tr && (tr.phase === 'dome' || tr.phase === 'actif')) terrCle = tr.k;
     terrK += ((actif ? 1 : 0) - terrK) * Math.min(1, dt * (actif ? 2.5 : 1.5));
     if (terrK < 0.01 && !tr) terrCle = null;
     // Le dôme : il monte du sol et se referme en haut.
-    const montee = tr && tr.phase === 'dome' ? lisse(clamp((tr.t - 40) / 70, 0, 1)) : tr && tr.phase === 'actif' ? 1 : domeProg;
+    const montee = tr && tr.phase === 'dome' ? lisse(clamp((tr.t - CINE.dome) / (CINE.ferme - CINE.dome), 0, 1)) : tr && tr.phase === 'actif' ? 1 : domeProg;
     domeProg = montee;
+    // Le dôme se ferme : un coup sourd, une onde qui court au sol, la lumière qui éclate au sommet.
+    const fermeNow = !!(tr && tr.phase === 'dome' && tr.t >= CINE.ferme);
+    if (fermeNow && !domeFerme) {
+      const T = TERRITOIRES[tr.k];
+      secouer(0.6);
+      fx.anneau(new THREE.Vector3(0, 0.15, 0), { couleur: T.lumiere, rayon: Rar * 1.1, duree: 0.9, depart: 0.5, opacite: 1 });
+      fx.anneau(new THREE.Vector3(0, 0.15, 0), { couleur: '#ffffff', rayon: Rar * 0.7, duree: 0.6, depart: 0.3, opacite: 0.8 });
+      fx.eclat(new THREE.Vector3(0, Rar * 0.9, 0), T.lumiere, 60, 0.7, 50);
+    }
+    domeFerme = fermeNow;
     domeForce += ((tr && (tr.phase === 'actif' || tr.phase === 'dome') ? 1 : 0) - domeForce) * Math.min(1, dt * 3);
     dome.visible = domeForce > 0.01 && !!terrCle;
     const T = terrCle ? TERRITOIRES[terrCle] : null;
