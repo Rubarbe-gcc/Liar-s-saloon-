@@ -64,6 +64,24 @@ export const SIGNES = {
   modele: [[-0.4, 0, -1.6], [-0.4, 0, -1.6]], // les mains autour d'une forme invisible
 };
 
+/**
+ * La façon de frapper de chacun (affichage seulement) : la forme de la main
+ * pour les deux premiers coups, et le troisième coup de l'enchaînement.
+ */
+const STYLES_FRAPPE = {
+  ysolde: { main: 'poing', fin: 'pied' },
+  corentin: { main: 'poing', fin: 'genou' },
+  maelle: { main: 'poing', fin: 'coude' },
+  tobias: { main: 'poing', fin: 'marteau' },
+  selene: { main: 'lame', fin: 'pied' },
+  bastien: { main: 'ouverte', fin: 'paume' },
+  isaure: { main: 'ouverte', fin: 'pied' },
+  aldric: { main: 'lame', fin: 'pointe' },
+  lysandre: { main: 'lame', fin: 'tranche' },
+  ilian: { main: 'ouverte', fin: 'paume' },
+  vesna: { main: 'griffe', fin: 'marteau' },
+};
+
 /** Longueur des phalanges : index, majeur, annulaire, auriculaire. */
 const LONG_DOIGTS = [[0.034, 0.026], [0.038, 0.03], [0.035, 0.027], [0.028, 0.022]];
 
@@ -175,7 +193,7 @@ function construireTete(D, c, mats) {
     tete.add(oreille, pommette);
   }
   // Les yeux : le blanc, l'iris qui s'allume, la paupière, le sourcil froncé.
-  const iris = [], halos = [];
+  const iris = [], halos = [], sourcils = [], paupieres = [];
   const blanc = new THREE.MeshStandardMaterial({ color: '#e8e4de', roughness: 0.25 });
   const irisMat = lumiere(c.accent);
   const paupiere = peau.clone(); paupiere.color.multiplyScalar(0.78);
@@ -188,10 +206,14 @@ function construireTete(D, c, mats) {
     const h = new THREE.Sprite(lunule); h.position.set(k * 0.038, 0.011, 0.11); h.scale.setScalar(0.09);
     tete.add(o, i, p, s, h);
     iris.push(i); halos.push(h);
+    sourcils.push({ m: s, k, y: s.position.y, rz: s.rotation.z }); paupieres.push({ m: p, k, y: p.position.y });
   }
-  const bouche = boite(0.036, 0.006, 0.01, new THREE.MeshStandardMaterial({ color: '#5a2a26', roughness: 0.6 }));
+  const bouche = boite(0.036, 0.006, 0.01, new THREE.MeshStandardMaterial({ color: '#2a0e0c', roughness: 0.6 }));
   bouche.position.set(0, -0.062, 0.1);
-  tete.add(bouche);
+  // Les dents, qu'on voit quand il crie ou serre la mâchoire.
+  const dents = boite(0.03, 0.005, 0.006, new THREE.MeshStandardMaterial({ color: '#efe8dc', roughness: 0.4 }));
+  dents.position.set(0, -0.0595, 0.1035); dents.visible = false;
+  tete.add(bouche, dents);
 
   // Les marques lumineuses du visage.
   const trait = (l, x, y, z, rz, ep = 0.005) => { const b = boite(l, ep, 0.004, glow); b.position.set(x, y, z); b.rotation.z = rz; tete.add(b); };
@@ -284,7 +306,7 @@ function construireTete(D, c, mats) {
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.135, 22, 14, Math.PI / 2 + 0.75, Math.PI * 2 - 1.5, 0, Math.PI * 0.72), tissu(D.manteau, { side: THREE.DoubleSide }));
     cap.position.set(0, 0.0, -0.012); cap.scale.set(0.95, 1.05, 1.05); tete.add(cap);
   }
-  return { tete, iris, halos, orbite, pans: tete.children.filter((o) => o.name === 'pan') };
+  return { tete, iris, halos, orbite, sourcils, paupieres, bouche, dents, pans: tete.children.filter((o) => o.name === 'pan') };
 }
 
 /* ---------------- L'aura de flammes ---------------- */
@@ -538,7 +560,7 @@ export function creerSorcier3d(s) {
   const glowBase = new THREE.Color(c.accent);
   const posesBras = (L, R) => [L, R];
 
-  let eclatFait = false;
+  let eclatFait = false, pvAvant = null, douleur = 0, ouvre = 0;
   const moi = {
     eclat: false,
     racine, couleur: new THREE.Color(c.accent), mains: bras.map((b) => b.main),
@@ -583,12 +605,36 @@ export function creerSorcier3d(s) {
           const tendu = apres < 0 ? 0 : apres < 6 ? 1 : Math.max(0, 1 - (apres - 6) / 8);
           if (a.n === 1) { R = apres < 0 ? [lerp(-0.25, 0.15, u), -0.25, lerp(-1.5, -2.0, u)] : [lerp(-0.25, -1.55, tendu), lerp(-0.22, 0.05, tendu), lerp(-1.5, -0.05, tendu)]; tordre = apres < 0 ? 0.25 * u : -0.45 * tendu; }
           else if (a.n === 2) { L = apres < 0 ? [lerp(-0.45, 0.15, u), 0.25, lerp(-1.75, -2.0, u)] : [lerp(-0.45, -1.55, tendu), lerp(0.28, -0.05, tendu), lerp(-1.75, -0.05, tendu)]; tordre = apres < 0 ? -0.25 * u : 0.45 * tendu; }
-          else { // le coup de pied haut, bras ouverts
+          else { // le troisième coup, propre à chacun
             const k = apres < 0 ? u * 0.4 : tendu;
-            J[1] = [lerp(0.05, -1.65, k), lerp(0.6, 0.05, k)];
-            J[0] = [0.1, 0.25];
-            L = [-0.4, 1.1, -0.6]; R = [0.3, -0.9, -0.4];
-            pencheX = -0.28 * k; tordre = -0.3 * k;
+            const fin = (STYLES_FRAPPE[s.id] || STYLES_FRAPPE.ysolde).fin;
+            if (fin === 'genou') { // le genou qui monte, les mains qui tirent la nuque
+              J[1] = [lerp(0.05, -1.55, k), lerp(0.3, 1.9, k)]; J[0] = [0.1, 0.2];
+              L = [lerp(-1.4, -0.9, k), 0.35, -1.3]; R = [lerp(-1.4, -0.9, k), -0.35, -1.3]; pencheX = 0.15 * k;
+            } else if (fin === 'coude') { // le coude qui fauche à hauteur de visage
+              R = [lerp(-0.25, -1.45, k), lerp(-0.6, 0.55, k), -2.45]; L = [-0.6, 0.3, -1.8]; tordre = lerp(0.35, -0.55, k);
+              J = [[-0.25, 0.4], [0.3, 0.35]];
+            } else if (fin === 'marteau') { // les deux poings levés qui s'abattent
+              const haut = apres < 0;
+              L = haut ? [lerp(-0.45, -2.8, u), 0.25, -0.5] : [lerp(-2.8, -1.0, tendu), 0.2, -0.25];
+              R = haut ? [lerp(-0.25, -2.8, u), -0.25, -0.5] : [lerp(-2.8, -1.0, tendu), -0.2, -0.25];
+              pencheX = haut ? -0.15 * u : 0.35 * tendu; J = [[-0.35, 0.55], [0.3, 0.5]];
+            } else if (fin === 'paume') { // les deux paumes qui poussent droit devant
+              L = apres < 0 ? [-0.3, 0.3, -1.9] : [lerp(-0.3, -1.5, tendu), 0.32, lerp(-1.9, -0.1, tendu)];
+              R = apres < 0 ? [-0.3, -0.3, -1.9] : [lerp(-0.3, -1.5, tendu), -0.32, lerp(-1.9, -0.1, tendu)];
+              pencheX = 0.12 * k; J = [[-0.4, 0.55], [0.35, 0.3]];
+            } else if (fin === 'tranche') { // la main-lame qui fauche en arc, de l'épaule opposée vers le dehors
+              R = apres < 0 ? [-1.4, lerp(-0.22, -1.1, u), -0.3] : [-1.5, lerp(-1.1, 0.95, tendu), -0.05];
+              L = [-0.3, 0.3, -1.6]; tordre = apres < 0 ? 0.5 * u : lerp(0.5, -0.6, tendu); J = [[-0.3, 0.45], [0.35, 0.35]];
+            } else if (fin === 'pointe') { // l'estoc : un bras tendu comme une rapière, l'autre en arrière
+              R = [lerp(-0.6, -1.6, k), lerp(-0.4, -0.05, k), lerp(-1.6, 0, k)]; L = [0.45, 0.25, -0.4];
+              pencheX = 0.18 * k; tordre = -0.45 * k; J = [[-0.55, 0.7], [0.55, 0.15]];
+            } else { // le coup de pied haut, bras ouverts
+              J[1] = [lerp(0.05, -1.65, k), lerp(0.6, 0.05, k)];
+              J[0] = [0.1, 0.25];
+              L = [-0.4, 1.1, -0.6]; R = [0.3, -0.9, -0.4];
+              pencheX = -0.28 * k; tordre = -0.3 * k;
+            }
           }
           lueur = Math.max(lueur, apres >= 0 && apres < 6 ? 1 : 0.3);
           if (a.felure) lueur = 1;
@@ -654,6 +700,7 @@ export function creerSorcier3d(s) {
         b.coude.rotation.set(b.cx, 0, 0);
         let cible, ecart, pg;
         if (SM) { const f = MAINS[SM.m[i]]; [cible, ecart, pg] = animerSigne(SM.anim, f[0], f[1], SM.p[i], t, i); }
+        else if (a && a.k === 'frappe' && !sc) { const f = MAINS[(STYLES_FRAPPE[s.id] || STYLES_FRAPPE.ysolde).main]; cible = f[0]; ecart = f[1]; pg = [0, 0, 0]; }
         else if (sc?.mains) { const f = MAINS[sc.mains[i]] || MAINS.poing; [cible, ecart, pg] = sc.anim ? animerSigne(sc.anim, f[0], f[1], sc.p?.[i] || [0, 0, 0], t, i) : [f[0], f[1], sc.p?.[i] || [0, 0, 0]]; }
         else { const f = MAINS[p.pv <= 0 ? 'repos' : lueur > 0.5 ? 'ouverte' : 'poing']; cible = f[0]; ecart = f[1]; pg = [0, 0, 0]; }
         for (let d = 0; d < 5; d++) b.mc[d] = lerp(b.mc[d], cible[d], kd);
@@ -697,6 +744,24 @@ export function creerSorcier3d(s) {
         const vise = -(0.1 + traine + Math.sin(t * 6 + pn.ph) * (0.05 + traine * 0.12)) - Math.max(0, -jambes[0].rx, -jambes[1].rx) * 0.35 * Math.max(0, Math.cos(pn.a));
         pn.x = lerp(pn.x, Math.max(-1.35, vise), Math.min(1, dt * 9));
         pn.pivot.rotation.x = pn.x;
+      }
+
+      // Le visage : il crie (signe, dôme, Fêlure, coup porté, victoire), grimace quand il prend un coup, ferme les yeux sonné ou à terre.
+      if (pvAvant !== null && p.pv < pvAvant - 0.5) douleur = 0.45;
+      pvAvant = p.pv;
+      douleur = Math.max(0, douleur - dt);
+      const frappeNette = a && a.k === 'frappe' && a.t >= a.impact && a.t < a.impact + 8;
+      const cri = Math.max((a && a.k === 'signe') || enDome ? 1 : 0, a && a.felure ? 1 : 0, frappeNette ? 0.7 : 0, a && a.k === 'charge' ? Math.min(1, a.t / 60) * 0.6 : 0, sc && sc.lueur > 0.6 ? 0.8 : 0, douleur > 0 ? 0.5 : 0);
+      ouvre = lerp(ouvre, cri, Math.min(1, dt * 16));
+      T.bouche.scale.set(1 - ouvre * 0.15, 1 + ouvre * 3.2, 1);
+      T.bouche.position.y = -0.062 - ouvre * 0.008;
+      T.dents.visible = ouvre > 0.25 || !!(a && a.k === 'charge');
+      const ferme = p.pv <= 0 ? 1 : p.etourdi > 0 ? 0.7 : douleur > 0.3 ? 0.6 : 0;
+      for (const pp of T.paupieres) { pp.m.position.y = lerp(pp.m.position.y, pp.y - ferme * 0.013, Math.min(1, dt * 20)); pp.m.scale.y = 1 + ferme * 1.2; }
+      const surpris = douleur > 0 || p.etourdi > 0 ? 1 : 0, rage = Math.max(cri, p.eveil > 0 ? 0.6 : 0);
+      for (const sl of T.sourcils) {
+        sl.m.rotation.z = lerp(sl.m.rotation.z, sl.rz * (1 + rage * 0.6) - sl.k * surpris * 0.55, Math.min(1, dt * 14));
+        sl.m.position.y = lerp(sl.m.position.y, sl.y - rage * 0.004 + surpris * 0.006, Math.min(1, dt * 14));
       }
 
       // Les yeux, les marques, l'aura : ça brûle pendant l'Éveil, le signe et le Territoire.
