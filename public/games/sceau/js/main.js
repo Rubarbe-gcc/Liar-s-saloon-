@@ -336,10 +336,12 @@ function reagir(evs) {
     switch (ev.type) {
       case 'manche':
         S.gong();
+        if (m.mode === 'duel' && m.manche === 1) break;
         if (m.mode === 'duel') bandeau(m.manche === 3 ? 'Manche décisive' : `Manche ${ev.n}`, `${nomCourt(0)} ${m.victoires[0]} – ${m.victoires[1]} ${nomCourt(1)}`);
         else if (m.mode === 'boss') bandeau(BOSS[m.c[1].id].nom, `${BOSS[m.c[1].id].titre} · ${DIFFICULTES[m.c[1].diff].nom}`, BOSS[m.c[1].id].couleurs.rune);
         else bandeau('Bac à sable', 'Casse tout. Le décor revient.');
         break;
+      case 'entree': { const sz = SORCIER[m.c[ev.joueur].id]; if (ev.joueur) S.gong(); bandeau(sz.nom, `« ${sz.surnom} » · ${ELEMENTS[sz.element]}`, sz.couleurs.accent, 'nom'); break; }
       case 'combat': if (m.mode !== 'bac') bandeau(m.mode === 'boss' ? 'Debout, géant !' : 'Combattez !'); break;
       case 'frappe': S.frappe(); break;
       case 'touche': S.coup(ev.dg > 8); break;

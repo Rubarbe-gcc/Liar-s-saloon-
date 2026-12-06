@@ -85,7 +85,9 @@ export const PASSIFS = {
   atelier: { recu: 0.6, portee: 1.2, lentMin: 0.15, lentMax: 0.8 },
 };
 
-export const MANCHE = { duree: 99 * 60, victoires: 2, fin: 170, intro: 110 };
+export const MANCHE = { duree: 99 * 60, victoires: 2, fin: 170, intro: 110, entree: 210 };
+/** La première manche d'un duel commence par l'entrée en scène des deux sorciers (plus longue). */
+export const dureeIntro = (m) => (m.mode === 'duel' && m.manche === 1 ? MANCHE.entree : MANCHE.intro);
 
 /** Le hasard du combat : un nombre dans [0, 1), tiré de l'état (le même sur les deux appareils). */
 export function hasard(m) {

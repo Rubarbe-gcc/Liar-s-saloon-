@@ -10,6 +10,8 @@
  */
 
 import * as THREE from '../../../vendor/three/three.module.min.js';
+import { dureeIntro } from '../../../shared/sceau/regles.js';
+import { entree, victoire } from './choregraphies.js';
 
 const lerp = (a, b, k) => a + (b - a) * k;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -536,7 +538,9 @@ export function creerSorcier3d(s) {
   const glowBase = new THREE.Color(c.accent);
   const posesBras = (L, R) => [L, R];
 
-  return {
+  let eclatFait = false;
+  const moi = {
+    eclat: false,
     racine, couleur: new THREE.Color(c.accent), mains: bras.map((b) => b.main),
     /** p : l'état du sorcier (moteur) ; m : le combat ; t : le temps (s). */
     maj(p, m, dt, t) {
@@ -619,6 +623,26 @@ export function creerSorcier3d(s) {
       if (enDome) { const pose = SIGNES[s.territoire?.signe] || SIGNES.paumes; L = pose[0]; R = pose[1]; lueur = 0.75 + Math.sin(t * 9) * 0.25; J = [[-0.2, 0.3], [0.15, 0.25]]; }
       if (p.etourdi > 0 && !(a && a.k === 'signe') && !enDome) { L = [0.25, 0.3, -0.2]; R = [0.25, -0.3, -0.2]; J = [[0.05, 0.35], [-0.1, 0.4]]; }
 
+      /* L'entrée en scène (intro de la manche) et la pose de victoire. */
+      let sc = null;
+      if (m.phase === 'intro' && p.kind !== 'boss') {
+        // En première manche, chacun son tour (moitié de l'intro chacun) ; ensuite, tous les deux ensemble.
+        const D0 = dureeIntro(m), u = (m.t || 0) / D0;
+        sc = entree(s.id, D0 > 150 ? u * 2.2 - (p.e ? 1.05 : 0) : u, t);
+        if (sc.eclat && !eclatFait) { eclatFait = true; moi.eclat = true; }
+      } else {
+        eclatFait = false;
+        const autre = m.c && m.c[1 - p.e];
+        const gagne = m.phase === 'fin' ? m.gagnant === p.e : m.phase === 'fin-manche' && (m.t || 0) > 35 && p.pv > 0 && autre && (autre.pv <= 0 || p.pv / p.pvMax > autre.pv / autre.pvMax);
+        if (gagne) sc = victoire(s.id, t);
+      }
+      if (sc) {
+        L = sc.L; R = sc.R; J = sc.J;
+        pencheX = sc.pencheX ?? 0; tordre = sc.tordre ?? 0; regardHaut = sc.regardHaut ?? 0;
+        lueur = sc.lueur ?? 0;
+      }
+      racine.scale.setScalar(lerp(racine.scale.x, sc?.echelle ?? 1, Math.min(1, dt * 20)));
+
       /* On pose tout, en douceur. */
       const k = Math.min(1, dt * 18), kd = Math.min(1, dt * 12);
       // Les mains : le signe du Territoire (doigts qui bougent), sinon poing serré, ou main ouverte quand elle brûle.
@@ -630,6 +654,7 @@ export function creerSorcier3d(s) {
         b.coude.rotation.set(b.cx, 0, 0);
         let cible, ecart, pg;
         if (SM) { const f = MAINS[SM.m[i]]; [cible, ecart, pg] = animerSigne(SM.anim, f[0], f[1], SM.p[i], t, i); }
+        else if (sc?.mains) { const f = MAINS[sc.mains[i]] || MAINS.poing; [cible, ecart, pg] = sc.anim ? animerSigne(sc.anim, f[0], f[1], sc.p?.[i] || [0, 0, 0], t, i) : [f[0], f[1], sc.p?.[i] || [0, 0, 0]]; }
         else { const f = MAINS[p.pv <= 0 ? 'repos' : lueur > 0.5 ? 'ouverte' : 'poing']; cible = f[0]; ecart = f[1]; pg = [0, 0, 0]; }
         for (let d = 0; d < 5; d++) b.mc[d] = lerp(b.mc[d], cible[d], kd);
         b.ms = lerp(b.ms, ecart, kd);
@@ -640,7 +665,7 @@ export function creerSorcier3d(s) {
         b.pouce[1].rotation.x = -c0 * 1.1;
         b.poignet.rotation.set((b.cx < -1 ? 0.3 : 0) + b.mp[0], b.mp[1], b.mp[2]);
         b.lueur.material.opacity = lerp(b.lueur.material.opacity, SM ? lueur * 0.35 : lueur, k);
-        b.lueur.scale.setScalar(SM ? 0.6 : 1);
+        b.lueur.scale.setScalar(SM || sc ? 0.6 : 1);
       }
       for (const [i, cj] of [[0, J[0]], [1, J[1]]]) {
         const j = jambes[i];
@@ -653,6 +678,7 @@ export function creerSorcier3d(s) {
       const hauteur = (j) => Math.cos(j.rx) * 0.45 + Math.cos(j.rx + j.gx) * 0.43;
       const plie = Math.max(hauteur(jambes[0]), hauteur(jambes[1]));
       bassin.position.y = p.sol ? Math.max(0.68, plie + 0.075) + Math.abs(Math.sin(ph)) * 0.035 * vs : 0.95;
+      if (sc?.monte) bassin.position.y += sc.monte / D.taille;
       torse.rotation.y = lerp(torse.rotation.y, tordre, k);
       torse.rotation.x = lerp(torse.rotation.x, pencheX + vs * 0.12, k);
       torse.scale.set(1, 1 + Math.sin(souffle * 2.4) * 0.008, 1 + Math.sin(souffle * 2.4) * 0.012);
@@ -699,4 +725,5 @@ export function creerSorcier3d(s) {
       racine.visible = !(p.iframe > 0 && dash && Math.floor(t * 40) % 2 === 0);
     },
   };
+  return moi;
 }

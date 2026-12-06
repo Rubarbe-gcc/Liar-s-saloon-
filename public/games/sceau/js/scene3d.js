@@ -10,7 +10,7 @@
 
 import * as THREE from '../../../vendor/three/three.module.min.js';
 import { SORCIER, BOSS, TERRITOIRES } from '../../../shared/sceau/sorciers.js';
-import { TERRITOIRE, SORTS, CINE } from '../../../shared/sceau/regles.js';
+import { TERRITOIRE, SORTS, CINE, dureeIntro } from '../../../shared/sceau/regles.js';
 import { creerSorcier3d, creerBoss3d, creerMannequin3d } from './persos3d.js';
 import { creerEffets, vers3d, LUEUR } from './effets3d.js';
 import { sortDe } from '../../../shared/sceau/combat.js';
@@ -475,6 +475,20 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
 
   function cameraCine(mm, P) {
     const tr = mm.territoire;
+    if (mm.phase === 'intro' && dureeIntro(mm) > 150) {
+      // Première manche : la caméra présente chaque sorcier de près pendant son entrée.
+      const u = mm.t / dureeIntro(mm);
+      if (u >= 0.93) return null;
+      const j = u < 0.47 ? 0 : 1;
+      const v = j ? (u - 0.47) / 0.46 : u / 0.47;
+      const c = mm.c[j], p = P[j];
+      const f = new THREE.Vector3(c.fx, 0, c.fy), cote = new THREE.Vector3(-f.z, 0, f.x);
+      const a = (j ? -1 : 1) * (0.55 - v * 0.3);
+      const r = 4.4 - v * 1.1;
+      const haut = c.id === 'isaure' ? 1.6 * (1 - v) : 0;
+      const voulu = p.clone().addScaledVector(f, Math.cos(a) * r).addScaledVector(cote, Math.sin(a) * r).add(new THREE.Vector3(0, 1.35 + haut, 0));
+      return { voulu, vise: p.clone().add(new THREE.Vector3(0, 1.1 + haut * 0.8, 0)), fov: 42, vif: v < 0.03 };
+    }
     if (mm.phase === 'intro') {
       const u = clamp(introT / 1.8, 0, 1);
       const a = Math.PI * (1.15 - u * 0.9);
@@ -539,6 +553,15 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
       p.racine.position.copy(P[i]);
       p.maj(c, mm, dt, temps);
       const coul = p.couleur;
+      // Le moment fort de l'entrée en scène : un éclat de sa couleur dans ses mains (ou un portail, au sol).
+      if (p.eclat) {
+        p.eclat = false;
+        const m0 = p.mains[0].getWorldPosition(new THREE.Vector3()), m1 = p.mains[1].getWorldPosition(new THREE.Vector3());
+        const ici = m0.lerp(m1, 0.5);
+        if (c.id === 'ilian') fx.anneau(P[i].clone().setY(1.0), { couleur: coul, rayon: 1.6, duree: 0.5, plat: false, face: camera.position, opacite: 1 });
+        else if (c.id === 'tobias' || c.id === 'isaure' || c.id === 'corentin') fx.anneau(P[i].clone().setY(0.06), { couleur: coul, rayon: 3, duree: 0.45, opacite: 0.9 });
+        fx.gerbe(ici, 26, { vitesse: 5, couleurs: ['#ffffff', '#' + coul.getHexString()], taille: 0.22, vie: 0.5, frein: 3 });
+      }
       // La boule de feu qui grossit dans les mains.
       const charge = !!(c.action && c.action.k === 'charge');
       p.boule.visible = charge;

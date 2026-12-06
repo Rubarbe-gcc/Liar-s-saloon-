@@ -22,7 +22,7 @@
  * trigonométrique ici : seulement + − × ÷ et des racines carrées.
  */
 
-import { FPS, T, MASQUE, ARENE, CORPS, MOUV, DASH, FRAPPE, FELURE, SORTS, TERRITOIRE, MANCHE, PASSIFS, hasard, clamp, dist2 } from './regles.js';
+import { FPS, T, MASQUE, ARENE, CORPS, MOUV, DASH, FRAPPE, FELURE, SORTS, TERRITOIRE, MANCHE, PASSIFS, dureeIntro, hasard, clamp, dist2 } from './regles.js';
 import { SORCIER, BOSS, DIFFICULTES } from './sorciers.js';
 import { sortsDe, ROCHER_BOSS } from './sorts.js';
 import { decider, deciderBoss } from './ia.js';
@@ -178,7 +178,9 @@ export function pas(m, entrees = [0, 0]) {
   if (m.phase === 'intro') {
     m.t += 1;
     if (m.t === 1) ev(m, 'manche', { n: m.manche });
-    if (m.t >= MANCHE.intro) { m.phase = 'combat'; m.t = 0; ev(m, 'combat', { n: m.manche }); }
+    // L'entrée en scène : chacun son tour, en première manche d'un duel.
+    if (dureeIntro(m) > MANCHE.intro && (m.t === 2 || m.t === Math.round(dureeIntro(m) * 0.48))) ev(m, 'entree', { joueur: m.t === 2 ? 0 : 1 });
+    if (m.t >= dureeIntro(m)) { m.phase = 'combat'; m.t = 0; ev(m, 'combat', { n: m.manche }); }
     for (const c of m.c) { viser(m, c); physique(m, c, 0); }
     finImage(m, k);
     return m.evs;
