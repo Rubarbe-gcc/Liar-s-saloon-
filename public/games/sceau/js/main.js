@@ -1,0 +1,716 @@
+/**
+ * SCEAU — le jeu : le menu, le choix des sorciers, le combat (la boucle à 60
+ * images par seconde, le tableau par-dessus la 3D, la Fêlure, la cinématique
+ * du Territoire, le Choc), la fin, la pause, les commandes et le jeu en ligne.
+ *
+ * Le combat est joué par le moteur partagé (shared/sceau/combat.js) ; la 3D
+ * (scene3d.js) ne fait que le montrer.
+ */
+
+import { SORCIERS, SORCIER, BOSS, DIFFICULTES, TERRITOIRES } from '../../../shared/sceau/sorciers.js';
+import { creerCombat, pas, chronoTexte, tempsTexte, reparerDecor, FPS, MANCHE } from '../../../shared/sceau/combat.js';
+import { NIVEAUX } from '../../../shared/sceau/ia.js';
+import { creerScene } from './scene3d.js';
+import * as son from './sons.js';
+import * as touches from './touches.js';
+import * as net from './enligne.js';
+import * as succes from '../../../shared/succes.js';
+
+const S = son.S;
+const $ = (id) => document.getElementById(id);
+const PAS = 1 / FPS;
+let ecran = 'menu';
+function aller(nom) {
+  for (const s of document.querySelectorAll('.ecran')) s.classList.toggle('actif', s.id === `s-${nom}`);
+  ecran = nom;
+  document.querySelector('.fond').classList.toggle('cache', nom === 'match');
+}
+
+/* ------------------------------------------------------------------ */
+/* Les réglages et les records                                          */
+/* ------------------------------------------------------------------ */
+
+const CLE = 'sceau.config';
+const conf = { moi: 'ysolde', lui: 'corentin', niveau: 1, diff: 1, adv: 'mannequin', qualite: matchMedia('(pointer: coarse)').matches ? 'moyenne' : 'haute' };
+try { Object.assign(conf, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch { /* ignore */ }
+if (!SORCIER[conf.moi]) conf.moi = 'ysolde';
+if (!SORCIER[conf.lui]) conf.lui = 'corentin';
+const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(conf)); } catch { /* ignore */ } };
+const CLE_REC = 'sceau.records';
+let records = {};
+try { records = JSON.parse(localStorage.getItem(CLE_REC) || '{}') || {}; } catch { /* ignore */ }
+const recordDe = (boss, d) => records[boss]?.[d] ?? null;
+
+/* ------------------------------------------------------------------ */
+/* Les portraits (SVG)                                                  */
+/* ------------------------------------------------------------------ */
+
+const CHAPEAUX = {
+  pointu: (c) => `<ellipse cx="32" cy="23" rx="17" ry="3.5" fill="${c.robe}"/><path d="M22 23 L42 23 L37 6 L44 2 L31 5 Z" fill="${c.robe}"/><rect x="23" y="19" width="18" height="3" fill="${c.accent}"/>`,
+  capuche: (c) => `<path d="M17 40 Q15 12 32 11 Q49 12 47 40 Q44 22 32 21 Q20 22 17 40Z" fill="${c.robe}"/><path d="M22 26 Q32 18 42 26" stroke="${c.accent}" stroke-width="2" fill="none"/>`,
+  diademe: (c) => `<path d="M22 20 L25 13 L28 19 L32 9 L36 19 L39 13 L42 20 Z" fill="${c.accent}"/>`,
+  large: (c) => `<ellipse cx="32" cy="22" rx="22" ry="4" fill="${c.robe}"/><rect x="23" y="12" width="18" height="10" rx="2" fill="${c.robe}"/><rect x="23" y="18" width="18" height="3" fill="${c.accent}"/>`,
+  voile: (c) => `<path d="M32 4 L18 46 Q32 40 46 46 Z" fill="${c.robe}" opacity=".85"/><path d="M32 2 L30 9 L34 9Z" fill="${c.accent}"/>`,
+};
+function portrait(s, taille = 56) {
+  const c = s.couleurs;
+  return `<svg viewBox="0 0 64 64" width="${taille}" height="${taille}" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="${c.robe}" opacity=".35"/><circle cx="32" cy="32" r="30.5" fill="none" stroke="${c.accent}" stroke-width="1.5"/>
+    <path d="M12 64 L22 42 Q32 36 42 42 L52 64Z" fill="${c.robe}"/><path d="M21 44 Q32 38 43 44" stroke="${c.accent}" stroke-width="2" fill="none"/>
+    <circle cx="32" cy="31" r="9" fill="${c.peau}"/><path d="M23 29 Q32 18 41 29 Q40 24 32 22 Q24 24 23 29Z" fill="${c.cheveux}"/>
+    <circle cx="28.5" cy="32" r="1.3" fill="${c.accent}"/><circle cx="35.5" cy="32" r="1.3" fill="${c.accent}"/>${CHAPEAUX[s.chapeau](c)}</svg>`;
+}
+function portraitBoss(b, taille = 56) {
+  const c = b.couleurs;
+  return `<svg viewBox="0 0 64 64" width="${taille}" height="${taille}" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#1a140c"/><rect x="18" y="14" width="28" height="30" rx="3" fill="${c.pierre}"/><rect x="14" y="40" width="36" height="24" fill="${c.pierre}"/>
+    <rect x="23" y="25" width="7" height="3" fill="${c.rune}"/><rect x="34" y="25" width="7" height="3" fill="${c.rune}"/><path d="M28 52 L32 46 L36 52 L32 58Z" fill="${c.rune}"/><rect x="18" y="12" width="28" height="4" fill="${c.mousse}"/></svg>`;
+}
+const portraitDe = (c) => (c.kind === 'boss' ? portraitBoss(BOSS[c.id]) : c.kind === 'mannequin' ? '<svg viewBox="0 0 64 64" width="56" height="56"><circle cx="32" cy="32" r="31" fill="#3a2a14"/><circle cx="32" cy="34" r="14" fill="#c9a45a"/><circle cx="32" cy="34" r="7" fill="#d63a2a"/><circle cx="32" cy="34" r="3" fill="#f4ead2"/></svg>' : portrait(SORCIER[c.id]));
+const nomDe = (c) => (c.kind === 'boss' ? BOSS[c.id].nom : c.kind === 'mannequin' ? 'Mannequin' : SORCIER[c.id].nom);
+const couleurDe = (c) => (c.kind === 'boss' ? BOSS[c.id].couleurs.rune : c.kind === 'mannequin' ? '#ffd27a' : SORCIER[c.id].couleurs.accent);
+const ELEMENTS = { feu: '🔥 Feu', foudre: '⚡ Foudre', givre: '❄️ Givre', pierre: '🪨 Pierre', encre: '🖋️ Encre' };
+
+/* ------------------------------------------------------------------ */
+/* Le choix des sorciers                                                */
+/* ------------------------------------------------------------------ */
+
+const choix = { mode: 'duel', pour: 'moi', vu: null };
+
+function carteDuel(el, id, role) {
+  const s = SORCIER[id];
+  el.style.setProperty('--c1', s.couleurs.accent);
+  el.innerHTML = `${portrait(s, 52)}<span><span class="role">${role}</span><span class="nom">${s.nom}</span><small>« ${s.surnom} » · ${ELEMENTS[s.element]}</small></span>`;
+}
+
+function fiche(id) {
+  const s = SORCIER[id];
+  $('fiche').style.setProperty('--c1', s.couleurs.accent);
+  $('fiche').innerHTML = `<div class="tete">${portrait(s, 46)}<span><b>${s.nom} · « ${s.surnom} »</b><br><small>${ELEMENTS[s.element]} · Frappe : ${s.frappe}</small></span></div>
+    <p>${s.style}</p><div class="terr"><strong>Territoire : ${s.territoire.nom}</strong><p>${s.territoire.effet} Et ses coups y touchent forcément.</p></div><p class="devise">« ${s.devise} »</p>`;
+}
+
+const segments = (id, valeurs, actuel) => `<div class="segments" id="${id}">${valeurs.map(([v, nom]) => `<button data-v="${v}" class="${String(v) === String(actuel) ? 'oui' : ''}">${nom}</button>`).join('')}</div>`;
+
+function rendreChoix() {
+  const mode = choix.mode;
+  const deux = mode === 'duel' || (mode === 'bac' && conf.adv === 'sorcier');
+  if (!deux) choix.pour = 'moi';
+  $('choix-titre').textContent = { duel: 'Duel', boss: 'Boss : Mégalithe', bac: 'Bac à sable' }[mode];
+  carteDuel($('duel-moi'), conf.moi, 'Toi');
+  $('duel-moi').classList.toggle('choisi', choix.pour === 'moi' && deux);
+  $('duel-lui').classList.toggle('cache', !deux && mode !== 'boss');
+  $('vs').classList.toggle('cache', !deux && mode !== 'boss');
+  if (mode === 'boss') {
+    const b = BOSS.megalithe;
+    $('duel-lui').style.setProperty('--c1', b.couleurs.rune);
+    $('duel-lui').innerHTML = `${portraitBoss(b, 52)}<span><span class="role">Boss</span><span class="nom">${b.nom}</span><small>${b.titre}</small></span>`;
+    $('duel-lui').classList.remove('choisi');
+  } else if (deux) {
+    carteDuel($('duel-lui'), conf.lui, 'Adversaire');
+    $('duel-lui').classList.toggle('choisi', choix.pour === 'lui');
+  }
+  $('choix-consigne').textContent = mode === 'boss' ? BOSS.megalithe.texte : deux ? (choix.pour === 'moi' ? 'Choisis ton sorcier (touche une carte du haut pour choisir l’adversaire).' : 'Choisis le sorcier de l’adversaire.') : 'Choisis ton sorcier : rien ici ne compte, tout se casse.';
+  $('grille').innerHTML = SORCIERS.map((s) => {
+    const a = conf.moi === s.id, b = deux && conf.lui === s.id;
+    return `<button class="sorcier${a ? ' moi' : ''}${b ? ' lui' : ''}" data-id="${s.id}" style="--c1:${s.couleurs.accent}">${a ? '<span class="marque">TOI</span>' : b ? '<span class="marque">LUI</span>' : ''}${portrait(s, 72)}<span class="nom">${s.nom}</span><span class="el">${ELEMENTS[s.element]}</span></button>`;
+  }).join('');
+  fiche(choix.vu || (choix.pour === 'lui' ? conf.lui : conf.moi));
+  let opts = '';
+  if (mode === 'duel' || (mode === 'bac' && conf.adv === 'sorcier')) opts += `<div class="option"><span>Ordinateur</span>${segments('seg-niveau', NIVEAUX.map((n, i) => [i, n.nom]), conf.niveau)}</div>`;
+  if (mode === 'boss') {
+    opts += `<div class="option"><span>Difficulté</span>${segments('seg-diff', DIFFICULTES.map((d, i) => [i, d.nom]), conf.diff)}</div>`;
+    opts += `<div class="option"><span>Meilleurs temps</span><span class="record">${DIFFICULTES.map((d, i) => `${d.nom} : ${recordDe('megalithe', i) ? tempsTexte(recordDe('megalithe', i)) : '—'}`).join(' · ')}</span></div>`;
+  }
+  if (mode === 'bac') opts += `<div class="option"><span>En face</span>${segments('seg-adv', [['mannequin', 'Un mannequin'], ['sorcier', 'Un sorcier (ordinateur)']], conf.adv)}</div>`;
+  $('options').innerHTML = opts;
+  $('b-lancer').querySelector('b').textContent = { duel: 'Au combat', boss: 'Réveiller le géant', bac: 'Entrer dans l’arène' }[mode];
+}
+
+function ouvrirChoix(mode) {
+  choix.mode = mode;
+  choix.pour = 'moi';
+  choix.vu = null;
+  rendreChoix();
+  aller('choix');
+}
+
+function brancherChoix() {
+  $('grille').addEventListener('click', (e) => {
+    const b = e.target.closest('.sorcier');
+    if (!b) return;
+    S.bip();
+    const id = b.dataset.id;
+    if (choix.pour === 'lui') conf.lui = id;
+    else conf.moi = id;
+    choix.vu = id;
+    garder();
+    rendreChoix();
+  });
+  $('grille').addEventListener('mouseover', (e) => { const b = e.target.closest('.sorcier'); if (b) fiche(b.dataset.id); });
+  $('duel-moi').addEventListener('click', () => { choix.pour = 'moi'; choix.vu = conf.moi; rendreChoix(); });
+  $('duel-lui').addEventListener('click', () => { if (choix.mode === 'boss') return; choix.pour = 'lui'; choix.vu = conf.lui; rendreChoix(); });
+  $('options').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const seg = b.parentElement.id;
+    if (seg === 'seg-niveau') conf.niveau = +b.dataset.v;
+    if (seg === 'seg-diff') conf.diff = +b.dataset.v;
+    if (seg === 'seg-adv') conf.adv = b.dataset.v;
+    garder();
+    rendreChoix();
+  });
+  $('choix-retour').addEventListener('click', () => aller('menu'));
+  $('b-lancer').addEventListener('click', () => { son.reveiller(); lancerDepuisChoix(); });
+}
+
+function lancerDepuisChoix() {
+  const mode = choix.mode;
+  if (mode === 'duel') lancerCombat({ mode, sorciers: [conf.moi, conf.lui], controles: ['humain', 'ia'], niveaux: [1, conf.niveau] });
+  else if (mode === 'boss') lancerCombat({ mode, sorciers: [conf.moi], controles: ['humain'], difficulte: conf.diff });
+  else lancerCombat({ mode, sorciers: [conf.moi, conf.lui], controles: ['humain', 'ia'], niveaux: [1, conf.niveau], adversaire: conf.adv });
+}
+
+/* ------------------------------------------------------------------ */
+/* Le combat                                                            */
+/* ------------------------------------------------------------------ */
+
+let P = null;
+let raf = 0;
+let enPause = false;
+
+const ICONES = [['dash', '💨', 'dash'], ['frappe', '👊', null], ['eclair', '⚡', 'eclair'], ['feu', '🔥', 'feu'], ['bouclier', '🛡️', 'bouclier'], ['givre', '❄️', 'givre'], ['mur', '🧱', 'mur'], ['mine', '💠', 'mine'], ['territoire', '🌀', null]];
+
+function lancerCombat(o) {
+  arreterCombat();
+  const m = creerCombat({ mode: o.mode, sorciers: o.sorciers, graine: o.graine ?? (Math.random() * 2 ** 31) | 0, controles: o.controles, niveaux: o.niveaux, difficulte: o.difficulte, adversaire: o.adversaire });
+  const local = o.local ?? 0;
+  aller('match');
+  let scene;
+  try { scene = creerScene($('scene'), m, { local, qualite: conf.qualite }); } catch (err) { console.error(err); aller('menu'); alert('La 3D n’a pas pu démarrer sur cet appareil (WebGL).'); return; }
+  P = { o, m, scene, local, acc: 0, avant: m.c.map((c) => ({ x: c.x, y: c.y, z: c.z })), dernier: performance.now(), ralenti: 0, finT: 0, finie: false, recMax: {} };
+  // Le tableau.
+  const hautBoss = m.mode === 'boss';
+  document.querySelector('.hud-haut').classList.toggle('boss', hautBoss);
+  $('boss-barre').classList.toggle('cache', !hautBoss);
+  m.c.forEach((c, e) => {
+    $(`hud-portrait${e}`).innerHTML = portraitDe(c);
+    $(`hud-nom${e}`).textContent = o.noms?.[e] ? `${o.noms[e]} · ${nomDe(c).split(' ')[0]}` : nomDe(c);
+    document.querySelector(`.plaque.p${e}`).style.setProperty('--c1', couleurDe(c));
+    $(`hud-manches${e}`).innerHTML = m.mode === 'duel' ? '<i></i><i></i>' : '';
+    document.querySelector(`.plaque.p${e} .barre.jauge`).classList.toggle('cache', c.kind !== 'sorcier');
+  });
+  if (hautBoss) $('boss-nom').textContent = `${BOSS[m.c[1].id].nom.toUpperCase()} · ${BOSS[m.c[1].id].titre}`;
+  const moi = SORCIER[m.c[local].id];
+  $('sorts').style.setProperty('--c1', moi.couleurs.accent);
+  $('sorts').innerHTML = ICONES.map(([k, ic]) => {
+    const t = touches.ACTIONS.find((a) => a[0] === k);
+    return `<div class="sort${k === 'territoire' ? ' terr' : ''}" id="sort-${k}">${ic}<i class="rec"></i><kbd>${t ? touches.nomTouche(touches.toucheDe(k)) : ''}</kbd>${k === 'dash' ? '<span class="n"></span>' : ''}</div>`;
+  }).join('');
+  $('p-bac').classList.toggle('cache', m.mode !== 'bac');
+  $('p-quitter').textContent = o.mode === 'enligne' ? 'Abandonner le combat' : 'Quitter le combat';
+  $('cine').classList.add('cache');
+  $('choc').classList.add('cache');
+  $('alerte').classList.add('cache');
+  enPause = false;
+  document.body.classList.remove('en-pause');
+  son.reveiller();
+  son.ambiance(55, 0.035);
+  raf = requestAnimationFrame(boucle);
+}
+
+function arreterCombat() {
+  cancelAnimationFrame(raf);
+  if (P?.o.enligne) net.finirSession();
+  $('attente-net').classList.add('cache');
+  if (P) { P.scene.detruire(); P = null; }
+  son.couperAmbiance();
+  $('v-pause').classList.add('cache');
+  document.body.classList.remove('en-pause');
+}
+
+function boucle(t) {
+  if (!P) return;
+  raf = requestAnimationFrame(boucle);
+  const dt = Math.min(0.1, Math.max(0, (t - P.dernier) / 1000));
+  P.dernier = t;
+  if (!enPause || P.o.enligne) {
+    let vitesse = 1;
+    if (P.ralenti > 0) { P.ralenti -= dt; vitesse = 0.35; }
+    P.acc += dt * vitesse;
+    const periode = P.o.enligne ? PAS * (1 + Math.min(0.08, Math.max(0, (net.ecart() - 1) * 0.03))) : PAS;
+    P.periode = periode;
+    let n = 0;
+    while (P.acc >= periode && n < 6) { uneImage(); if (!P) return; P.acc -= periode; n += 1; }
+    if (n >= 6) P.acc = 0;
+  }
+  afficher(dt);
+}
+
+function uneImage() {
+  const m = P.m;
+  P.avant = m.c.map((c) => ({ x: c.x, y: c.y, z: c.z }));
+  if (P.o.enligne) {
+    const r = net.pasEnLigne(touches.lire());
+    if (!r) return;
+    P.gel = r.attente && !r.retenue ? (P.gel || 0) + 1 : 0;
+    if (r.attente) return;
+    reagir(r.evs);
+    return;
+  }
+  const entrees = [0, 0];
+  if (P.o.controles[P.local] === 'humain') entrees[P.local] = touches.lire();
+  reagir(pas(m, entrees));
+}
+
+/* ---------------- Ce qui se passe ---------------- */
+
+function bandeau(txt, sous = '', couleur = null, classe = '') {
+  const b = $('bandeau');
+  b.innerHTML = `${txt}${sous ? `<small>${sous}</small>` : ''}`;
+  b.className = 'bandeau';
+  if (couleur) b.style.setProperty('--c1', couleur); else b.style.removeProperty('--c1');
+  void b.offsetWidth;
+  b.classList.add('montre');
+  if (classe) b.classList.add(classe);
+}
+
+function alerte(txt) {
+  $('alerte').textContent = txt;
+  $('alerte').classList.toggle('cache', !txt);
+}
+
+const nomCourt = (e) => (P.o.noms?.[e] || nomDe(P.m.c[e]).split(' ')[0]);
+const ROMAINS = ['', 'I', 'II', 'III'];
+
+/** La Fêlure à l'écran : un éclair de couleur, et l'air qui se fend autour de l'impact. */
+function felureEcran(ev) {
+  const coul = couleurDe(P.m.c[ev.joueur]);
+  const f = $('flash');
+  f.style.setProperty('--c1', coul);
+  f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
+  const p = P.scene.ecranDe(ev.x, ev.y, ev.z);
+  const svg = $('fissure');
+  svg.style.left = `${p.x}px`; svg.style.top = `${p.y}px`;
+  svg.style.setProperty('--c1', coul);
+  let d = '';
+  for (let i = 0; i < 11; i++) {
+    let a = (i / 11) * Math.PI * 2 + Math.random() * 0.4, r = 8, x = Math.cos(a) * r, y = Math.sin(a) * r;
+    d += `M${x.toFixed(1)} ${y.toFixed(1)}`;
+    for (let k = 0; k < 5; k++) { r += 10 + Math.random() * 14; a += (Math.random() - 0.5) * 0.6; x = Math.cos(a) * r; y = Math.sin(a) * r; d += ` L${x.toFixed(1)} ${y.toFixed(1)}`; }
+  }
+  svg.innerHTML = `<path class="noir" d="${d}"/><path d="${d}"/>`;
+  svg.classList.remove('go'); void svg.getBoundingClientRect(); svg.classList.add('go');
+}
+
+function reagir(evs) {
+  const m = P.m, L = P.local;
+  if (!evs.length) return;
+  const moiOuLui = (e) => e === L || (P.o.controles?.[e] === 'humain');
+  for (const ev of evs) {
+    switch (ev.type) {
+      case 'manche':
+        S.gong();
+        if (m.mode === 'duel') bandeau(m.manche === 3 ? 'Manche décisive' : `Manche ${ev.n}`, `${nomCourt(0)} ${m.victoires[0]} – ${m.victoires[1]} ${nomCourt(1)}`);
+        else if (m.mode === 'boss') bandeau(BOSS[m.c[1].id].nom, `${BOSS[m.c[1].id].titre} · ${DIFFICULTES[m.c[1].diff].nom}`, BOSS[m.c[1].id].couleurs.rune);
+        else bandeau('Bac à sable', 'Casse tout. Le décor revient.');
+        break;
+      case 'combat': if (m.mode !== 'bac') bandeau(m.mode === 'boss' ? 'Debout, géant !' : 'Combattez !'); break;
+      case 'frappe': S.frappe(); break;
+      case 'touche': S.coup(ev.dg > 8); break;
+      case 'felure':
+        S.felure();
+        felureEcran(ev);
+        bandeau('FÊLURE', ev.n > 1 ? `En chaîne ×${ev.n} · ${ev.dg} dégâts` : `${SORCIER[m.c[ev.joueur].id].frappe} · ${ev.dg} dégâts`, couleurDe(m.c[ev.joueur]), 'felure');
+        if (!P.o.enligne) P.ralenti = 0.45;
+        break;
+      case 'eclair': S.eclair(); break;
+      case 'feu-charge': if (ev.joueur === L) S.feuCharge(); break;
+      case 'feu': S.feu(ev.texte === 'max'); break;
+      case 'explosion': S.explosion(ev.texte === 'max' || ev.nom === 'rocher'); break;
+      case 'bouclier': S.bouclier(); break;
+      case 'parade': S.parade(); if (moiOuLui(ev.joueur)) bandeau('Parade !', ev.texte === 'frappe' ? 'Il est sonné' : 'Renvoyé à l’envoyeur', couleurDe(m.c[ev.joueur])); break;
+      case 'bloque': S.bloque(); break;
+      case 'esquive': S.esquive(); break;
+      case 'mur': S.mur(); break;
+      case 'mur-brise': case 'decor-brise': S.casse(); break;
+      case 'mine': S.mine(); break;
+      case 'mine-boom': S.explosion(false); break;
+      case 'givre': S.givre(); break;
+      case 'dash': S.dash(); break;
+      case 'saut': if (ev.joueur === L) S.saut(); break;
+      case 'saut2': S.saut2(); break;
+      case 'interrompu': if (ev.joueur === L || m.c[1 - ev.joueur]?.ctrl === 'humain') bandeau('Brisé !', 'Boule de feu interrompue'); break;
+      case 'signe':
+        S.signe();
+        alerte(ev.joueur === L ? 'Le signe… ne te fais pas toucher !' : `${nomCourt(ev.joueur)} ouvre son Territoire : un ÉCLAIR brise le sceau !`);
+        break;
+      case 'sceau-brise': S.brise(); alerte(''); bandeau('Sceau brisé !', `${nomCourt(ev.joueur)} perd la moitié de sa jauge`); break;
+      case 'territoire': {
+        S.territoire();
+        alerte('');
+        const T = TERRITOIRES[ev.nom];
+        const c = $('cine');
+        c.style.setProperty('--c1', T.couleur);
+        $('terr-lanceur').textContent = `${nomCourt(ev.joueur).toUpperCase()} · TERRITOIRE`;
+        $('terr-nom').textContent = T.nom;
+        $('terr-effet').textContent = T.effet;
+        c.classList.remove('cache');
+        for (const el of c.querySelectorAll('small, b, em')) { el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; }
+        break;
+      }
+      case 'territoire-actif': $('cine').classList.add('cache'); son.ambiance({ forge: 49, ciel: 73, lac: 82, menhirs: 41, encre: 46 }[ev.nom] || 55, 0.06); break;
+      case 'territoire-fin': son.ambiance(55, 0.035); if (m.phase === 'combat') bandeau('Le dôme se brise', '', '#ffffff'); break;
+      case 'choc': S.choc(); alerte(''); $('choc').classList.remove('cache'); $('choc').style.setProperty('--c1', couleurDe(m.c[0])); $('choc').style.setProperty('--c2', couleurDe(m.c[1])); break;
+      case 'choc-fin': $('choc').classList.add('cache'); bandeau(`${nomCourt(ev.joueur)} l’emporte`, `Choc des Territoires · ${ev.texte}`, couleurDe(m.c[ev.joueur])); break;
+      case 'ko': S.ko(); if (m.mode !== 'bac') bandeau('K.O.', '', couleurDe(m.c[ev.src])); else if (ev.joueur === 1) bandeau('À terre !', 'Il se relève dans un instant'); break;
+      case 'fin-manche':
+        $('cine').classList.add('cache');
+        alerte('');
+        if (ev.texte === 'nul') bandeau('Égalité', 'La manche se rejoue');
+        else if (ev.texte === 'temps') bandeau('Temps écoulé', `Manche pour ${nomCourt(ev.joueur)}`, couleurDe(m.c[ev.joueur]));
+        else setTimeout(() => { if (P?.m === m) bandeau(`Manche pour ${nomCourt(ev.joueur)}`, `${m.victoires[0]} – ${m.victoires[1]}`, couleurDe(m.c[ev.joueur])); }, 1100);
+        break;
+      case 'fin': ((ev.joueur === L) ? S.victoire : S.defaite)(); break;
+      case 'phase': S.rugir(); bandeau(`Phase ${ROMAINS[ev.n]}`, ev.n === 3 ? 'Il charge, et la pluie de runes redouble' : 'Il accélère : la pluie de runes arrive', '#ff3b1a'); break;
+      case 'onde': S.pas(); break;
+      case 'boss-poing': S.explosion(false); break;
+      case 'boss-mur': S.explosion(false); bandeau('Il s’écrase !', 'Frappe-le, il est sonné'); break;
+      case 'rocher': S.feu(false); break;
+      case 'renvoi-rocher': bandeau('Renvoyé !', 'Son rocher revient vers lui', couleurDe(m.c[ev.joueur])); break;
+      case 'rune-boom': S.explosion(false); break;
+      case 'boss-sonne': bandeau('Sonné !', '', '#ffb347'); break;
+      case 'repare': bandeau('Le décor revient', ''); break;
+      default:
+    }
+  }
+  P.scene.evenements(evs, m);
+}
+
+/* ---------------- Le tableau ---------------- */
+
+function afficher(dt) {
+  const m = P.m;
+  const a = Math.min(1, P.acc / (P.periode || PAS));
+  P.scene.maj(m, dt, Object.assign(P.avant.slice(), { a }));
+  m.c.forEach((c, e) => {
+    const pv = `${Math.max(0, (c.pv / c.pvMax) * 100)}%`;
+    $(`hud-pv${e}`).style.width = pv;
+    $(`hud-trace${e}`).style.width = pv;
+    if (c.kind === 'sorcier') {
+      $(`hud-jauge${e}`).style.width = `${c.jauge}%`;
+      $(`hud-jauge${e}`).parentElement.classList.toggle('pleine', c.jauge >= 100);
+    }
+    const pips = $(`hud-manches${e}`).children;
+    for (let i = 0; i < pips.length; i++) pips[i].classList.toggle('oui', m.victoires[e] > i);
+  });
+  $('hud-chrono').textContent = chronoTexte(m);
+  $('hud-manche').textContent = m.mode === 'duel' ? `MANCHE ${m.manche}` : m.mode === 'boss' ? 'TEMPS' : 'BAC À SABLE';
+  if (m.mode === 'boss') {
+    const b = m.c[1];
+    const pv = `${Math.max(0, (b.pv / b.pvMax) * 100)}%`;
+    $('boss-pv').style.width = pv;
+    $('boss-trace').style.width = pv;
+    $('boss-phase').textContent = `PHASE ${ROMAINS[b.phaseB]}`;
+  }
+  // Les sorts du joueur.
+  const c = m.c[P.local];
+  for (const [k, , r] of ICONES) {
+    const el = $(`sort-${k}`);
+    if (!el) continue;
+    let reste = 0;
+    if (k === 'dash') { reste = 1 - (c.dash % 1 || (c.dash >= c.dashMax ? 1 : 0)); if (c.dash >= 1) reste = 0; el.querySelector('.n').textContent = Math.floor(c.dash); }
+    else if (k === 'territoire') reste = 1 - c.jauge / 100;
+    else if (r) {
+      const v = c.rec[r];
+      if (v > (P.recMax[r] || 0)) P.recMax[r] = v;
+      if (v <= 0) P.recMax[r] = 0;
+      reste = P.recMax[r] ? v / P.recMax[r] : 0;
+    }
+    el.querySelector('.rec').style.setProperty('--r', `${Math.round(reste * 100)}%`);
+    el.classList.toggle('pret', reste <= 0);
+  }
+  // Le Choc : qui pousse le plus.
+  const tr = m.territoire;
+  if (tr && tr.phase === 'choc') {
+    const tot = tr.appuis[0] + tr.appuis[1];
+    $('choc-jauge').style.width = `${tot ? (tr.appuis[0] / tot) * 100 : 50}%`;
+  }
+  if (P.o.enligne) attenteReseau();
+  // La fin.
+  if (m.phase === 'fin' && !P.finie) {
+    if (P.o.enligne && !net.toutConfirme()) return;
+    P.finT += dt;
+    if (P.finT > 3) { P.finie = true; finDuCombat(); }
+  }
+}
+
+/* ---------------- La fin ---------------- */
+
+function finDuCombat() {
+  const P0 = P, m = P0.m, L = P0.local, o = P0.o;
+  const g = m.resultat.gagnant;
+  const gagne = g === L;
+  const titre = $('fin-titre'), sous = $('fin-sous');
+  titre.style.setProperty('--c1', couleurDe(m.c[g]));
+  const stats = [['Dégâts', (c) => Math.round(c.stats.degats)], ['Fêlures', (c) => c.stats.felures], ['Territoires', (c) => c.stats.territoires], ['Parades', (c) => c.stats.parades], ['Sorts lancés', (c) => c.stats.sorts]];
+  $('fin-stats').innerHTML = `<b>${nomCourt(0)}</b><span></span><b>${nomCourt(1)}</b>${stats.map(([n, f]) => `<b>${f(m.c[0])}</b><span>${n}</span><b>${f(m.c[1])}</b>`).join('')}`;
+  $('fin-attente').textContent = '';
+  $('fin-actions').innerHTML = '';
+  const bouton = (txt, cls, fn) => { const b = document.createElement('button'); b.className = `btn ${cls}`; b.textContent = txt; b.addEventListener('click', () => { S.bip(); fn(b); }); $('fin-actions').appendChild(b); return b; };
+  if (m.mode === 'boss') {
+    const d = m.c[1].diff;
+    if (gagne) {
+      const t = m.resultat.temps;
+      const avant = recordDe('megalithe', d);
+      const nouveau = !avant || t < avant;
+      if (nouveau) { records.megalithe = records.megalithe || [null, null, null]; records.megalithe[d] = t; try { localStorage.setItem(CLE_REC, JSON.stringify(records)); } catch { /* ignore */ } }
+      titre.textContent = 'Le géant est tombé !';
+      sous.textContent = `${DIFFICULTES[d].nom} · ${tempsTexte(t)}${nouveau ? ' · NOUVEAU RECORD !' : ` · record : ${tempsTexte(avant)}`}`;
+    } else {
+      titre.textContent = 'Le géant l’emporte';
+      sous.textContent = `Il lui restait ${Math.ceil((m.c[1].pv / m.c[1].pvMax) * 100)} % de vie, phase ${ROMAINS[m.c[1].phaseB]}.`;
+    }
+    bouton('Recommencer', 'violet', () => lancerCombat({ ...o, graine: undefined }));
+    bouton('Changer de sorcier', '', () => { arreterCombat(); ouvrirChoix('boss'); });
+    bouton('Menu', '', () => { arreterCombat(); aller('menu'); });
+  } else if (o.enligne) {
+    titre.textContent = gagne ? `Victoire contre ${o.noms[1 - L]} !` : `Défaite contre ${o.noms[1 - L]}`;
+    sous.textContent = `${m.victoires[0]} – ${m.victoires[1]}`;
+    bouton('Revanche', 'violet', (b) => { net.revanche(); b.disabled = true; $('fin-attente').textContent = 'En attente de ton adversaire…'; });
+    bouton('Quitter', '', () => { arreterCombat(); net.quitter(); aller('menu'); });
+  } else {
+    titre.textContent = gagne ? 'Victoire !' : 'Défaite';
+    sous.textContent = `${SORCIER[m.c[0].id].nom} ${m.victoires[0]} – ${m.victoires[1]} ${SORCIER[m.c[1].id].nom} · ordinateur ${NIVEAUX[m.c[1].niveau].nom.toLowerCase()}`;
+    bouton('Revanche', 'violet', () => lancerCombat({ ...o, graine: undefined }));
+    bouton('Changer de sorcier', '', () => { arreterCombat(); ouvrirChoix('duel'); });
+    bouton('Menu', '', () => { arreterCombat(); aller('menu'); });
+  }
+  cancelAnimationFrame(raf);
+  aller('fin');
+}
+
+/* ---------------- La pause ---------------- */
+
+function basculerPause() {
+  if (!P || ecran !== 'match') return;
+  if (!$('v-commandes').classList.contains('cache')) { fermerCommandes(); return; }
+  enPause = !enPause;
+  $('v-pause').classList.toggle('cache', !enPause);
+  document.body.classList.toggle('en-pause', enPause);
+  if (!enPause) P.dernier = performance.now();
+}
+
+function brancherPause() {
+  $('b-pause').addEventListener('click', basculerPause);
+  $('p-reprendre').addEventListener('click', basculerPause);
+  $('p-commandes').addEventListener('click', ouvrirCommandes);
+  $('p-quitter').addEventListener('click', () => {
+    const enligne = P?.o.enligne;
+    arreterCombat();
+    enPause = false;
+    if (enligne) net.quitter();
+    aller('menu');
+  });
+  $('p-reparer').addEventListener('click', () => { if (P) reparerDecor(P.m); basculerPause(); });
+  $('p-adversaire').addEventListener('click', () => {
+    conf.adv = conf.adv === 'mannequin' ? 'sorcier' : 'mannequin';
+    garder();
+    lancerCombat({ mode: 'bac', sorciers: [conf.moi, conf.lui], controles: ['humain', 'ia'], niveaux: [1, conf.niveau], adversaire: conf.adv });
+  });
+}
+
+/* ---------------- Les commandes ---------------- */
+
+let attendTouche = null;
+function rendreCommandes() {
+  $('commandes-corps').innerHTML = touches.ACTIONS.map(([a, nom, , , aide]) => `<tr><td>${nom}</td><td><button class="touche" data-a="${a}">${touches.nomTouche(touches.toucheDe(a))}</button>${a === 'haut' ? ' <small>(et les flèches)</small>' : ''}</td><td>${aide}</td></tr>`).join('');
+}
+function ouvrirCommandes() { rendreCommandes(); $('v-commandes').classList.remove('cache'); }
+function fermerCommandes() { attendTouche = null; $('v-commandes').classList.add('cache'); if (P) $('sorts').querySelectorAll('kbd').forEach((k, i) => { const a = ICONES[i][0]; if (touches.ACTIONS.find((x) => x[0] === a)) k.textContent = touches.nomTouche(touches.toucheDe(a)); }); }
+function brancherCommandes() {
+  $('b-commandes').addEventListener('click', ouvrirCommandes);
+  $('c-fermer').addEventListener('click', fermerCommandes);
+  $('touches-defaut').addEventListener('click', () => { touches.parDefaut(); rendreCommandes(); });
+  $('commandes-corps').addEventListener('click', (e) => {
+    const b = e.target.closest('.touche');
+    if (!b) return;
+    attendTouche = b.dataset.a;
+    b.classList.add('attend');
+    b.textContent = '…';
+  });
+  addEventListener('keydown', (e) => {
+    if (!attendTouche) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (e.code !== 'Escape') touches.changer(attendTouche, e.code);
+    attendTouche = null;
+    rendreCommandes();
+  }, true);
+}
+
+/* ------------------------------------------------------------------ */
+/* En ligne                                                             */
+/* ------------------------------------------------------------------ */
+
+const CLE_NOM = 'sceau.nom';
+const STATUTS = { connexion: 'Connexion au serveur…', connecte: 'Connecté ! Partie rapide, ou une salle avec un ami.', perdu: 'Connexion perdue. Nouvelle tentative…', injoignable: 'Le serveur ne répond pas (il se réveille peut-être). On réessaie…' };
+
+function nomEnLigne() {
+  const n = $('enligne-nom').value.trim() || succes.pseudo() || 'Sorcier';
+  try { localStorage.setItem(CLE_NOM, n); } catch { /* ignore */ }
+  return n;
+}
+
+function attenteReseau() {
+  const nomAdv = P.o.noms?.[1 - P.local] || 'Ton adversaire';
+  const raison = P.netPerdu ? ['Connexion perdue', 'Reconnexion en cours… le combat reprend tout seul.']
+    : P.absent ? [`${nomAdv} a perdu la connexion`, 'On l’attend : sa place est gardée quelques minutes.']
+      : (P.gel || 0) > 45 ? ['En attente…', `Les touches de ${nomAdv} n’arrivent plus pour l’instant.`] : null;
+  $('attente-net').classList.toggle('cache', !raison);
+  if (raison) { $('attente-titre').textContent = raison[0]; $('attente-texte').textContent = raison[1]; }
+  if (!$('net-diag').classList.contains('cache')) {
+    const d = net.diagnostic();
+    if (d) $('net-diag').textContent = `ping ${d.ping} ms · délai ${d.delai} · avance ${d.avance} · rejouées ${d.rejouees} · recalages ${d.recalages}`;
+  }
+}
+
+let autoChoix = false;
+function rendreSalon(s) {
+  const moi = s.n, lui = 1 - s.n;
+  const present = !!s.noms[lui];
+  const carte = (n) => {
+    const x = s.equipes[n] && SORCIER[s.equipes[n]];
+    return `<div class="salon-joueur${s.prets[n] ? ' pret' : ''}" style="--c1:${x ? x.couleurs.accent : '#444'}">${x ? portrait(x, 40) : ''}
+      <span><small>${n === moi ? 'Toi' : 'Adversaire'}</small><b>${s.noms[n] || '…'}</b><i>${x ? x.nom : present || n === moi ? 'choisit son sorcier…' : 'pas encore là'}</i></span><em>${s.prets[n] ? '✓ Prêt' : ''}</em></div>`;
+  };
+  $('salon-joueurs').innerHTML = carte(moi) + carte(lui);
+  $('salon-grille').innerHTML = SORCIERS.map((x) => {
+    const a = s.equipes[moi] === x.id, pris = s.equipes[lui] === x.id;
+    return `<button class="sorcier${a ? ' moi' : ''}${pris ? ' lui' : ''}" data-id="${x.id}" style="--c1:${x.couleurs.accent}"${pris ? ' disabled' : ''}>${a ? '<span class="marque">TOI</span>' : pris ? '<span class="marque">PRIS</span>' : ''}${portrait(x, 54)}<span class="nom">${x.nom}</span></button>`;
+  }).join('');
+  const pret = s.prets[moi];
+  $('salon-pret').innerHTML = pret ? '<b>Pas encore prêt</b>' : '<b>Prêt !</b><small>Le combat part quand vous l’êtes tous les deux</small>';
+  $('salon-pret').disabled = !s.equipes[moi] || !present;
+  $('code-salle').classList.toggle('cache', !!net.salle.rapide);
+  $('salle-attente').textContent = !present ? (net.salle.rapide ? 'On cherche un adversaire…' : 'En attente d’un adversaire… Donne-lui ce code.')
+    : s.prets[lui] && !pret ? `${s.noms[lui]} est prêt : à toi !`
+      : pret && !s.prets[lui] ? `En attente de ${s.noms[lui]}…` : 'Choisissez vos sorciers (pas le même), puis « Prêt ! ».';
+  if (!autoChoix && !s.equipes[moi] && s.equipes[lui] !== conf.moi) { autoChoix = true; net.choisirEquipe(conf.moi); }
+}
+
+function ouvrirEnLigne() {
+  let nom = '';
+  try { nom = localStorage.getItem(CLE_NOM) || ''; } catch { /* ignore */ }
+  $('enligne-nom').value = nom || succes.pseudo() || '';
+  $('enligne-accueil').classList.toggle('cache', !!net.salle.code);
+  $('enligne-salle').classList.toggle('cache', !net.salle.code);
+  aller('enligne');
+  const retourAccueil = (texte) => { $('enligne-accueil').classList.remove('cache'); $('enligne-salle').classList.add('cache'); $('enligne-statut').textContent = texte; };
+  const salonVide = () => ({ n: 0, noms: [nomEnLigne(), null], equipes: [null, null], prets: [false, false] });
+  net.connecter({
+    statut: (st) => {
+      if (!net.salle.code) $('enligne-statut').textContent = STATUTS[st] || '';
+      if (P?.o.enligne && (st === 'perdu' || st === 'injoignable' || st === 'connexion')) P.netPerdu = true;
+    },
+    session: (m) => {
+      if (m.repris) { if (P) P.netPerdu = false; return; }
+      if (P?.o.enligne) { arreterCombat(); net.quitter(); retourAccueil('La connexion a été coupée trop longtemps (ou le serveur a redémarré) : le combat est interrompu.'); aller('enligne'); }
+      else if (net.salle.code) { net.quitter(); retourAccueil('La connexion a été coupée : la salle est fermée.'); }
+    },
+    absent: (m) => { if (P?.o.enligne) P.absent = true; else $('salle-attente').textContent = `${m.nom} a perdu la connexion… on l’attend.`; },
+    revenu: (m) => { if (P) P.absent = false; else $('salle-attente').textContent = `${m.nom} est de retour.`; },
+    salle: (m) => {
+      $('enligne-accueil').classList.add('cache');
+      $('enligne-salle').classList.remove('cache');
+      $('salle-code').textContent = m.code;
+      $('enligne-statut').textContent = '';
+      autoChoix = false;
+      rendreSalon(salonVide());
+    },
+    salon: (m) => {
+      $('enligne-accueil').classList.add('cache');
+      $('enligne-salle').classList.remove('cache');
+      if (net.salle.code) $('salle-code').textContent = net.salle.code;
+      if (ecran !== 'enligne' && ecran !== 'match') aller('enligne');
+      $('enligne-statut').textContent = '';
+      rendreSalon(m);
+    },
+    debut: (m) => lancerEnLigne(m),
+    stade: () => {},
+    revanche: (m) => { if (ecran === 'fin' && m.n !== net.salle.n) $('fin-attente').textContent = 'Ton adversaire veut sa revanche !'; },
+    parti: () => {
+      const enMatch = P?.o.enligne;
+      if (enMatch) arreterCombat();
+      if (enMatch || ecran === 'fin' || ecran === 'enligne') { retourAccueil('Ton adversaire a quitté le combat.'); aller('enligne'); }
+    },
+    erreur: (msg) => { $('enligne-statut').textContent = msg; },
+  });
+}
+
+function lancerEnLigne(d) {
+  son.reveiller();
+  $('fin-attente').textContent = '';
+  lancerCombat({ mode: 'duel', sorciers: d.equipes, controles: ['humain', 'humain'], niveaux: [1, 1], graine: d.graine, local: d.n, noms: d.noms, enligne: true });
+  if (P) net.demarrerSession({ m: P.m, n: d.n });
+}
+
+function brancherEnLigne() {
+  $('b-enligne').addEventListener('click', () => { son.reveiller(); ouvrirEnLigne(); });
+  $('enligne-retour').addEventListener('click', () => { if (net.salle.code) net.quitter(); aller('menu'); });
+  $('enligne-rapide').addEventListener('click', () => { autoChoix = false; net.rapide(nomEnLigne()); $('enligne-statut').textContent = 'On cherche un adversaire…'; });
+  $('enligne-creer').addEventListener('click', () => { autoChoix = false; net.creer(nomEnLigne(), 'cirque'); $('enligne-statut').textContent = 'Création de la salle…'; });
+  $('salon-grille').addEventListener('click', (e) => {
+    const b = e.target.closest('.sorcier');
+    if (!b || b.disabled) return;
+    S.bip();
+    conf.moi = b.dataset.id;
+    garder();
+    net.choisirEquipe(b.dataset.id);
+  });
+  $('salon-pret').addEventListener('click', () => { const s = net.salle.salon; if (!s) return; son.reveiller(); net.pret(!s.prets[s.n]); });
+  const rejoindre = () => {
+    const code = $('enligne-code').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (code.length < 4) { $('enligne-statut').textContent = 'Le code de la salle fait 4 caractères.'; return; }
+    autoChoix = false;
+    net.rejoindre(code, nomEnLigne());
+    $('enligne-statut').textContent = 'On rejoint la salle…';
+  };
+  $('enligne-rejoindre').addEventListener('click', rejoindre);
+  $('enligne-code').addEventListener('keydown', (e) => { if (e.key === 'Enter') rejoindre(); });
+  $('salle-quitter').addEventListener('click', () => { net.quitter(); $('enligne-salle').classList.add('cache'); $('enligne-accueil').classList.remove('cache'); $('enligne-statut').textContent = STATUTS.connecte; });
+  $('attente-quitter').addEventListener('click', () => { arreterCombat(); net.quitter(); enPause = false; aller('menu'); });
+  addEventListener('keydown', (e) => { if (e.code === 'F3') { e.preventDefault(); $('net-diag').classList.toggle('cache'); } });
+}
+
+/* ------------------------------------------------------------------ */
+/* Le menu                                                              */
+/* ------------------------------------------------------------------ */
+
+function majMenu() {
+  const r = DIFFICULTES.map((d, i) => recordDe('megalithe', i)).map((t, i) => (t ? `${DIFFICULTES[i].nom[0]} ${tempsTexte(t)}` : null)).filter(Boolean);
+  $('boss-info').textContent = r.length ? `Mégalithe · records : ${r.join(' · ')}` : 'Mégalithe, le Géant des Runes · trois difficultés';
+  $('b-son').textContent = son.estActif() ? '🔊 Son' : '🔇 Muet';
+  $('b-qualite').value = conf.qualite;
+}
+
+$('b-duel').addEventListener('click', () => { son.reveiller(); ouvrirChoix('duel'); });
+$('b-boss').addEventListener('click', () => { son.reveiller(); ouvrirChoix('boss'); });
+$('b-bac').addEventListener('click', () => { son.reveiller(); ouvrirChoix('bac'); });
+$('b-son').addEventListener('click', () => { son.reveiller(); son.basculer(); majMenu(); });
+$('b-qualite').addEventListener('change', (e) => { conf.qualite = e.target.value; garder(); });
+brancherChoix();
+brancherPause();
+brancherCommandes();
+brancherEnLigne();
+touches.ecouter(basculerPause, () => ecran === 'match' && !enPause);
+touches.brancherTactile($('zone-joy'), document.querySelectorAll('.bj'));
+majMenu();
+
+// Pour essayer (en local seulement) : window.__sceau.
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+  window.__sceau = {
+    get P() { return P; },
+    lancer: (o) => lancerCombat(o),
+    avancer(s = 1) { let t = P?.dernier ?? performance.now(); for (let k = 0; k < s * 60 && P; k++) { t += 1000 / 60; boucle(t); cancelAnimationFrame(raf); } },
+    reprendre() { cancelAnimationFrame(raf); if (P) { P.dernier = performance.now(); raf = requestAnimationFrame(boucle); } },
+  };
+}

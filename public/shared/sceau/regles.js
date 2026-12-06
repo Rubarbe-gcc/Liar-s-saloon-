@@ -1,0 +1,72 @@
+/**
+ * SCEAU — les chiffres du combat de sorciers (tout ce qui se règle est ici).
+ *
+ * Les longueurs sont en mètres, les durées en images (60 par seconde).
+ * Le sol est le plan (x, y) ; z est la hauteur.
+ *
+ * Module partagé (navigateur et serveur), sans DOM.
+ */
+
+export const FPS = 60;
+export const DT = 1 / FPS;
+
+/** Les touches : un nombre de 14 bits (c'est aussi ce qui part en ligne). */
+export const T = {
+  g: 1, d: 2, h: 4, b: 8, // gauche, droite, avancer (vers l'adversaire), reculer
+  J: 16,    // saut (deux en l'air)
+  D: 32,    // esquive (dash)
+  A: 64,    // frappe au corps à corps
+  E: 128,   // éclair
+  F: 256,   // boule de feu (tenir pour charger)
+  B: 512,   // bouclier (tenir)
+  M: 1024,  // mur de pierre
+  N: 2048,  // mine
+  I: 4096,  // givre
+  U: 8192,  // Territoire
+};
+export const MASQUE = 0x3fff;
+
+/** Le rayon de l'arène, selon le mode. */
+export const ARENE = { duel: 15, boss: 18, bac: 20 };
+export const CORPS = { r: 0.45, h: 1.8 };
+
+export const MOUV = { vitesse: 6.2, sol: 0.35, air: 0.09, saut: 7.6, saut2: 6.8, gravite: 22 };
+/** L'esquive : un bond rapide, intouchable un court instant ; les charges reviennent seules. */
+export const DASH = { duree: 13, vitesse: 17, iframe: 11, charges: 2, recharge: 100 };
+
+/** La frappe au corps à corps : trois coups enchaînés (l'impact, la fin, les dégâts, le recul, l'étourdissement). */
+export const FRAPPE = {
+  impact: [8, 8, 11], fin: [19, 19, 28], portee: 2.1, elan: 6, vElan: 11,
+  dg: [6, 6, 10], recul: [2.5, 2.5, 7], etourdi: [14, 14, 24],
+};
+
+/**
+ * La FÊLURE : relancer la frappe pile au moment où la précédente touche (à `fenetre` images près)
+ * fend l'air d'un éclair de couleur. Coup critique, arrêt sur image, et l'Éveil quelques secondes.
+ */
+export const FELURE = { fenetre: 3, mult: 2.5, gel: 14, eveil: 360, jauge: 25, recul: 12, eveilDg: 1.25 };
+
+export const SORTS = {
+  eclair: { rec: 72, dg: 5, portee: 30, etourdi: 18 },
+  feu: { rec: 150, charge: 72, max: 100, dgMin: 8, dgMax: 30, v: 20, interrompu: 60 },
+  bouclier: { max: 90, rec: 54, parade: 10, frappe: 0.3 },
+  mur: { rec: 300, pv: 60, vie: 480, demi: 2.1, ep: 0.35, h: 3, distance: 2.6, max: 2, monte: 12 },
+  mine: { rec: 120, arme: 36, rayon: 1.5, dg: 16, vie: 1500, max: 3, souffle: 2.2 },
+  givre: { rec: 210, dg: 5, v: 26, lent: 150, k: 0.45, lance: 10 },
+};
+export const NOMS_SORTS = { eclair: 'Éclair', feu: 'Boule de feu', bouclier: 'Bouclier', mur: 'Mur de pierre', mine: 'Mine', givre: 'Givre' };
+
+/** Le Territoire : le signe (interruptible), la cinématique (le monde attend), puis les règles changent. */
+export const TERRITOIRE = { signe: 50, dome: 120, duree: 480, choc: 180, donne: 1, recu: 0.6, parade: 8, brise: 50 };
+
+export const MANCHE = { duree: 99 * 60, victoires: 2, fin: 170, intro: 110 };
+
+/** Le hasard du combat : un nombre dans [0, 1), tiré de l'état (le même sur les deux appareils). */
+export function hasard(m) {
+  let t = (m.alea = (m.alea + 0x6d2b79f5) >>> 0);
+  t = Math.imul(t ^ (t >>> 15), t | 1);
+  t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+export const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+export const dist2 = (ax, ay, bx, by) => Math.sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));

@@ -1,0 +1,390 @@
+/**
+ * SCEAU — le moteur du combat de sorciers : le déterminisme, les sorts (éclair
+ * qui brise, parade qui renvoie, mur, mine, givre), la Fêlure, le Territoire
+ * (signe, dôme, règles, Choc), le boss et ses phases, le bac à sable, le
+ * rollback sur un faux réseau, le serveur (salle à code, partie rapide) et
+ * l'équilibre des sorciers (on peut le sauter avec --test-skip-pattern="quilibr").
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { creerCombat, pas, empreinte, simuler, reparerDecor, T, SORTS, TERRITOIRE, MANCHE } from '../public/shared/sceau/combat.js';
+import { SORCIERS, SORCIER, TERRITOIRES, BOSS } from '../public/shared/sceau/sorciers.js';
+import { FELURE } from '../public/shared/sceau/regles.js';
+import { creerSession } from '../public/shared/rollback.js';
+import * as serveur from '../server/sceau.js';
+
+/** Un duel en plein combat, les deux sorciers placés à la main. */
+function face(ecart = 8, ids = ['ysolde', 'corentin']) {
+  const m = creerCombat({ sorciers: ids, graine: 7, controles: ['humain', 'humain'] });
+  m.phase = 'combat';
+  m.c[0].x = 0; m.c[0].y = -ecart / 2;
+  m.c[1].x = 0; m.c[1].y = ecart / 2;
+  m.decor = [];
+  return m;
+}
+const jouer = (m, n, a = 0, b = 0) => { const evs = []; for (let i = 0; i < n; i++) evs.push(...pas(m, [typeof a === 'function' ? a(i) : a, typeof b === 'function' ? b(i) : b])); return evs; };
+
+test('cinq sorciers inventés, chacun son Territoire', () => {
+  assert.ok(SORCIERS.length >= 4);
+  const noms = new Set(SORCIERS.map((s) => s.territoire.nom));
+  assert.equal(noms.size, SORCIERS.length);
+  for (const s of SORCIERS) {
+    assert.ok(s.frappe && s.territoire.k && TERRITOIRES[s.territoire.k]);
+    assert.ok(s.ia.distance > 0);
+  }
+  assert.ok(BOSS.megalithe.pv[2] > BOSS.megalithe.pv[0]);
+});
+
+test('déterministe : même graine, mêmes touches, même combat', () => {
+  const a = creerCombat({ sorciers: ['maelle', 'selene'], graine: 42, controles: ['ia', 'ia'] });
+  const b = creerCombat({ sorciers: ['maelle', 'selene'], graine: 42, controles: ['ia', 'ia'] });
+  for (let i = 0; i < 3000; i++) { pas(a, [0, 0]); pas(b, [0, 0]); }
+  assert.equal(empreinte(a), empreinte(b));
+  assert.deepEqual(JSON.parse(JSON.stringify(a.c)), JSON.parse(JSON.stringify(b.c)));
+});
+
+test('un duel va au bout : deux manches gagnées', () => {
+  const m = simuler({ sorciers: ['tobias', 'ysolde'], graine: 3 });
+  assert.equal(m.phase, 'fin');
+  assert.equal(Math.max(...m.victoires), MANCHE.victoires);
+  assert.equal(m.gagnant, m.victoires[0] > m.victoires[1] ? 0 : 1);
+});
+
+test('se déplacer relativement à l’adversaire, sauter deux fois, esquiver', () => {
+  const m = face(10);
+  jouer(m, 30, T.h);
+  assert.ok(m.c[0].y > -5 + 1, 'avance vers lui');
+  const evs = jouer(m, 1, T.J);
+  assert.ok(evs.some((e) => e.type === 'saut'));
+  jouer(m, 8, 0);
+  assert.ok(jouer(m, 1, T.J).some((e) => e.type === 'saut2'));
+  jouer(m, 60, 0);
+  assert.equal(m.c[0].z, 0);
+  const d0 = m.c[0].dash;
+  assert.ok(jouer(m, 1, T.D | T.d).some((e) => e.type === 'dash'));
+  assert.ok(m.c[0].dash < d0 - 0.9);
+  assert.ok(m.c[0].iframe > 0);
+});
+
+test('l’éclair brise une boule de feu en préparation', () => {
+  const m = face(10);
+  jouer(m, 20, 0, T.F);
+  assert.equal(m.c[1].action.k, 'feu');
+  const evs = jouer(m, 1, T.E, T.F);
+  assert.ok(evs.some((e) => e.type === 'interrompu'));
+  assert.equal(m.c[1].action, null);
+  assert.ok(m.c[1].pv < m.c[1].pvMax);
+});
+
+test('la boule de feu chargée part plus forte', () => {
+  const m = face(10);
+  jouer(m, 80, 0, T.F);
+  const evs = jouer(m, 2, 0, 0);
+  const p = m.proj.find((x) => x.k === 'feu');
+  assert.ok(evs.some((e) => e.type === 'feu'));
+  assert.ok(p.charge > 0.95);
+  const avant = m.c[0].pv;
+  jouer(m, 60);
+  assert.ok(m.c[0].pv <= avant - 20, `${avant} → ${m.c[0].pv}`);
+});
+
+test('le bouclier levé au dernier moment renvoie le projectile', () => {
+  const m = face(10);
+  jouer(m, 1, 0, T.I);           // un givre part vers le joueur 0
+  const p = m.proj[0];
+  // On attend qu'il soit tout près, puis on lève le bouclier.
+  let i = 0;
+  while (m.proj.length && Math.abs(m.proj[0].y - m.c[0].y) > 1.6 && i++ < 60) pas(m, [0, 0]);
+  const evs = jouer(m, 6, T.B);
+  assert.ok(evs.some((e) => e.type === 'parade'), 'parade');
+  assert.equal(p.e, 0, 'le projectile est à nous');
+  assert.equal(m.c[0].pv, m.c[0].pvMax);
+  const pv1 = m.c[1].pv;
+  jouer(m, 60);
+  assert.ok(m.c[1].pv < pv1, 'il repart vers son lanceur');
+});
+
+test('le bouclier tenu trop tôt bloque sans renvoyer', () => {
+  const m = face(10);
+  jouer(m, 1, T.B, T.I);
+  const evs = jouer(m, 40, T.B);
+  assert.ok(evs.some((e) => e.type === 'bloque'));
+  assert.ok(!evs.some((e) => e.type === 'parade'));
+  assert.equal(m.c[0].pv, m.c[0].pvMax);
+});
+
+test('le mur arrête l’éclair et la boule de feu ; il casse', () => {
+  const m = face(10);
+  jouer(m, 1, T.M);
+  assert.equal(m.murs.length, 1);
+  jouer(m, 20);
+  const evs = jouer(m, 1, 0, T.E);
+  assert.ok(evs.some((e) => e.type === 'eclair' && e.texte === 'rate'));
+  assert.equal(m.c[0].pv, m.c[0].pvMax);
+  assert.ok(m.murs[0].pv < m.murs[0].pvMax);
+});
+
+test('la mine saute sous l’adversaire', () => {
+  const m = face(10);
+  jouer(m, 1, T.N);
+  jouer(m, SORTS.mine.arme + 2);
+  // L'adversaire marche dessus.
+  const evs = jouer(m, 120, 0, T.h);
+  assert.ok(evs.some((e) => e.type === 'mine-boom'));
+  assert.ok(m.c[1].pv < m.c[1].pvMax);
+});
+
+test('le givre ralentit', () => {
+  const m = face(8);
+  jouer(m, 1, T.I);
+  jouer(m, 30);
+  assert.ok(m.c[1].lent > 0);
+  assert.ok(m.c[1].pv < m.c[1].pvMax);
+});
+
+test('la Fêlure : relancer la frappe pile quand le coup touche', () => {
+  const m = face(1.6);
+  const c = m.c[0];
+  jouer(m, 1, T.A);
+  // On attend l'image juste avant l'impact, puis on relance.
+  while (c.action && c.action.t < c.action.impact - 1) pas(m, [0, 0]);
+  const evs = jouer(m, 1, T.A);
+  assert.ok(evs.some((e) => e.type === 'touche'));
+  assert.equal(c.suiteFelure, true);
+  const evs2 = jouer(m, 40);
+  const f = evs2.find((e) => e.type === 'felure');
+  assert.ok(f, 'Fêlure');
+  assert.ok(c.eveil > 0, 'Éveil');
+  assert.ok(f.dg >= 6 * FELURE.mult * SORCIER.ysolde.mult.frappe - 0.01);
+});
+
+test('marteler la frappe ne donne pas de Fêlure', () => {
+  const m = face(1.6);
+  const evs = jouer(m, 200, (i) => (i % 2 ? T.A : 0));
+  assert.ok(evs.some((e) => e.type === 'touche' && e.nom === 'frappe'));
+  assert.ok(!evs.some((e) => e.type === 'felure'));
+});
+
+test('le Territoire : signe, dôme (le monde attend), règles, fin', () => {
+  const m = face(10, ['maelle', 'corentin']);
+  m.c[0].jauge = 100;
+  let evs = jouer(m, 1, T.U);
+  assert.ok(evs.some((e) => e.type === 'signe'));
+  evs = jouer(m, TERRITOIRE.signe + 2);
+  assert.ok(evs.some((e) => e.type === 'territoire' && e.nom === 'lac'));
+  assert.equal(m.territoire.phase, 'dome');
+  const y = m.c[1].y;
+  jouer(m, TERRITOIRE.dome - 10, 0, T.b);
+  assert.equal(m.c[1].y, y, 'figé pendant la cinématique');
+  evs = jouer(m, 12);
+  assert.ok(evs.some((e) => e.type === 'territoire-actif'));
+  // Le Lac Immobile : pas d'esquive, enlisé.
+  assert.ok(!jouer(m, 1, 0, T.D).some((e) => e.type === 'dash'));
+  // Ses coups touchent forcément : le bouclier n'y peut rien.
+  jouer(m, 30, 0, T.B);
+  const pv = m.c[1].pv;
+  jouer(m, 1, T.E, T.B);
+  assert.ok(m.c[1].pv < pv);
+  evs = jouer(m, TERRITOIRE.duree);
+  assert.ok(evs.some((e) => e.type === 'territoire-fin'));
+  assert.equal(m.territoire, null);
+});
+
+test('l’éclair brise le signe du Territoire', () => {
+  const m = face(10);
+  m.c[1].jauge = 100;
+  jouer(m, 1, 0, T.U);
+  jouer(m, 10);
+  const evs = jouer(m, 1, T.E);
+  assert.ok(evs.some((e) => e.type === 'sceau-brise'));
+  assert.equal(m.territoire, null);
+  assert.equal(m.c[1].jauge, TERRITOIRE.brise);
+});
+
+test('deux Territoires : le Choc, le plus rapide gagne', () => {
+  const m = face(10, ['tobias', 'selene']);
+  m.c[0].jauge = 100; m.c[1].jauge = 100;
+  jouer(m, 1, T.U);
+  const evs = jouer(m, 1, 0, T.U);
+  assert.ok(evs.some((e) => e.type === 'choc'));
+  // Le joueur 1 tape deux fois plus vite.
+  const fin = jouer(m, TERRITOIRE.choc + 2, (i) => (i % 4 === 0 ? T.E : 0), (i) => (i % 2 === 0 ? T.F : 0));
+  const r = fin.find((e) => e.type === 'choc-fin');
+  assert.equal(r.joueur, 1);
+  assert.equal(m.territoire.k, 'encre');
+  assert.equal(m.c[0].jauge, 0);
+});
+
+test('le boss : des phases, il accélère ; on garde le temps', () => {
+  const m = creerCombat({ mode: 'boss', sorciers: ['ysolde'], difficulte: 1, controles: ['humain'] });
+  const b = m.c[1];
+  m.phase = 'combat';
+  b.pv = b.pvMax * 0.6;
+  let evs = jouer(m, 2);
+  assert.ok(evs.some((e) => e.type === 'phase' && e.n === 2));
+  b.pv = b.pvMax * 0.3;
+  evs = jouer(m, 2);
+  assert.ok(evs.some((e) => e.type === 'phase' && e.n === 3));
+  b.pv = 1;
+  m.c[0].x = b.x; m.c[0].y = b.y - 3;
+  for (let i = 0; i < 300 && m.phase !== 'fin'; i++) pas(m, [i % 2 ? T.E : 0, 0]);
+  assert.equal(m.phase, 'fin');
+  assert.equal(m.resultat.gagnant, 0);
+  assert.ok(m.resultat.temps > 0);
+});
+
+test('le boss : ses ondes se sautent, son rocher se renvoie', () => {
+  const m = creerCombat({ mode: 'boss', sorciers: ['corentin'], difficulte: 1, controles: ['humain'] });
+  m.phase = 'combat';
+  m.ondes.push({ id: 99, x: 0, y: 0, r: 2, v: 10, dg: 14, touche: false });
+  m.c[0].x = 0; m.c[0].y = -6;
+  m.c[1].attente = 9999;
+  // Sauter au bon moment.
+  const evs = jouer(m, 60, (i) => (i === 12 ? T.J : 0));
+  assert.ok(!evs.some((e) => e.type === 'touche' && e.joueur === 0));
+  assert.equal(m.c[0].pv, m.c[0].pvMax);
+  // Le rocher renvoyé fait très mal.
+  m.c[1].action = null;
+  m.c[1].pv = m.c[1].pvMax;
+  m.proj = [];
+  m.c[1].fx = 0; m.c[1].fy = -1;
+  m.c[1].attente = 0;
+  m.c[1].derniere = 'onde';
+  let parade = false;
+  for (let i = 0; i < 400 && !parade; i++) {
+    const p = m.proj.find((x) => x.k === 'rocher');
+    const pres = p && Math.sqrt((p.x - m.c[0].x) ** 2 + (p.y - m.c[0].y) ** 2) < 2.6;
+    parade = pas(m, [pres ? T.B : 0, 0]).some((e) => e.type === 'parade');
+    if (!p) m.c[1].attente = Math.min(m.c[1].attente, 1);
+  }
+  assert.ok(parade, 'parade du rocher');
+  const pv = m.c[1].pv;
+  jouer(m, 90);
+  assert.ok(m.c[1].pv <= pv - 50, `${pv} → ${m.c[1].pv}`);
+});
+
+test('le boss à trois difficultés va au bout', () => {
+  for (const d of [0, 1, 2]) {
+    const m = simuler({ mode: 'boss', sorciers: ['selene'], difficulte: d, graine: 11 });
+    assert.equal(m.phase, 'fin');
+  }
+});
+
+test('le bac à sable : le décor se casse, le mannequin se relève', () => {
+  const m = creerCombat({ mode: 'bac', sorciers: ['ysolde'], controles: ['humain'] });
+  m.phase = 'combat';
+  assert.equal(m.c[1].kind, 'mannequin');
+  const nb = m.decor.length;
+  assert.ok(nb >= 20);
+  // Une stèle entre le sorcier et le mannequin : les éclairs la cassent, puis passent.
+  const caisse = m.decor.find((o) => o.k === 'stele');
+  caisse.x = 0; caisse.y = 0;
+  m.c[0].x = 0; m.c[0].y = -6; m.c[1].x = 0; m.c[1].y = 6;
+  let evs = jouer(m, 120, (i) => (i % 2 === 0 ? T.E : 0));
+  assert.ok(evs.some((e) => e.type === 'decor-brise' && e.n === caisse.id));
+  m.c[1].pv = 1;
+  evs = jouer(m, 200, (i) => (i % 2 === 0 ? T.E : 0));
+  assert.ok(evs.some((e) => e.type === 'ko'));
+  assert.ok(evs.some((e) => e.type === 'releve'));
+  reparerDecor(m);
+  assert.ok(m.decor.every((o) => o.pv === o.pvMax));
+});
+
+test('le rollback : deux appareils sur un faux réseau finissent pareil', () => {
+  const graine = 77;
+  const mk = () => creerCombat({ sorciers: ['corentin', 'tobias'], graine, controles: ['humain', 'humain'] });
+  const etats = [mk(), mk()];
+  const files = [[], []];
+  const S = [0, 1].map((n) => creerSession({ n, etat: etats[n], pas: (c, e) => pas(c, e), empreinte, fenetre: 30, redondance: 64, rythmeDoux: true }));
+  let alea = 5;
+  const R = () => { alea = (alea * 1103515245 + 12345) & 0x7fffffff; return alea / 0x7fffffff; };
+  const touches = [0, 0];
+  for (let f = 0; f < 1500; f++) {
+    for (let n = 0; n < 2; n++) {
+      if (R() < 0.08) touches[n] = [T.h, T.g | T.A, T.d | T.E, T.F, T.B, T.J, T.D | T.b, T.I, T.N, 0][Math.floor(R() * 10)];
+      const r = S[n].avancer(touches[n]);
+      files[1 - n].push({ quand: f + 3 + Math.floor(R() * 6), m: r.envoi });
+    }
+    for (let n = 0; n < 2; n++) {
+      const pret = files[n].filter((x) => x.quand <= f);
+      files[n] = files[n].filter((x) => x.quand > f);
+      for (const x of pret) S[n].recevoir(x.m);
+    }
+  }
+  for (let k = 0; k < 40; k++) for (let n = 0; n < 2; n++) { for (const x of files[n]) S[n].recevoir(x.m); files[n] = []; const r = S[n].avancer(0); files[1 - n].push({ m: r.envoi }); }
+  const f = Math.min(S[0].confirmees, S[1].confirmees);
+  assert.ok(f > 1000);
+  assert.ok(S[0].stats.retours > 0, 'il a fallu corriger');
+});
+
+/* ---------------- Le serveur ---------------- */
+
+let idClient = 0;
+function client() {
+  const recu = [];
+  const conn = { id: `s${++idClient}`, send: (m) => recu.push(m), close() {} };
+  serveur.handleOpen(conn);
+  return { conn, recu, dit: (m) => serveur.handleMessage(conn, m), dernier: (t) => [...recu].reverse().find((m) => m.t === t) };
+}
+
+test('le serveur : salle à code, sorciers, prêts, touches sur 14 bits', () => {
+  const a = client(), b = client();
+  a.dit({ t: 'creer', nom: 'Ana' });
+  const code = a.dernier('salle').code;
+  b.dit({ t: 'rejoindre', code, nom: 'Bob' });
+  assert.equal(b.dernier('salon').n, 1);
+  a.dit({ t: 'equipe', equipe: 'ysolde' });
+  b.dit({ t: 'equipe', equipe: 'ysolde' });
+  assert.match(b.dernier('erreur').msg, /sorcier/);
+  b.dit({ t: 'equipe', equipe: 'pas-un-sorcier' });
+  b.dit({ t: 'equipe', equipe: 'maelle' });
+  a.dit({ t: 'pret' }); b.dit({ t: 'pret' });
+  const d = a.dernier('debut');
+  assert.deepEqual(d.equipes, ['ysolde', 'maelle']);
+  assert.equal(d.g, 'sceau');
+  a.dit({ t: 'entrees', f: 10, e: [T.U | T.I, 0xffff] });
+  assert.deepEqual(b.dernier('entrees').e, [T.U | T.I, 0x3fff]);
+  a.dit({ t: 'quitter' });
+  assert.ok(b.dernier('parti'));
+});
+
+test('le serveur : la partie rapide réunit les deux premiers', () => {
+  const a = client(), b = client(), c = client();
+  a.dit({ t: 'rapide', nom: 'A' });
+  assert.equal(a.dernier('salle').rapide, true);
+  b.dit({ t: 'rapide', nom: 'B' });
+  assert.equal(a.dernier('salon').noms[1], 'B');
+  assert.equal(b.dernier('salon').n, 1);
+  // Le suivant attend à son tour ; s'il s'en va, la file se vide.
+  c.dit({ t: 'rapide', nom: 'C' });
+  assert.ok(c.dernier('salle').rapide);
+  c.dit({ t: 'quitter' });
+  const d = client();
+  d.dit({ t: 'rapide', nom: 'D' });
+  assert.ok(d.dernier('salle'), 'personne n’attend plus : D attend');
+  assert.ok(!d.dernier('salon'));
+  for (const x of [a, b, d]) x.dit({ t: 'quitter' });
+});
+
+/* ---------------- L'équilibre ---------------- */
+
+test('équilibre des sorciers (IA contre IA)', () => {
+  const ids = SORCIERS.map((s) => s.id);
+  const gagnes = Object.fromEntries(ids.map((i) => [i, 0]));
+  const joues = Object.fromEntries(ids.map((i) => [i, 0]));
+  let g = 1;
+  for (const a of ids) for (const b of ids) {
+    if (a === b) continue;
+    for (let k = 0; k < 4; k++) {
+      const m = simuler({ sorciers: [a, b], graine: g++ });
+      joues[a] += 1; joues[b] += 1;
+      gagnes[m.gagnant === 0 ? a : b] += 1;
+    }
+  }
+  for (const i of ids) {
+    const p = gagnes[i] / joues[i];
+    assert.ok(p > 0.25 && p < 0.75, `${i} : ${Math.round(p * 100)} %`);
+  }
+});

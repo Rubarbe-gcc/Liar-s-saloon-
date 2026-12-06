@@ -1,0 +1,11 @@
+{
+  "name": "Sceau — duels de sorciers",
+  "short_name": "Sceau",
+  "start_url": "/games/sceau/",
+  "scope": "/games/sceau/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07061a",
+  "theme_color": "#07061a",
+  "icons": [{ "src": "/games/sceau/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

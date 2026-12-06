@@ -10,7 +10,7 @@
  * plus cher qu'une poignée de millisecondes de latence.
  */
 
-const VERSION = 'v225';
+const VERSION = 'v226';
 const CACHE = `insert-coin-${VERSION}`;
 
 /** Coquille de l'application : tout ce qu'il faut pour jouer hors connexion. */
@@ -209,6 +209,21 @@ const SHELL = [
   '/shared/rempart/ia.js',
   '/shared/rempart/niveaux.js',
   '/shared/rempart/partie.js',
+  '/games/sceau/',
+  '/games/sceau/manifest.webmanifest',
+  '/games/sceau/icons/icon.svg',
+  '/games/sceau/css/sceau.css',
+  '/games/sceau/js/main.js',
+  '/games/sceau/js/scene3d.js',
+  '/games/sceau/js/persos3d.js',
+  '/games/sceau/js/effets3d.js',
+  '/games/sceau/js/sons.js',
+  '/games/sceau/js/touches.js',
+  '/games/sceau/js/enligne.js',
+  '/shared/sceau/regles.js',
+  '/shared/sceau/sorciers.js',
+  '/shared/sceau/combat.js',
+  '/shared/sceau/ia.js',
   '/games/street-combat/',
   '/games/street-combat/manifest.webmanifest',
   '/games/street-combat/css/street.css',

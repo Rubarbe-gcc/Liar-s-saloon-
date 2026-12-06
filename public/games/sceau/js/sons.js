@@ -1,0 +1,121 @@
+/**
+ * SCEAU — les sons, tous fabriqués à la volée (WebAudio) : aucun fichier.
+ * Bruits filtrés, oscillateurs et enveloppes ; une nappe grave pour l'arène,
+ * qui change de couleur dans un Territoire.
+ */
+
+let ctx = null, maitre = null, bruitBuf = null, nappe = null;
+let actif = true;
+try { actif = localStorage.getItem('sceau.son') !== 'non'; } catch { /* ignore */ }
+
+export const estActif = () => actif;
+export function basculer() {
+  actif = !actif;
+  try { localStorage.setItem('sceau.son', actif ? 'oui' : 'non'); } catch { /* ignore */ }
+  if (maitre) maitre.gain.value = actif ? 0.7 : 0;
+  return actif;
+}
+
+export function reveiller() {
+  if (!ctx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    maitre = ctx.createGain();
+    maitre.gain.value = actif ? 0.7 : 0;
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -14; comp.ratio.value = 4;
+    maitre.connect(comp).connect(ctx.destination);
+    bruitBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
+    const d = bruitBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  if (ctx.state === 'suspended') ctx.resume();
+}
+
+const t0 = () => ctx.currentTime;
+function env(g, t, a, d, v) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
+
+function bruit({ duree = 0.3, type = 'lowpass', f = 1200, f2 = null, q = 1, v = 0.5, a = 0.005, pan = 0 }) {
+  if (!ctx) return;
+  const t = t0();
+  const s = ctx.createBufferSource(); s.buffer = bruitBuf; s.loop = true;
+  const fi = ctx.createBiquadFilter(); fi.type = type; fi.frequency.setValueAtTime(f, t); fi.Q.value = q;
+  if (f2) fi.frequency.exponentialRampToValueAtTime(f2, t + duree);
+  const g = ctx.createGain(); env(g, t, a, duree, v);
+  const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  if (p) { p.pan.value = pan; s.connect(fi).connect(g).connect(p).connect(maitre); } else s.connect(fi).connect(g).connect(maitre);
+  s.start(t); s.stop(t + a + duree + 0.05);
+}
+
+function ton({ f = 440, f2 = null, duree = 0.3, type = 'sine', v = 0.3, a = 0.005, retard = 0 }) {
+  if (!ctx) return;
+  const t = t0() + retard;
+  const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + duree);
+  const g = ctx.createGain(); env(g, t, a, duree, v);
+  o.connect(g).connect(maitre);
+  o.start(t); o.stop(t + a + duree + 0.05);
+}
+
+export const S = {
+  bip: () => ton({ f: 880, duree: 0.06, type: 'square', v: 0.08 }),
+  saut: () => bruit({ duree: 0.18, type: 'bandpass', f: 600, f2: 1800, v: 0.12 }),
+  saut2: () => { bruit({ duree: 0.2, type: 'bandpass', f: 900, f2: 2600, v: 0.15 }); ton({ f: 500, f2: 900, duree: 0.15, v: 0.06 }); },
+  dash: () => bruit({ duree: 0.16, type: 'highpass', f: 1500, f2: 5000, v: 0.2 }),
+  frappe: () => bruit({ duree: 0.08, type: 'bandpass', f: 900, f2: 400, v: 0.15 }),
+  coup: (fort) => { bruit({ duree: 0.12, f: 700, f2: 120, v: fort ? 0.6 : 0.35 }); ton({ f: 140, f2: 60, duree: 0.15, type: 'triangle', v: fort ? 0.45 : 0.25 }); },
+  felure: () => {
+    bruit({ duree: 0.05, type: 'highpass', f: 4000, v: 0.7 });
+    bruit({ duree: 0.9, f: 3000, f2: 60, v: 0.8, a: 0.01 });
+    ton({ f: 70, f2: 30, duree: 0.9, type: 'sawtooth', v: 0.4 });
+    ton({ f: 1800, f2: 300, duree: 0.5, type: 'square', v: 0.08, retard: 0.02 });
+  },
+  eclair: () => { bruit({ duree: 0.05, type: 'highpass', f: 3000, v: 0.6 }); bruit({ duree: 0.35, type: 'bandpass', f: 2400, f2: 300, q: 2, v: 0.35 }); ton({ f: 1300, f2: 200, duree: 0.2, type: 'sawtooth', v: 0.1 }); },
+  feuCharge: () => ton({ f: 90, f2: 260, duree: 1.1, type: 'sawtooth', v: 0.08, a: 0.1 }),
+  feu: (max) => { bruit({ duree: 0.45, f: 500, f2: 2500, v: max ? 0.45 : 0.3 }); ton({ f: 160, f2: 90, duree: 0.4, type: 'triangle', v: 0.2 }); },
+  explosion: (gros) => { bruit({ duree: gros ? 1.1 : 0.6, f: 1400, f2: 60, v: gros ? 0.9 : 0.6, a: 0.003 }); ton({ f: 70, f2: 28, duree: gros ? 0.9 : 0.5, type: 'sine', v: 0.6 }); },
+  bouclier: () => { ton({ f: 620, f2: 820, duree: 0.25, type: 'triangle', v: 0.12 }); ton({ f: 930, f2: 1230, duree: 0.25, type: 'sine', v: 0.08 }); },
+  parade: () => { ton({ f: 1568, duree: 0.7, type: 'sine', v: 0.3 }); ton({ f: 2349, duree: 0.6, type: 'sine', v: 0.18, retard: 0.01 }); bruit({ duree: 0.1, type: 'highpass', f: 5000, v: 0.4 }); },
+  bloque: () => { ton({ f: 300, f2: 200, duree: 0.12, type: 'square', v: 0.1 }); bruit({ duree: 0.1, f: 1500, v: 0.2 }); },
+  mur: () => { bruit({ duree: 0.7, f: 300, f2: 80, v: 0.6, a: 0.05 }); ton({ f: 55, duree: 0.7, type: 'sawtooth', v: 0.15, a: 0.05 }); },
+  casse: () => { bruit({ duree: 0.5, f: 2500, f2: 200, v: 0.5 }); bruit({ duree: 0.25, type: 'highpass', f: 2000, v: 0.25 }); },
+  mine: () => ton({ f: 1200, duree: 0.08, type: 'square', v: 0.07 }),
+  givre: () => { for (let i = 0; i < 4; i++) ton({ f: 2000 + i * 430, duree: 0.25, type: 'sine', v: 0.07, retard: i * 0.03 }); bruit({ duree: 0.2, type: 'highpass', f: 6000, v: 0.15 }); },
+  esquive: () => bruit({ duree: 0.12, type: 'highpass', f: 3000, v: 0.12 }),
+  signe: () => { ton({ f: 220, f2: 440, duree: 0.9, type: 'sine', v: 0.2, a: 0.2 }); ton({ f: 330, f2: 660, duree: 0.9, type: 'sine', v: 0.12, a: 0.2 }); },
+  brise: () => { bruit({ duree: 0.6, type: 'highpass', f: 2500, f2: 600, v: 0.6 }); ton({ f: 880, f2: 110, duree: 0.6, type: 'sawtooth', v: 0.15 }); },
+  territoire: () => {
+    // Un accord qui monte, et le choc sourd du dôme qui se referme.
+    [110, 165, 220, 277, 330].forEach((f, i) => ton({ f, f2: f * 1.5, duree: 2.2, type: i % 2 ? 'triangle' : 'sine', v: 0.11, a: 0.6, retard: i * 0.08 }));
+    ton({ f: 50, f2: 30, duree: 1.6, type: 'sine', v: 0.6, retard: 1.4 });
+    bruit({ duree: 1.2, f: 600, f2: 80, v: 0.4, a: 0.05 });
+  },
+  choc: () => { for (let i = 0; i < 6; i++) ton({ f: 80 + i * 40, duree: 0.5, type: 'sawtooth', v: 0.06, retard: i * 0.05 }); bruit({ duree: 1, f: 900, v: 0.3, a: 0.2 }); },
+  tape: () => ton({ f: 500 + Math.random() * 300, duree: 0.04, type: 'square', v: 0.05 }),
+  ko: () => { bruit({ duree: 1.4, f: 1800, f2: 50, v: 0.8 }); ton({ f: 220, f2: 40, duree: 1.4, type: 'sawtooth', v: 0.25 }); },
+  gong: () => { ton({ f: 196, duree: 2, type: 'sine', v: 0.35 }); ton({ f: 294, duree: 1.6, type: 'sine', v: 0.15 }); ton({ f: 392, duree: 1.2, type: 'triangle', v: 0.08 }); },
+  rugir: () => { ton({ f: 70, f2: 45, duree: 1.6, type: 'sawtooth', v: 0.35, a: 0.15 }); bruit({ duree: 1.6, f: 400, f2: 150, v: 0.4, a: 0.15 }); },
+  pas: () => { bruit({ duree: 0.25, f: 180, f2: 60, v: 0.45 }); ton({ f: 45, duree: 0.3, v: 0.4 }); },
+  victoire: () => [392, 494, 587, 784].forEach((f, i) => ton({ f, duree: 0.6, type: 'triangle', v: 0.15, retard: i * 0.12 })),
+  defaite: () => [392, 349, 311, 262].forEach((f, i) => ton({ f, duree: 0.6, type: 'triangle', v: 0.13, retard: i * 0.16 })),
+};
+
+/** La nappe de l'arène : deux oscillateurs graves ; dans un Territoire, une autre note. */
+export function ambiance(note = 55, force = 0.04) {
+  if (!ctx) return;
+  if (!nappe) {
+    const g = ctx.createGain(); g.gain.value = 0;
+    const fi = ctx.createBiquadFilter(); fi.type = 'lowpass'; fi.frequency.value = 400;
+    const a = ctx.createOscillator(), b = ctx.createOscillator();
+    a.type = 'sawtooth'; b.type = 'sine';
+    a.connect(fi); b.connect(fi); fi.connect(g).connect(maitre);
+    a.start(); b.start();
+    nappe = { g, a, b };
+  }
+  const t = t0();
+  nappe.a.frequency.setTargetAtTime(note, t, 0.5);
+  nappe.b.frequency.setTargetAtTime(note * 1.5, t, 0.5);
+  nappe.g.gain.setTargetAtTime(force, t, 0.6);
+}
+export function couperAmbiance() { if (nappe) nappe.g.gain.setTargetAtTime(0, t0(), 0.3); }

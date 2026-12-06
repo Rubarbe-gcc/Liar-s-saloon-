@@ -1,0 +1,239 @@
+/* SCEAU — duels de sorciers. La nuit, l'encre, des runes qui brillent. */
+
+:root {
+  --nuit: #07061a;
+  --nuit2: #15123a;
+  --encre: #1f1a4a;
+  --texte: #ece8ff;
+  --doux: #a9a2cf;
+  --or: #ffd36a;
+  --cyan: #8fe3ff;
+  --violet: #b06bff;
+  --rouge: #ff4d5e;
+  --titre: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  --corps: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--nuit); color: var(--texte); font-family: var(--corps); overflow: hidden; -webkit-tap-highlight-color: transparent; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.cache { display: none !important; }
+
+/* Le fond des menus : deux cercles de runes qui tournent. */
+.fond { position: fixed; inset: 0; background: radial-gradient(120% 90% at 50% 0%, #2a1a5e 0%, var(--nuit) 65%); overflow: hidden; }
+.fond-cercle { position: absolute; left: 50%; top: 52%; width: 120vmin; height: 120vmin; margin: -60vmin; border-radius: 50%; border: 2px solid rgba(143, 227, 255, .18); box-shadow: 0 0 60px rgba(143, 227, 255, .08) inset; background: repeating-conic-gradient(from 0deg, rgba(143, 227, 255, .12) 0 1deg, transparent 1deg 15deg); -webkit-mask: radial-gradient(circle, transparent 58%, #000 59%, #000 64%, transparent 65%); mask: radial-gradient(circle, transparent 58%, #000 59%, #000 64%, transparent 65%); animation: tourne 80s linear infinite; }
+.fond-cercle.c2 { width: 80vmin; height: 80vmin; margin: -40vmin; border-color: rgba(176, 107, 255, .2); animation-direction: reverse; animation-duration: 60s; background: repeating-conic-gradient(rgba(176, 107, 255, .14) 0 2deg, transparent 2deg 24deg); }
+.fond.cache { display: none; }
+@keyframes tourne { to { transform: rotate(360deg); } }
+
+.ecran { position: fixed; inset: 0; display: none; overflow-y: auto; }
+.ecran.actif { display: block; }
+#s-match { overflow: hidden; }
+.page { max-width: 980px; margin: 0 auto; padding: 14px 16px 40px; }
+
+/* ---------------- Les boutons ---------------- */
+.btn { border: 1px solid rgba(255, 255, 255, .14); background: linear-gradient(180deg, #2a2560, #1a1642); border-radius: 12px; padding: 10px 16px; color: var(--texte); box-shadow: 0 4px 0 #0b0926, 0 8px 18px rgba(0, 0, 0, .35); transition: transform .08s, filter .15s; }
+.btn:hover { filter: brightness(1.15); }
+.btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #0b0926; }
+.btn:disabled { opacity: .45; cursor: default; filter: none; }
+.btn.grand { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 14px 18px; width: 100%; text-align: left; }
+.btn.grand b { font-family: var(--titre); font-size: 1.18em; letter-spacing: .04em; }
+.btn.grand small { color: var(--doux); font-size: .82em; }
+.btn.violet { background: linear-gradient(180deg, #7a3ce0, #4a1aa0); box-shadow: 0 4px 0 #240a5a, 0 8px 22px rgba(122, 60, 224, .35); }
+.btn.bleu { background: linear-gradient(180deg, #2f6fd0, #1a3f8f); box-shadow: 0 4px 0 #0b1f4a, 0 8px 22px rgba(47, 111, 208, .3); }
+.btn.or { background: linear-gradient(180deg, #d09a2a, #8a5a10); box-shadow: 0 4px 0 #3a2404, 0 8px 22px rgba(208, 154, 42, .3); }
+.btn.vert { background: linear-gradient(180deg, #2fa070, #1a6040); box-shadow: 0 4px 0 #0a2a1c, 0 8px 22px rgba(47, 160, 112, .3); }
+.btn.rouge { background: linear-gradient(180deg, #c0303c, #7a1a22); }
+.btn.violet small, .btn.bleu small, .btn.or small, .btn.vert small { color: rgba(255, 255, 255, .78); }
+.btn.fin { padding: 7px 12px; font-size: .9em; box-shadow: 0 3px 0 #0b0926; }
+.btn select { background: transparent; color: inherit; border: 0; font: inherit; }
+.btn select option { color: #000; }
+.rond { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .2); background: rgba(10, 8, 30, .7); font-size: 1.3em; display: grid; place-items: center; }
+
+/* ---------------- Le menu ---------------- */
+.menu { position: relative; min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 24px 16px; max-width: 520px; margin: 0 auto; }
+.logo { font-family: var(--titre); font-size: clamp(3.2rem, 13vw, 6.4rem); margin: 0; letter-spacing: .18em; padding-left: .18em; background: linear-gradient(180deg, #fff 10%, var(--cyan) 55%, var(--violet)); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 24px rgba(143, 227, 255, .45)); position: relative; }
+.logo .sigle { position: absolute; left: 50%; top: 50%; width: 1.5em; height: 1.5em; margin: -.75em; border-radius: 50%; border: 2px solid rgba(255, 211, 106, .5); z-index: -1; animation: tourne 12s linear infinite; background: conic-gradient(from 0deg, transparent, rgba(255, 211, 106, .2), transparent 30%); }
+.slogan { margin: -6px 0 10px; color: var(--doux); letter-spacing: .3em; text-transform: uppercase; font-size: .8em; }
+.boutons-menu { display: grid; gap: 12px; width: 100%; }
+.menu-bas { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
+.lien-discret { color: var(--doux); text-decoration: none; font-size: .9em; margin-top: 6px; }
+
+/* ---------------- Le choix des sorciers ---------------- */
+.barre-haut { display: flex; align-items: center; gap: 12px; padding: 12px 16px; position: sticky; top: 0; background: linear-gradient(180deg, rgba(7, 6, 26, .95), rgba(7, 6, 26, 0)); z-index: 2; }
+.barre-haut h2 { font-family: var(--titre); margin: 0; letter-spacing: .08em; font-size: 1.3em; }
+.duel { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 4px 0 10px; }
+.carte-duel { flex: 1; max-width: 320px; display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 14px; border: 2px solid var(--c1, #555); background: linear-gradient(135deg, color-mix(in srgb, var(--c1, #555) 28%, #0d0b26), #0d0b26); text-align: left; }
+.carte-duel.choisi { box-shadow: 0 0 0 3px #fff, 0 0 26px var(--c1); }
+.carte-duel .role { display: block; font-size: .7em; text-transform: uppercase; letter-spacing: .2em; color: var(--doux); }
+.carte-duel .nom { display: block; font-family: var(--titre); font-size: 1.05em; }
+.carte-duel small { color: var(--doux); font-size: .78em; }
+.vs { font-family: var(--titre); font-size: 1.6em; color: var(--or); text-shadow: 0 0 18px rgba(255, 211, 106, .6); }
+.consigne { text-align: center; color: var(--doux); margin: 8px 0; }
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.grille.petite { grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); }
+.sorcier { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 8px; border-radius: 14px; border: 2px solid color-mix(in srgb, var(--c1) 55%, transparent); background: radial-gradient(120% 80% at 50% 0%, color-mix(in srgb, var(--c1) 35%, #0d0b26), #0d0b26 70%); transition: transform .12s; }
+.sorcier:hover { transform: translateY(-3px); }
+.sorcier.moi { box-shadow: 0 0 0 3px #fff, 0 0 26px var(--c1); }
+.sorcier.lui { box-shadow: 0 0 0 3px var(--rouge); }
+.sorcier .nom { font-family: var(--titre); font-size: .95em; text-align: center; }
+.sorcier .el { font-size: .72em; color: var(--doux); text-transform: uppercase; letter-spacing: .15em; }
+.sorcier .marque { position: absolute; top: 6px; right: 6px; font-size: .62em; background: #fff; color: #000; border-radius: 6px; padding: 1px 5px; font-weight: 700; }
+.sorcier.lui .marque { background: var(--rouge); color: #fff; }
+.portrait svg { display: block; }
+.fiche { margin: 14px 0; padding: 14px; border-radius: 14px; background: rgba(20, 16, 54, .8); border: 1px solid color-mix(in srgb, var(--c1, #555) 50%, transparent); }
+.fiche .tete { display: flex; gap: 12px; align-items: center; }
+.fiche b { font-family: var(--titre); font-size: 1.15em; }
+.fiche p { margin: 8px 0 0; color: var(--doux); }
+.fiche .terr { margin-top: 10px; padding: 10px; border-radius: 10px; background: color-mix(in srgb, var(--c1) 18%, transparent); border-left: 3px solid var(--c1); }
+.fiche .terr strong { font-family: var(--titre); color: #fff; letter-spacing: .05em; }
+.fiche .devise { font-style: italic; }
+.options { display: grid; gap: 10px; margin: 10px 0 14px; }
+.option { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.option > span { min-width: 110px; color: var(--doux); }
+.segments { display: inline-flex; border-radius: 10px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .15); }
+.segments button { background: rgba(20, 16, 54, .8); border: 0; padding: 8px 14px; }
+.segments button.oui { background: linear-gradient(180deg, #7a3ce0, #4a1aa0); }
+.record { color: var(--or); font-size: .85em; }
+.lancer { align-items: center !important; text-align: center !important; }
+
+/* ---------------- En ligne ---------------- */
+.statut { text-align: center; color: var(--cyan); min-height: 1.3em; }
+.bloc { display: grid; gap: 12px; max-width: 520px; margin: 0 auto; }
+.champ { display: grid; gap: 4px; color: var(--doux); }
+.champ input, .rejoindre input { background: #0d0b26; border: 1px solid rgba(255, 255, 255, .2); border-radius: 10px; padding: 10px 12px; color: #fff; font-size: 1.05em; }
+.rejoindre { display: flex; gap: 8px; }
+.rejoindre input { flex: 1; text-transform: uppercase; letter-spacing: .3em; text-align: center; }
+.code-salle { text-align: center; font-size: 1.1em; }
+.code-salle b { font-family: var(--titre); font-size: 1.8em; letter-spacing: .3em; color: var(--or); }
+.salon { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.salon-joueur { display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 12px; background: rgba(20, 16, 54, .8); border: 2px solid color-mix(in srgb, var(--c1, #555) 60%, transparent); }
+.salon-joueur.pret { box-shadow: 0 0 0 2px #4fe08a; }
+.salon-joueur small { display: block; color: var(--doux); font-size: .7em; text-transform: uppercase; }
+.salon-joueur i { display: block; font-size: .8em; color: var(--doux); }
+.salon-joueur em { margin-left: auto; color: #4fe08a; font-style: normal; font-size: .85em; }
+
+/* ---------------- Le combat ---------------- */
+.scene { position: absolute; inset: 0; }
+.scene canvas { display: block; }
+.hud { position: absolute; inset: 0; pointer-events: none; user-select: none; }
+.hud button, .hud .attente-net { pointer-events: auto; }
+.hud-haut { position: absolute; top: max(8px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(980px, calc(100% - 100px)); display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; align-items: start; }
+.plaque { display: flex; gap: 8px; align-items: center; background: linear-gradient(90deg, rgba(7, 6, 26, .85), rgba(7, 6, 26, .55)); border: 1px solid color-mix(in srgb, var(--c1, #555) 50%, transparent); border-radius: 12px; padding: 6px 10px; }
+.plaque.p1 { flex-direction: row-reverse; text-align: right; background: linear-gradient(270deg, rgba(7, 6, 26, .85), rgba(7, 6, 26, .55)); }
+.plaque .infos { flex: 1; min-width: 0; }
+.plaque b { display: block; font-family: var(--titre); font-size: .85em; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.barre { position: relative; height: 12px; border-radius: 4px; background: rgba(255, 255, 255, .1); margin-top: 4px; overflow: hidden; }
+.barre i { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; }
+.p1 .barre i { left: auto; right: 0; }
+.barre .trace { background: rgba(255, 255, 255, .55); transition: width .6s .25s; }
+.barre.pv .val { background: linear-gradient(90deg, #ff4d5e, #ffb347 55%, #ffe68a); }
+.p1 .barre.pv .val { background: linear-gradient(270deg, #ff4d5e, #ffb347 55%, #ffe68a); }
+.barre.jauge { height: 9px; }
+.barre.jauge i { background: linear-gradient(90deg, color-mix(in srgb, var(--c1) 60%, #000), var(--c1)); }
+.barre.jauge span { position: absolute; inset: 0; font-size: 7px; letter-spacing: .3em; line-height: 9px; text-align: center; color: rgba(255, 255, 255, .5); }
+.barre.jauge.pleine { box-shadow: 0 0 12px var(--c1); animation: pulse .6s infinite alternate; }
+.barre.jauge.pleine span { color: #fff; }
+@keyframes pulse { to { filter: brightness(1.6); } }
+.manches { display: flex; gap: 4px; margin-top: 4px; }
+.p1 .manches { justify-content: flex-end; }
+.manches i { width: 10px; height: 10px; border-radius: 50%; border: 1px solid var(--or); }
+.manches i.oui { background: var(--or); box-shadow: 0 0 8px var(--or); }
+.centre { text-align: center; background: rgba(7, 6, 26, .8); border-radius: 12px; padding: 4px 12px; border: 1px solid rgba(255, 211, 106, .3); }
+.centre small { display: block; font-size: .65em; letter-spacing: .2em; color: var(--doux); }
+.centre b { font-family: var(--titre); font-size: 1.7em; }
+.portrait { flex: none; }
+.portrait svg { width: 44px; height: 44px; }
+.boss-barre { position: absolute; top: max(78px, calc(env(safe-area-inset-top) + 70px)); left: 50%; transform: translateX(-50%); width: min(760px, calc(100% - 40px)); text-align: center; }
+.boss-barre b { font-family: var(--titre); letter-spacing: .2em; text-shadow: 0 0 12px #ff8a2a; }
+.boss-barre .barre { height: 16px; border: 1px solid rgba(255, 179, 71, .5); }
+.boss-barre .val { background: linear-gradient(90deg, #8a1a10, #ff6a2a 70%, #ffb347); }
+.boss-barre .cran { position: absolute; top: 0; bottom: 0; width: 2px; background: rgba(0, 0, 0, .7); }
+.boss-barre .cran.c1 { left: 33%; } .boss-barre .cran.c2 { left: 66%; }
+.boss-barre small { color: var(--or); letter-spacing: .2em; font-size: .7em; }
+.hud-haut.boss .p1 { visibility: hidden; }
+
+/* Les sorts en bas : une icône par touche, et ce qui reste à recharger. */
+.sorts { position: absolute; bottom: max(12px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: flex; gap: 6px; }
+.sort { position: relative; width: 50px; height: 50px; border-radius: 12px; background: rgba(7, 6, 26, .8); border: 1px solid rgba(255, 255, 255, .2); display: grid; place-items: center; font-size: 1.35em; overflow: hidden; }
+.sort .rec { position: absolute; inset: 0; background: conic-gradient(rgba(0, 0, 0, .72) var(--r, 0%), transparent 0); }
+.sort kbd { position: absolute; bottom: 1px; right: 3px; font-size: 9px; font-family: var(--corps); color: var(--doux); }
+.sort.pret { border-color: var(--c1, #fff); box-shadow: 0 0 10px color-mix(in srgb, var(--c1, #fff) 50%, transparent); }
+.sort.terr.pret { animation: pulse .5s infinite alternate; }
+.sort .n { position: absolute; top: 1px; left: 4px; font-size: 10px; font-family: var(--corps); color: #fff; }
+
+.bandeau { position: absolute; top: 32%; left: 0; right: 0; text-align: center; font-family: var(--titre); font-size: clamp(2rem, 7vw, 4.4rem); letter-spacing: .12em; color: #fff; text-shadow: 0 0 30px var(--c1, rgba(143, 227, 255, .8)), 0 4px 0 rgba(0, 0, 0, .5); opacity: 0; pointer-events: none; }
+.bandeau small { display: block; font-size: .32em; letter-spacing: .3em; color: var(--doux); }
+.bandeau.montre { animation: bandeau 1.6s ease-out forwards; }
+.bandeau.felure { color: var(--c1); font-size: clamp(2.6rem, 10vw, 6rem); }
+@keyframes bandeau { 0% { opacity: 0; transform: scale(1.6); filter: blur(6px); } 12% { opacity: 1; transform: scale(1); filter: none; } 75% { opacity: 1; } 100% { opacity: 0; transform: scale(.96); } }
+.alerte { position: absolute; top: 24%; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; background: rgba(120, 10, 30, .75); border: 1px solid var(--rouge); font-weight: 700; letter-spacing: .06em; animation: pulse .4s infinite alternate; }
+
+/* La cinématique du Territoire : bandes noires, et le nom qui tombe. */
+.cine .bande { position: absolute; left: 0; right: 0; height: 12vh; background: #000; transition: transform .5s; }
+.cine .bande.haut { top: 0; }
+.cine .bande.bas { bottom: 0; }
+.nom-terr { position: absolute; left: 0; right: 0; top: 50%; transform: translateY(-50%); text-align: center; }
+.nom-terr small { display: block; letter-spacing: .5em; color: var(--c1); font-size: .9em; opacity: 0; animation: monte .6s .2s forwards; }
+.nom-terr b { display: block; font-family: var(--titre); font-size: clamp(2rem, 8vw, 5.4rem); letter-spacing: .14em; color: #fff; text-shadow: 0 0 40px var(--c1), 0 0 10px var(--c1); opacity: 0; animation: tombe .9s .4s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+.nom-terr em { display: block; max-width: 640px; margin: 10px auto 0; font-style: normal; color: var(--doux); opacity: 0; animation: monte .6s 1s forwards; }
+@keyframes tombe { from { opacity: 0; transform: scale(2.2); letter-spacing: .6em; filter: blur(10px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes monte { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+.choc { position: absolute; top: 18%; left: 50%; transform: translateX(-50%); text-align: center; width: min(560px, 90%); }
+.choc b { font-family: var(--titre); font-size: clamp(1.4rem, 4.5vw, 2.6rem); letter-spacing: .14em; text-shadow: 0 0 20px #fff; }
+.choc small { display: block; margin-top: 6px; color: var(--or); font-weight: 700; letter-spacing: .1em; animation: pulse .25s infinite alternate; }
+.choc-barre { position: relative; height: 18px; margin-top: 10px; border-radius: 9px; background: var(--c2, #c00); overflow: hidden; border: 2px solid #fff; }
+.choc-barre i { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: var(--c1, #0cf); transition: width .08s; }
+
+.flash { position: absolute; inset: 0; background: var(--c1, #fff); opacity: 0; mix-blend-mode: screen; }
+.flash.go { animation: flash .5s ease-out; }
+@keyframes flash { 0% { opacity: .95; } 20% { opacity: .5; } 100% { opacity: 0; } }
+.fissure { position: absolute; width: 70vmin; height: 70vmin; margin: -35vmin 0 0 -35vmin; opacity: 0; overflow: visible; }
+.fissure.go { animation: fissure .7s ease-out; }
+.fissure path { fill: none; stroke: var(--c1, #fff); stroke-width: 2.4; stroke-linecap: round; filter: drop-shadow(0 0 4px var(--c1)); }
+.fissure path.noir { stroke: #000; stroke-width: 4.5; filter: none; }
+@keyframes fissure { 0% { opacity: 1; transform: scale(.6); } 30% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.15); } }
+
+.pause { position: absolute; top: max(10px, env(safe-area-inset-top)); right: 10px; }
+.net-diag { position: absolute; bottom: 4px; left: 6px; font-size: 11px; color: var(--doux); }
+.attente-net { position: absolute; top: 40%; left: 50%; transform: translate(-50%, -50%); display: grid; gap: 8px; text-align: center; padding: 16px 20px; border-radius: 14px; background: rgba(7, 6, 26, .9); border: 1px solid rgba(255, 255, 255, .2); }
+
+/* Le tactile. */
+.tactile { display: none; }
+@media (pointer: coarse) {
+  .tactile { display: block; }
+  .zone-joy { position: absolute; left: 0; bottom: 0; width: 45%; height: 60%; touch-action: none; }
+  .joy { position: absolute; left: 90px; top: calc(100% - 110px); width: 110px; height: 110px; margin: -55px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .25); background: rgba(10, 8, 30, .35); }
+  .joy-bouton { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px; border-radius: 50%; background: rgba(255, 255, 255, .35); }
+  .boutons-jeu { position: absolute; right: max(8px, env(safe-area-inset-right)); bottom: max(8px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(4, 54px); gap: 6px; direction: rtl; }
+  .bj { width: 54px; height: 54px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); background: rgba(40, 30, 90, .55); font-size: 10px; touch-action: none; direction: ltr; }
+  .bj.gros { background: rgba(176, 107, 255, .55); }
+  .bj.terr { background: rgba(255, 211, 106, .45); }
+  .bj.appuye { filter: brightness(1.8); transform: scale(.94); }
+  .sorts { display: none; }
+}
+
+/* ---------------- Fin ---------------- */
+.fin { min-height: 100%; display: flex; flex-direction: column; justify-content: center; text-align: center; }
+.fin-titre { font-family: var(--titre); font-size: clamp(2rem, 7vw, 3.6rem); letter-spacing: .1em; margin: 0; text-shadow: 0 0 30px var(--c1, var(--cyan)); }
+.fin-sous { color: var(--doux); }
+.fin-stats { display: grid; grid-template-columns: 1fr auto 1fr; gap: 6px 14px; max-width: 520px; margin: 16px auto; background: rgba(20, 16, 54, .8); border-radius: 14px; padding: 14px; }
+.fin-stats span { color: var(--doux); font-size: .85em; }
+.fin-stats b:first-child, .fin-stats b:nth-child(3n+1) { text-align: right; }
+.fin-stats b:nth-child(3n) { text-align: left; }
+.fin-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.fin-actions .btn { width: auto; }
+
+/* ---------------- Voiles ---------------- */
+.voile { position: fixed; inset: 0; background: rgba(4, 3, 14, .78); display: grid; place-items: center; z-index: 10; backdrop-filter: blur(4px); }
+.panneau { background: linear-gradient(180deg, #1c1748, #0e0b2a); border: 1px solid rgba(255, 255, 255, .15); border-radius: 18px; padding: 20px; display: grid; gap: 10px; min-width: 280px; max-height: 92vh; overflow-y: auto; }
+.panneau.large { max-width: 760px; width: calc(100% - 24px); }
+.panneau h2 { font-family: var(--titre); margin: 0 0 6px; text-align: center; letter-spacing: .1em; }
+.commandes { width: 100%; border-collapse: collapse; font-size: .9em; }
+.commandes td, .commandes th { padding: 5px 6px; border-bottom: 1px solid rgba(255, 255, 255, .08); text-align: left; }
+.commandes td:last-child { color: var(--doux); }
+.touche { min-width: 44px; padding: 4px 8px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .3); background: #0d0b26; font-family: var(--corps); }
+.touche.attend { background: var(--violet); animation: pulse .4s infinite alternate; }
+.astuce { color: var(--doux); font-size: .88em; margin: 4px 0; }
+body.en-pause .hud { filter: blur(2px); }
+@media (prefers-reduced-motion: reduce) { .fond-cercle, .logo .sigle { animation: none; } }
