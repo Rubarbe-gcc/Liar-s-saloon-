@@ -211,7 +211,7 @@ test('deux Territoires : le Choc, le plus rapide gagne', () => {
   const evs = jouer(m, 1, 0, T.U);
   assert.ok(evs.some((e) => e.type === 'choc'));
   // Le joueur 1 tape deux fois plus vite.
-  const fin = jouer(m, TERRITOIRE.choc + 2, (i) => (i % 4 === 0 ? T.E : 0), (i) => (i % 2 === 0 ? T.F : 0));
+  const fin = jouer(m, TERRITOIRE.choc + 2, (i) => (i % 4 === 0 ? T.J : 0), (i) => (i % 2 === 0 ? T.J : 0));
   const r = fin.find((e) => e.type === 'choc-fin');
   assert.equal(r.joueur, 1);
   assert.equal(m.territoire.k, 'encre');
@@ -440,6 +440,49 @@ test('Le Palais des Miroirs : chaque sort part deux fois, depuis un reflet', () 
   jouer(m, 30);
   evs = jouer(m, 1, T.F);
   assert.ok(evs.some((e) => e.type === 'eclair' && e.texte === 'reflet'));
+});
+
+test('Lysandre : sa frappe fait saigner, et le saignement abîme peu à peu', () => {
+  const m = face(1.6, ['lysandre', 'ysolde']);
+  jouer(m, 30, T.A);
+  assert.ok(m.c[1].saigne, 'il saigne');
+  const pv = m.c[1].pv;
+  const evs = jouer(m, 70);
+  assert.ok(evs.some((e) => e.type === 'saigne'));
+  assert.ok(m.c[1].pv < pv);
+});
+
+test('Le Champ des Mille Épées : des épées tombent du ciel', () => {
+  const m = face(8, ['lysandre', 'ysolde']);
+  ouvrir(m, 0, 'epees');
+  const evs = jouer(m, 30);
+  assert.ok(evs.some((e) => e.type === 'tir' && e.texte === 'ciel'));
+  assert.ok(m.proj.some((p) => p.k === 'epee' && p.chute));
+});
+
+test('Ilian : le portail ressort dans le dos de l’adversaire', () => {
+  const m = face(10, ['ilian', 'ysolde']);
+  const evs = jouer(m, 1, T.E);
+  assert.ok(evs.some((e) => e.type === 'tir' && e.texte === 'portail'));
+  assert.ok(m.proj.length > 0 && m.proj[0].y > m.c[1].y, 'derrière lui');
+});
+
+test('L’Horizon Plié : un sort qui approche d’Ilian est avalé par un portail', () => {
+  const m = face(8, ['ilian', 'ysolde']);
+  ouvrir(m, 0, 'horizon');
+  const evs = jouer(m, 60, 0, (i) => (i === 0 ? T.E : 0));
+  assert.ok(evs.some((e) => e.type === 'portail'));
+});
+
+test('L’Atelier des Formes : l’adversaire se fige peu à peu', () => {
+  const m = face(8, ['vesna', 'ysolde']);
+  ouvrir(m, 0, 'atelier');
+  jouer(m, 5);
+  assert.ok(m.c[1].lent > 0);
+  const k0 = m.c[1].lentK;
+  m.territoire.t = 300;
+  jouer(m, 5);
+  assert.ok(m.c[1].lentK > k0, 'de plus en plus lent');
 });
 
 /* ---------------- Les sorts de chacun ---------------- */

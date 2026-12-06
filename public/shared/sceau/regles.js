@@ -57,7 +57,7 @@ export const SORTS = {
 export const NOMS_SORTS = { eclair: 'Éclair', feu: 'Boule de feu', bouclier: 'Bouclier', mur: 'Mur de pierre', mine: 'Mine', givre: 'Givre' };
 
 /** Le Territoire : le signe (interruptible), la cinématique (le monde attend), puis les règles changent. */
-export const TERRITOIRE = { signe: 50, dome: 210, duree: 480, choc: 180, donne: 1, recu: 0.6, parade: 8, brise: 50 };
+export const TERRITOIRE = { signe: 50, dome: 210, duree: 600, choc: 180, donne: 1, recu: 0.6, parade: 8, brise: 50 };
 /** Les plans de la cinématique du dôme (en images depuis son début) : les mains, le regard, le dôme qui se ferme, le nom. */
 export const CINE = { regard: 70, dome: 115, ferme: 180, nom: 172, lignes: [8, 38, 74] };
 
@@ -75,6 +75,14 @@ export const PASSIFS = {
   echos: { delai: 30, part: 0.5 },
   puits: { grav: 0.35, attire: 1.6 },
   miroirs: { part: 0.6, distance: 2.5 },
+  // Lysandre : ses frappes et ses lames ouvrent une entaille (dg toutes les 30 images, pendant t images) ; plus fort dans son Champ.
+  entaille: { dg: 0.7, t: 90, dgTerr: 1, tTerr: 120 },
+  // Le Champ des Mille Épées : une épée tombe toutes les `toutes` images.
+  epees: { toutes: 80, dg: 4, hauteur: 9, v: 26, avance: 0.35 },
+  // L'Horizon Plié : un sort ennemi à moins de `rayon` m d'Ilian est avalé et ressort derrière son lanceur.
+  horizon: { rayon: 4, distance: 2.5 },
+  // L'Atelier des Formes : dégâts reçus ×recu, frappe +portee m, l'adversaire ralentit de lentMin à lentMax.
+  atelier: { recu: 0.6, portee: 1.2, lentMin: 0.15, lentMax: 0.8 },
 };
 
 export const MANCHE = { duree: 99 * 60, victoires: 2, fin: 170, intro: 110 };

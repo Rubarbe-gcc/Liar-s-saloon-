@@ -89,6 +89,36 @@ export const SORCIERS = [
     territoire: { k: 'miroirs', nom: 'Le Palais des Miroirs', effet: 'Chacun de tes sorts part deux fois : un reflet le relance depuis le dos de l’adversaire.', signe: 'prisme', ciel: '#0c1418', brume: '#5fa89a', sol: '#1a2a2e', lumiere: '#b8fff0' },
     devise: 'Regarde bien. Lequel de nous deux est le vrai ?',
   },
+  {
+    id: 'lysandre', nom: 'Lysandre Taillevent', surnom: 'la Lame', element: 'tranchant', passif: 'entaille',
+    couleurs: { robe: '#1c1a22', accent: '#ff3d4a', peau: '#d8a888', cheveux: '#0c0a0e' }, chapeau: 'catogan',
+    style: 'Tranchant : ses frappes et ses croissants ouvrent une entaille qui saigne ; croissants d’air en éventail, entaille au sol à sauter, tourbillon de lames à charger, pas tranchant qui coupe au passage.',
+    mult: { pv: 0.95, vitesse: 1.06, frappe: 1.05, sorts: 1.3, feu: 1, eclair: 1, givre: 1, mur: 1, mine: 1, dash: 0 },
+    ia: { distance: 5, feu: 0.35, eclair: 0.3, givre: 0.15, mine: 0.1, mur: 0.05 },
+    frappe: 'Revers tranchant', sorts: ['croissants', 'entaille', 'tourbillon', 'pas-tranchant'],
+    territoire: { k: 'epees', nom: 'Le Champ des Mille Épées', effet: 'Chacun de tes coups ouvre une entaille qui saigne fort ; des épées tombent du ciel sur l’adversaire.', signe: 'lame', ciel: '#2a0508', brume: '#6a1a1a', sol: '#3a0c0c', lumiere: '#ff4a3a' },
+    devise: 'Je ne frappe qu’une fois. Le reste, c’est le vent.',
+  },
+  {
+    id: 'ilian', nom: 'Ilian Vasteval', surnom: 'l’Horizon', element: 'espace',
+    couleurs: { robe: '#8e929c', accent: '#7a8cff', peau: '#e2b896', cheveux: '#5a1a1e' }, chapeau: 'anneaux',
+    style: 'Espace : ses portails lancent ses sorts depuis le dos de l’adversaire ; portail, repli en arrière, lentille (rayon), écrasement (zone qui ralentit et broie).',
+    mult: { pv: 0.92, vitesse: 1.02, frappe: 0.9, sorts: 1.15, feu: 1, eclair: 1, givre: 1, mur: 1, mine: 1, dash: 0 },
+    ia: { distance: 10, feu: 0.4, eclair: 0.3, givre: 0.15, mine: 0.1, mur: 0.05 },
+    frappe: 'Paume du lointain', sorts: ['portail', 'repli', 'lentille', 'ecrasement'],
+    territoire: { k: 'horizon', nom: 'L’Horizon Plié', effet: 'Les sorts de l’adversaire sont avalés par des portails et lui reviennent dessus ; les tiens partent de son dos.', signe: 'cadre', ciel: '#0a0c22', brume: '#3a3f7a', sol: '#151832', lumiere: '#9aa8ff' },
+    devise: 'La distance, c’est juste un pli que personne n’a encore fait.',
+  },
+  {
+    id: 'vesna', nom: 'Vesna Pétrisse', surnom: 'la Sculptrice', element: 'glaise',
+    couleurs: { robe: '#6a5240', accent: '#ffa36a', peau: '#c99070', cheveux: '#c8c4bc' }, chapeau: 'glaise',
+    style: 'Métamorphose : son bras s’allonge pour attraper, des éclats de glaise qui ralentissent, des statuettes-pièges, une peau de pierre qui rend les coups.',
+    mult: { pv: 0.9, vitesse: 0.96, frappe: 0.95, sorts: 1.1, feu: 1, eclair: 1, givre: 1, mur: 1, mine: 1, dash: 0 },
+    ia: { distance: 3, feu: 0.3, eclair: 0.25, givre: 0.2, mine: 0.25, mur: 0.05 },
+    frappe: 'Poing modelé', sorts: ['bras-long', 'eclats-glaise', 'statuette', 'peau-pierre'],
+    territoire: { k: 'atelier', nom: 'L’Atelier des Formes', effet: 'Tu grandis : tes frappes portent plus loin et tu encaisses moins ; l’adversaire se fige peu à peu dans la glaise.', signe: 'modele', ciel: '#1e140c', brume: '#6a4a30', sol: '#3a2a1c', lumiere: '#ffb37a' },
+    devise: 'Tout a une forme. Je choisis laquelle.',
+  },
 ];
 export const SORCIER = Object.fromEntries(SORCIERS.map((s) => [s.id, s]));
 /** Les incantations, dites pendant que le dôme se referme (trois lignes, la dernière nomme le Territoire). */
@@ -101,6 +131,9 @@ export const INCANTATIONS = {
   echos: ['Frappe une cloche, elle répond.', 'Frappe-moi, et c’est toi qui sonnes.', 'Résonne, Arène des Échos.'],
   puits: ['Les étoiles ne courent jamais.', 'Elles attendent que tout tombe vers elles.', 'Creuse-toi, Puits des Étoiles.'],
   miroirs: ['Un reflet ne ment pas.', 'Il arrive juste de l’autre côté.', 'Éclaire-toi, Palais des Miroirs.'],
+  epees: ['Une lame ne demande jamais pourquoi.', 'Mille lames ne demandent plus rien.', 'Plante-toi, Champ des Mille Épées.'],
+  horizon: ['Tout ce qui est loin peut se replier.', 'Tout ce que tu lances finit par revenir.', 'Referme-toi, Horizon Plié.'],
+  atelier: ['Chaque chose attend sa forme.', 'Toi, je vais te finir à la main.', 'Ouvre-toi, Atelier des Formes.'],
 };
 export const TERRITOIRES = Object.fromEntries(SORCIERS.map((s) => [s.territoire.k, { ...s.territoire, sorcier: s.id, couleur: s.couleurs.accent, incantation: INCANTATIONS[s.territoire.k] }]));
 

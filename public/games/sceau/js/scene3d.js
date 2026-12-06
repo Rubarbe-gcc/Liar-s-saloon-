@@ -24,6 +24,7 @@ const LOOKS = {
   encre: ['#2a1640', '#b04aff'], foudre: ['#ffffff', '#7fd8ff'], statique: ['#e8fbff', '#5ac8ff'],
   onde: ['#fff1c0', '#ffc94a'], gravite: ['#e8d8ff', '#9a6aff'], puits: ['#c8b0ff', '#6a3aff'],
   eclat: ['#f0fffa', '#9ffcd8'], prisme: ['#ffffff', '#ffb8f0'], miroir: ['#e8fffa', '#b8fff0'],
+  lame: ['#ffffff', '#ff3d4a'], epee: ['#f4f4fa', '#ff2a2a'], portail: ['#e8ecff', '#7a8cff'], espace: ['#ffffff', '#9aa8ff'], glaise: ['#d8b890', '#ffa36a'],
 };
 const look = (k) => LOOKS[k] || ['#ffffff', '#ffb347'];
 
@@ -349,7 +350,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
     scene.add(g);
     return g;
   }
-  const FAMILLE = { feu: 'boule', etincelle: 'boule', encre: 'boule', givre: 'pointe', aiguille: 'pointe', eclat: 'pointe', pierre: 'roc', rocher: 'roc', meteore: 'roc' };
+  const FAMILLE = { feu: 'boule', etincelle: 'boule', encre: 'boule', givre: 'pointe', aiguille: 'pointe', eclat: 'pointe', pierre: 'roc', rocher: 'roc', meteore: 'roc', glaise: 'roc', lame: 'croissant', epee: 'epee', portail: 'anneau' };
   function nouveauProj(p) {
     const g = new THREE.Group();
     const lk = look(p.k);
@@ -367,6 +368,30 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: LUEUR, color: lk[1], blending: THREE.AdditiveBlending, depthWrite: false }));
       s.scale.setScalar(p.r * 6);
       g.add(c, s);
+    } else if (g.userData.famille === 'croissant') {
+      // Un croissant d'air tranchant, qui tourne sur lui-même.
+      const c = new THREE.Mesh(new THREE.TorusGeometry(p.r * 2.2, p.r * 0.3, 6, 24, Math.PI), new THREE.MeshBasicMaterial({ color: lk[0], toneMapped: false }));
+      const bord = new THREE.Mesh(new THREE.TorusGeometry(p.r * 2.2, p.r * 0.6, 6, 24, Math.PI), new THREE.MeshBasicMaterial({ color: lk[1], transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const tourne = new THREE.Group(); tourne.add(c, bord);
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: LUEUR, color: lk[1], blending: THREE.AdditiveBlending, depthWrite: false }));
+      s.scale.setScalar(p.r * 7);
+      g.add(tourne, s);
+      g.userData.tourne = tourne;
+    } else if (g.userData.famille === 'epee') {
+      // Une épée qui tombe du ciel, la pointe en bas.
+      const acier = new THREE.MeshStandardMaterial({ color: '#d8dce6', metalness: 0.7, roughness: 0.2, emissive: lk[1], emissiveIntensity: 0.35 });
+      const lame = new THREE.Mesh(new THREE.BoxGeometry(0.16, 2.2, 0.035), acier);
+      const pointe = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.35, 4), acier); pointe.rotation.x = Math.PI; pointe.position.y = -1.27; pointe.scale.z = 0.3;
+      const garde = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.09, 0.12), new THREE.MeshStandardMaterial({ color: '#2a1a1a', metalness: 0.6, roughness: 0.4 })); garde.position.y = 1.15;
+      const poignee = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.45, 8), new THREE.MeshStandardMaterial({ color: '#3a0c10', roughness: 0.6 })); poignee.position.y = 1.42;
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: LUEUR, color: lk[1], blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(2.2);
+      g.add(lame, pointe, garde, poignee, s);
+    } else if (g.userData.famille === 'anneau') {
+      // Un portail : un anneau de lumière autour d'un trou noir.
+      const anneau = new THREE.Mesh(new THREE.TorusGeometry(p.r * 1.7, p.r * 0.16, 8, 32), new THREE.MeshBasicMaterial({ color: lk[1], toneMapped: false }));
+      const trou = new THREE.Mesh(new THREE.CircleGeometry(p.r * 1.6, 32), new THREE.MeshBasicMaterial({ color: '#03040e', side: THREE.DoubleSide }));
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: LUEUR, color: lk[1], blending: THREE.AdditiveBlending, depthWrite: false })); s.scale.setScalar(p.r * 8);
+      g.add(s, trou, anneau);
     } else {
       const c = new THREE.Mesh(new THREE.DodecahedronGeometry(p.r, 0), new THREE.MeshStandardMaterial({ color: lk[0], emissive: lk[1], emissiveIntensity: p.k === 'meteore' ? 0.9 : 0.35, flatShading: true, roughness: 1 }));
       c.castShadow = true;
@@ -592,6 +617,16 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
       } else if (fam === 'pointe') {
         g.lookAt(g.position.clone().add(new THREE.Vector3(p.vx, p.vz, p.vy)));
         if (R() < 0.8) fx.emettre({ p: g.position.clone(), v: new THREE.Vector3((R() - 0.5), (R() - 0.5), (R() - 0.5)), couleur: p.renvoye ? persos[p.e].couleur : lk[0], taille: 0.18, vie: 0.5 });
+      } else if (fam === 'croissant') {
+        g.lookAt(g.position.clone().add(new THREE.Vector3(p.vx, p.vz, p.vy)));
+        g.userData.tourne.rotation.z += dt * 18;
+        if (R() < 0.7) fx.emettre({ p: g.position.clone(), couleur: p.renvoye ? persos[p.e].couleur : lk[1], taille: 0.25, vie: 0.25 });
+      } else if (fam === 'epee') {
+        if (R() < 0.9) fx.emettre({ p: g.position.clone().add(new THREE.Vector3(0, 1, 0)), couleur: lk[1], taille: 0.35, vie: 0.3 });
+      } else if (fam === 'anneau') {
+        g.lookAt(camera.position);
+        g.scale.setScalar(1 + Math.sin(temps * 20) * 0.08);
+        if (R() < 0.8) fx.emettre({ p: g.position.clone(), v: new THREE.Vector3((R() - 0.5) * 2, (R() - 0.5) * 2, (R() - 0.5) * 2), couleur: p.renvoye ? persos[p.e].couleur : lk[1], taille: 0.2, vie: 0.4 });
       } else {
         g.rotation.x += dt * 6; g.rotation.z += dt * 4;
         if (R() < 0.6) fx.emettre({ p: g.position.clone(), couleur: p.renvoye ? persos[p.e].couleur : lk[1], taille: p.k === 'meteore' ? 0.7 : 0.5, vie: 0.4 });
@@ -712,8 +747,9 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
     accent.intensity = 18 + terrK * 25;
     hemi.color.set('#8aa2ff').lerp(T ? new THREE.Color(T.lumiere) : new THREE.Color('#8aa2ff'), terrK * 0.6);
     // Le monde du Territoire, et les aiguilles de roche qui s'enfoncent quand il n'en a pas.
-    terr3d.maj(terrCle, terrK, temps, dt, { brume: brume.color, eclat: flashCiel, flash: (v) => { flashCiel = Math.max(flashCiel, v); } });
-    pics.position.y = terrCle === 'ciel' || terrCle === 'puits' || terrCle === 'encre' ? -terrK * 40 : 0;
+    const victime = tr && mm.c[1 - tr.e] ? vers3d(mm.c[1 - tr.e].x, mm.c[1 - tr.e].y, 1.2) : null;
+    terr3d.maj(terrCle, terrK, temps, dt, { brume: brume.color, eclat: flashCiel, victime, flash: (v) => { flashCiel = Math.max(flashCiel, v); } });
+    pics.position.y = ['ciel', 'puits', 'encre', 'horizon', 'atelier'].includes(terrCle) ? -terrK * 40 : 0;
     // Le Choc : deux faisceaux qui se poussent.
     const enChoc = !!(tr && tr.phase === 'choc');
     choc.coeur.visible = enChoc;
@@ -778,7 +814,18 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
           break;
         }
         case 'ricochet': fx.eclat(ici, '#b8fff0', 22, 0.15); fx.gerbe(ici, 16, { vitesse: 7, couleurs: ['#ffffff', '#9ffcd8', '#ffb8f0'], taille: 0.16, vie: 0.35 }); break;
-        case 'tir': { const lk = look(e.nom); fx.eclat(ici, lk[1], e.texte === 'max' ? 40 : 16, 0.2); fx.gerbe(ici, e.texte === 'max' ? 20 : 8, { vitesse: 5, couleurs: lk, taille: 0.3, vie: 0.35 }); break; }
+        case 'portail': {
+          // Un sort avalé par un portail ressort ailleurs.
+          const a = vers3d(e.x, e.y, e.z ?? 1.3), b = vers3d(e.x2, e.y2, 1.3);
+          for (const q of [a, b]) { fx.anneau(q, { couleur: '#7a8cff', rayon: 1.6, duree: 0.45, plat: false, face: camera.position, opacite: 1 }); fx.eclat(q, '#9aa8ff', 30, 0.25); }
+          fx.gerbe(b, 24, { vitesse: 6, couleurs: ['#ffffff', '#7a8cff'], taille: 0.22, vie: 0.4 });
+          break;
+        }
+        case 'saigne': fx.gerbe(ici, 6, { vitesse: 2.5, couleurs: ['#ff2a3a', '#8a0010'], taille: 0.14, vie: 0.5 }); break;
+        case 'tir': {
+          if (e.texte === 'ciel') { fx.anneau(vers3d(e.x, e.y, 0.08), { couleur: '#ff2a2a', rayon: 1.1, duree: 0.4, depart: 1, opacite: 0.9 }); break; }
+          if (e.texte === 'portail') fx.anneau(ici, { couleur: '#7a8cff', rayon: 1.1, duree: 0.35, plat: false, face: camera.position, opacite: 1 });
+          const lk = look(e.nom); fx.eclat(ici, lk[1], e.texte === 'max' ? 40 : 16, 0.2); fx.gerbe(ici, e.texte === 'max' ? 20 : 8, { vitesse: 5, couleurs: lk, taille: 0.3, vie: 0.35 }); break; }
         case 'souffle': {
           const lk = look(e.nom), sol = vers3d(e.x, e.y, 0.15);
           if (e.texte === 'rond') {

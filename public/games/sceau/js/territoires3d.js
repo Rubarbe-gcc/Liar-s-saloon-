@@ -12,7 +12,7 @@ import { LUEUR } from './effets3d.js';
 
 const R = Math.random;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const MODES = { forge: 0, ciel: 1, lac: 2, menhirs: 3, encre: 4, echos: 5, puits: 6, miroirs: 7 };
+const MODES = { forge: 0, ciel: 1, lac: 2, menhirs: 3, encre: 4, echos: 5, puits: 6, miroirs: 7, epees: 8, horizon: 9, atelier: 10 };
 
 /* ---------------- Les shaders ---------------- */
 
@@ -130,7 +130,44 @@ void main(){
     float etoile = step(0.93, h21(g)) * (1.0 - smoothstep(0.0, 0.08, length(fract(p * 3.0) - 0.5))) * (0.6 + 0.4 * sin(temps * 3.0 + h21(g) * 40.0));
     col = nebuleuse * 0.7 + vec3(1.0, 0.7, 0.4) * disque * (dehors > 0.5 ? 0.0 : 1.0) + vec3(etoile);
     col *= dehors > 0.5 ? 1.0 : smoothstep(0.6, 1.6, r);
-  } else {
+  } else if (mode == 8) {
+    // Le Champ des Mille Épées : une terre rouge, sèche et craquelée, rayée d'entailles qui saignent.
+    vec2 q = p * (dehors > 0.5 ? 0.15 : 0.4);
+    vec3 v = voro(q);
+    float herbe = fbm(p * 0.7);
+    vec3 terre = mix(vec3(0.16, 0.035, 0.03), vec3(0.32, 0.09, 0.05), herbe);
+    float fente = 1.0 - smoothstep(0.0, 0.05, v.y);
+    // De longues entailles droites, en travers, qui palpitent.
+    float ent = 0.0;
+    for (int i = 0; i < 4; i++) {
+      float fi = float(i);
+      vec2 dir = normalize(vec2(cos(fi * 1.9 + 0.4), sin(fi * 1.9 + 0.4)));
+      float dl = abs(dot(p - vec2(fi * 3.0 - 4.0, fi * 2.0 - 3.0), vec2(-dir.y, dir.x)));
+      ent += (1.0 - smoothstep(0.02, 0.09, dl)) * step(abs(dot(p, dir)), 9.0 - fi);
+    }
+    float pouls = 0.6 + 0.4 * sin(temps * 3.0);
+    col = terre * (1.0 - fente * 0.6) + vec3(0.9, 0.05, 0.08) * (ent * pouls * (dehors > 0.5 ? 0.0 : 1.0) + fente * 0.12);
+  } else if (mode == 9) {
+    // L'Horizon Plié : des feuillets de lumière qui se replient, comme du papier vu de près.
+    vec2 q = p * (dehors > 0.5 ? 0.12 : 0.3);
+    float pli = abs(fract(q.x + q.y * 0.3 + temps * 0.08) - 0.5) * 2.0;
+    float pli2 = abs(fract(q.y - q.x * 0.4 - temps * 0.05) - 0.5) * 2.0;
+    float ombre = pli * pli2;
+    vec3 base = mix(vec3(0.05, 0.06, 0.16), vec3(0.42, 0.45, 0.62), ombre);
+    float arete = (1.0 - smoothstep(0.0, 0.04, pli)) + (1.0 - smoothstep(0.0, 0.04, pli2));
+    float anneaux = pow(0.5 + 0.5 * sin(r * 2.2 - temps * 2.0), 18.0) * (dehors > 0.5 ? 0.3 : 1.0);
+    col = base + vec3(0.6, 0.7, 1.0) * (arete * 0.55 + anneaux * 0.4);
+  } else if (mode == 10) {
+    // L'Atelier des Formes : un plancher de glaise et de copeaux, des traces d'outil, de la poussière.
+    vec2 q = p * (dehors > 0.5 ? 0.18 : 0.5);
+    float n = fbm(q * 1.5);
+    vec3 glaise = mix(vec3(0.25, 0.16, 0.1), vec3(0.5, 0.36, 0.24), n);
+    vec3 v = voro(q * 1.3);
+    float craquele = 1.0 - smoothstep(0.0, 0.035, v.y);
+    float trace = pow(0.5 + 0.5 * sin(dot(p, vec2(0.8, 0.6)) * 6.0 + fbm(p) * 4.0), 8.0) * 0.15;
+    float chaleur = exp(-r * r / 40.0) * (0.7 + 0.3 * sin(temps * 1.5));
+    col = glaise * (1.0 - craquele * 0.5 - trace) + vec3(1.0, 0.6, 0.3) * (craquele * 0.25 * chaleur + chaleur * 0.08);
+  } else if (mode == 7) {
     // Le Palais des Miroirs : des dalles de verre, chacune de sa couleur, qui scintillent.
     vec3 v = voro(p * (dehors > 0.5 ? 0.2 : 0.45));
     vec3 teinte = arcenciel(v.z + temps * 0.05 + r * 0.02);
@@ -213,6 +250,32 @@ void main(){
     float t = acos(clamp(dot(d, trou), -1.0, 1.0));
     float anneau = exp(-pow((t - 0.11) / 0.012, 2.0)) * (1.2 + 0.6 * sin(atan(d.y - trou.y, d.x - trou.x) * 3.0 + temps));
     col = col * smoothstep(0.08, 0.1, t) + vec3(1.0, 0.75, 0.45) * (anneau + exp(-t * 9.0) * 0.4 * step(0.1, t));
+  } else if (mode == 8) {
+    // Un crépuscule rouge sang, un soleil énorme posé sur l'horizon, des nuages déchirés.
+    vec3 soleil = normalize(vec3(-0.6, 0.06, -0.8));
+    float sd = acos(clamp(dot(d, soleil), -1.0, 1.0));
+    col = mix(vec3(0.75, 0.12, 0.05), vec3(0.1, 0.0, 0.02), smoothstep(-0.02, 0.55, y));
+    float nuages = smoothstep(0.5, 0.75, fbm(vec2(uv.x * 0.8 + temps * 0.01, uv.y * 3.0)));
+    col = mix(col, vec3(0.06, 0.0, 0.01), nuages * 0.8 * smoothstep(0.02, 0.3, y));
+    col += vec3(1.0, 0.35, 0.15) * (smoothstep(0.16, 0.14, sd) * 1.5 + exp(-sd * 5.0) * 0.6);
+  } else if (mode == 9) {
+    // Le ciel courbé en anneau : l'horizon remonte et se referme au-dessus de la tête.
+    float x = atan(d.z, d.x);
+    col = mix(vec3(0.12, 0.13, 0.3), vec3(0.01, 0.01, 0.05), smoothstep(0.0, 0.6, y));
+    // Une bande de « sol » qui fait le tour du ciel, vue de loin, avec ses plis.
+    vec3 axe = normalize(vec3(0.0, 0.25, 1.0));
+    float bande = exp(-pow(dot(d, axe) / 0.08, 2.0));
+    float plis = 0.5 + 0.5 * sin(x * 30.0 + temps * 0.3);
+    col += vec3(0.45, 0.5, 0.9) * bande * (0.5 + 0.5 * plis) + vec3(0.9, 0.95, 1.0) * bande * pow(plis, 12.0);
+    col += vec3(etoiles) * 0.9;
+  } else if (mode == 10) {
+    // Une verrière poussiéreuse : lumière chaude qui tombe en biais, poussière dans l'air.
+    float x = atan(d.z, d.x);
+    col = mix(vec3(0.4, 0.26, 0.15), vec3(0.08, 0.05, 0.03), smoothstep(0.0, 0.7, y));
+    float verriere = step(0.92, abs(sin(x * 10.0))) + step(0.92, abs(sin(y * 14.0)));
+    col *= 1.0 - min(verriere, 1.0) * 0.55 * smoothstep(0.3, 0.6, y);
+    float rayon = pow(max(0.0, sin(x * 3.0 + 1.0)), 30.0) * smoothstep(0.1, 0.8, y);
+    col += vec3(1.0, 0.8, 0.5) * rayon * 0.35 + vec3(1.0, 0.85, 0.6) * fbm(uv * 3.0 + temps * 0.04) * 0.08;
   } else {
     // Un ciel prismatique : des voiles de couleur qui glissent.
     float x = atan(d.z, d.x);
@@ -819,6 +882,207 @@ export function creerTerritoires(scene, { Rar, qualite = 'haute', fx }) {
           for (const a of amas) { c.setHSL((a.p + t * 0.05) % 1, 0.8, 0.6); a.mat.emissive.copy(c); a.c.scale.y = Math.max(0.01, f); }
           for (const b of faisceaux) { c.setHSL((b.p + t * 0.07) % 1, 0.9, 0.65); b.f.material.color.copy(c); b.f.material.opacity = 0.12 * f; b.pied.rotation.z = Math.sin(t * 0.3 + b.p * 6) * 0.35; b.pied.rotation.x = Math.cos(t * 0.25 + b.p * 6) * 0.35; }
           if (R() < 0.8) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 4), 0.5 + R() * 5), v: V((R() - 0.5) * 0.4, 0.3, (R() - 0.5) * 0.4), couleur: c.getHex(), taille: 0.1, vie: 1.6, frein: 0.2 });
+        },
+      };
+    },
+    epees() {
+      // Le Champ des Mille Épées : une plaine rouge au crépuscule, hérissée de lames plantées.
+      const g = new THREE.Group();
+      const acier = new THREE.MeshStandardMaterial({ color: '#8a8e98', metalness: 0.85, roughness: 0.32 });
+      const sombre = new THREE.MeshStandardMaterial({ color: '#1e1214', metalness: 0.5, roughness: 0.6 });
+      const rouge = new THREE.MeshBasicMaterial({ color: '#ff2a3a', toneMapped: false });
+      const geoLame = new THREE.BoxGeometry(0.12, 1.6, 0.025).translate(0, 0.8, 0);
+      const geoGarde = new THREE.BoxGeometry(0.5, 0.06, 0.08).translate(0, 1.62, 0);
+      const geoPoignee = new THREE.CylinderGeometry(0.035, 0.035, 0.36, 6).translate(0, 1.83, 0);
+      const n = pleine ? 260 : 110;
+      const lames = new THREE.InstancedMesh(geoLame, acier, n), gardes = new THREE.InstancedMesh(geoGarde, sombre, n), poignees = new THREE.InstancedMesh(geoPoignee, sombre, n);
+      const o3 = new THREE.Object3D();
+      for (let i = 0; i < n; i++) {
+        const r = Rar + 1.2 + Math.pow(R(), 0.8) * 48;
+        o3.position.copy(autour(R() * Math.PI * 2, r, -0.25 - R() * 0.5));
+        o3.rotation.set((R() - 0.5) * 0.55, R() * Math.PI, (R() - 0.5) * 0.55);
+        o3.scale.setScalar(1 + R() * 0.7 + r * 0.012);
+        o3.updateMatrix();
+        for (const im of [lames, gardes, poignees]) im.setMatrixAt(i, o3.matrix);
+      }
+      g.add(lames, gardes, poignees);
+      // Cinq épées géantes au loin, le fil rougi.
+      for (let i = 0; i < 5; i++) {
+        const e = new THREE.Group();
+        e.add(new THREE.Mesh(geoLame, acier), new THREE.Mesh(geoGarde, sombre), new THREE.Mesh(geoPoignee, sombre));
+        for (const k of [-1, 1]) e.add(new THREE.Mesh(new THREE.BoxGeometry(0.012, 1.45, 0.03).translate(k * 0.062, 0.85, 0), rouge));
+        e.position.copy(autour(i * 1.25 + 0.4, 55 + i * 9, -2.5));
+        e.rotation.set((R() - 0.5) * 0.4, R() * 3, (R() - 0.5) * 0.4);
+        e.scale.setScalar(13 + R() * 7);
+        g.add(e);
+      }
+      // Des étendards déchirés, plantés près de l'arène.
+      const tissu = new THREE.MeshStandardMaterial({ color: '#5a0a10', roughness: 0.9, side: THREE.DoubleSide });
+      const drapeaux = [];
+      for (let i = 0; i < 6; i++) {
+        const d = new THREE.Group();
+        const hampe = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 7, 6), sombre); hampe.position.y = 3.5; d.add(hampe);
+        const geo = new THREE.PlaneGeometry(2.2, 3.2, 8, 6).translate(1.1, -1.6, 0);
+        const toile = new THREE.Mesh(geo, tissu); toile.position.y = 6.8; d.add(toile);
+        d.position.copy(autour((i / 6) * Math.PI * 2 + 0.5, Rar + 4 + (i % 2) * 3, 0));
+        d.rotation.z = (R() - 0.5) * 0.15;
+        g.add(d);
+        drapeaux.push({ geo, base: geo.attributes.position.array.slice(), p: R() * 6 });
+      }
+      return {
+        g,
+        lampes: [[V(-24, 4, -32), '#ff4a2a', 40, 0], [V(0, 12, 0), '#ff2a2a', 16, 0.2], [autour(2.5, Rar, 2), '#ff8a6a', 12, 0]],
+        maj(t, dt, f) {
+          g.position.y = (f - 1) * 4;
+          for (const d of drapeaux) {
+            const a = d.geo.attributes.position;
+            for (let i = 0; i < a.count; i++) {
+              const x = d.base[i * 3];
+              a.setZ(i, Math.sin(t * 3 + x * 1.8 + d.p) * 0.25 * x);
+            }
+            a.needsUpdate = true;
+          }
+          // Des pétales rouges et des cendres, emportés par le vent.
+          if (R() < 0.9 * f) fx.emettre({ p: autour(R() * Math.PI * 2, R() * (Rar + 10), 3 + R() * 7), v: V(2.5 + R(), -0.5, 1 + R()), couleur: R() < 0.6 ? '#ff2a3a' : '#ffb0a0', taille: 0.1 + R() * 0.08, vie: 3, frein: 0.05 });
+        },
+      };
+    },
+    horizon() {
+      // L'Horizon Plié : le monde se replie en feuillets autour de l'arène, des portails flottent.
+      const g = new THREE.Group();
+      const papier = new THREE.MeshStandardMaterial({ color: '#c8ccdc', roughness: 0.55, metalness: 0.1, emissive: '#2a3070', emissiveIntensity: 0.45, side: THREE.DoubleSide });
+      const fil = new THREE.LineBasicMaterial({ color: '#9aa8ff', transparent: true, opacity: 1 });
+      const plis = [];
+      const N = 12;
+      for (let i = 0; i < N; i++) {
+        const a = (i / N) * Math.PI * 2;
+        const pivot = new THREE.Group();
+        pivot.position.copy(autour(a, Rar + 1.2, 0.05));
+        pivot.lookAt(0, 0.05, 0);
+        const segs = [];
+        let parent = pivot;
+        for (let k = 0; k < 3; k++) {
+          const L = 12, w = 8.4 + k * 6.4;
+          const geo = new THREE.PlaneGeometry(w, L).rotateX(-Math.PI / 2).translate(0, 0, -L / 2);
+          const s = new THREE.Group();
+          s.add(new THREE.Mesh(geo, papier), new THREE.LineSegments(new THREE.EdgesGeometry(geo), fil));
+          if (k > 0) s.position.z = -L;
+          parent.add(s); segs.push(s); parent = s;
+        }
+        plis.push({ segs, p: R() * 6 });
+        g.add(pivot);
+      }
+      // Des portails qui flottent autour de l'arène.
+      const portails = [];
+      for (let i = 0; i < 7; i++) {
+        const q = new THREE.Group();
+        const r = 1.2 + R() * 1.8;
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: LUEUR, color: '#7a8cff', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+        sp.scale.setScalar(r * 4.5);
+        q.add(sp, new THREE.Mesh(new THREE.CircleGeometry(r * 0.96, 40), new THREE.MeshBasicMaterial({ color: '#02030a', side: THREE.DoubleSide })), new THREE.Mesh(new THREE.TorusGeometry(r, 0.07, 8, 48), new THREE.MeshBasicMaterial({ color: '#b8c4ff', toneMapped: false })));
+        q.position.copy(autour((i / 7) * Math.PI * 2 + 0.2, Rar + 3 + R() * 6, 3 + R() * 6));
+        q.lookAt(0, q.position.y, 0);
+        g.add(q);
+        portails.push({ q, p: R() * 6, y: q.position.y, r });
+      }
+      // L'anneau du ciel : l'horizon qui remonte et passe au-dessus de la tête.
+      const anneaux = [];
+      for (const [r, ep, op] of [[150, 2.2, 0.55], [160, 0.5, 0.8]]) {
+        const a = new THREE.Mesh(new THREE.TorusGeometry(r, ep, 6, 160), new THREE.MeshBasicMaterial({ color: '#8a96ff', transparent: true, opacity: op, fog: false, depthWrite: false, blending: THREE.AdditiveBlending }));
+        a.rotation.x = Math.PI / 2 - 0.25;
+        g.add(a); anneaux.push(a);
+      }
+      return {
+        g,
+        lampes: [[V(0, 10, 0), '#9aa8ff', 22, 0], [autour(1, Rar, 3), '#ffffff', 14, 0], [autour(4, Rar, 3), '#5a6aff', 16, 0]],
+        maj(t, dt, f) {
+          for (const pl of plis) pl.segs.forEach((s, k) => { s.rotation.x = f * (0.1 + 0.32 * k + 0.16 * Math.sin(t * 0.45 + pl.p + k)); });
+          fil.opacity = 0.5 + 0.5 * Math.sin(t * 2);
+          for (const pt of portails) {
+            pt.q.position.y = pt.y + Math.sin(t * 0.8 + pt.p) * 0.5;
+            pt.q.children[2].rotation.z = t * 1.5;
+            pt.q.scale.setScalar(Math.max(0.01, f) * (1 + Math.sin(t * 6 + pt.p) * 0.04));
+            if (R() < 0.25 * f) fx.emettre({ p: pt.q.position.clone().add(V((R() - 0.5) * pt.r * 2, (R() - 0.5) * pt.r * 2, (R() - 0.5) * pt.r * 2)), v: V(0, 0.2, 0), couleur: R() < 0.5 ? '#ffffff' : '#9aa8ff', taille: 0.12, vie: 0.8, frein: 0.4 });
+          }
+          anneaux.forEach((a, i) => { a.rotation.z = t * (i ? -0.02 : 0.015); a.material.opacity = (i ? 0.8 : 0.55) * f; });
+        },
+      };
+    },
+    atelier() {
+      // L'Atelier des Formes : un atelier géant, des statues inachevées qui tournent la tête.
+      const g = new THREE.Group();
+      const glaise = new THREE.MeshStandardMaterial({ color: '#b88a66', roughness: 0.9, emissive: '#3a2010', emissiveIntensity: 0.5 });
+      const seche = new THREE.MeshStandardMaterial({ color: '#d8c4a8', roughness: 1, emissive: '#3a2a18', emissiveIntensity: 0.4 });
+      const bois = new THREE.MeshStandardMaterial({ color: '#4a3020', roughness: 0.8 });
+      const yeux = new THREE.MeshBasicMaterial({ color: '#ffb37a', toneMapped: false });
+      const statues = [];
+      const tetes = [];
+      const N = 9;
+      for (let i = 0; i < N; i++) {
+        const s = new THREE.Group();
+        // Le bloc brut, taillé à grands coups, d'où sort un corps à moitié modelé.
+        const bloc = new THREE.Mesh(bosseler(new THREE.BoxGeometry(1.6, 1.6, 1.3, 3, 3, 3), 0.25), seche); bloc.position.y = 0.8;
+        const corps = new THREE.Mesh(bosseler(new THREE.CapsuleGeometry(0.42, 0.9, 4, 10), 0.08), glaise); corps.position.y = 2.15; corps.scale.set(1.15, 1, 0.75);
+        const bras = new THREE.Mesh(bosseler(new THREE.CapsuleGeometry(0.13, 0.8, 3, 8), 0.05), glaise); bras.position.set(0.55, 2.2, 0.1); bras.rotation.z = 0.35 + R() * 0.4;
+        s.add(bloc, corps, bras);
+        const cou = new THREE.Group(); cou.position.y = 2.95;
+        const tete = new THREE.Mesh(bosseler(new THREE.SphereGeometry(0.3, 12, 10), 0.06), glaise); tete.scale.set(0.9, 1.1, 0.95); tete.position.y = 0.25;
+        cou.add(tete);
+        for (const k of [-1, 1]) { const oe = new THREE.Mesh(new THREE.SphereGeometry(0.05, 6, 4), yeux); oe.position.set(k * 0.1, 0.3, 0.25); cou.add(oe); }
+        s.add(cou);
+        const a = (i / N) * Math.PI * 2 + 0.15;
+        s.position.copy(autour(a, Rar + 3 + (i % 3) * 3, 0));
+        s.lookAt(0, 0, 0);
+        s.scale.setScalar(2.6 + (i % 3) * 0.6);
+        g.add(s);
+        statues.push({ s, cou, p: R() * 6 });
+      }
+      // Trois têtes colossales au loin, à peine sorties de la glaise.
+      for (let i = 0; i < 3; i++) {
+        const h = new THREE.Group();
+        const crane = new THREE.Mesh(bosseler(new THREE.SphereGeometry(1, 18, 14), 0.12), glaise); crane.scale.set(0.85, 1.1, 0.9);
+        h.add(crane);
+        for (const k of [-1, 1]) { const oe = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), yeux); oe.position.set(k * 0.3, 0.12, 0.8); h.add(oe); }
+        const nez = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 5), glaise); nez.rotation.x = Math.PI / 2; nez.position.set(0, -0.05, 0.92); h.add(nez);
+        const a = i * 2.1 + 1;
+        h.position.copy(autour(a, 50 + i * 8, 4));
+        h.scale.setScalar(9 + i * 2);
+        h.lookAt(0, 4, 0);
+        g.add(h);
+        tetes.push({ h, a });
+      }
+      // La charpente de l'atelier, au-dessus, et ses lampes qui pendent.
+      for (let i = 0; i < 6; i++) {
+        const p = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 110), bois);
+        p.position.y = 24; p.rotation.y = (i / 6) * Math.PI;
+        g.add(p);
+      }
+      const lampesPendues = [];
+      for (let i = 0; i < 5; i++) {
+        const l = new THREE.Group();
+        const corde = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 10, 4), bois); corde.position.y = 5; l.add(corde);
+        const ampoule = new THREE.Mesh(new THREE.SphereGeometry(0.3, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffe0b0', toneMapped: false })); l.add(ampoule);
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: LUEUR, color: '#ffb37a', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.scale.setScalar(4); l.add(sp);
+        l.position.copy(autour((i / 5) * Math.PI * 2 + 0.6, Rar + 1 + (i % 2) * 4, 14));
+        g.add(l); lampesPendues.push({ l, p: R() * 6 });
+      }
+      const loc = new THREE.Vector3();
+      return {
+        g,
+        lampes: [[V(0, 14, 0), '#ffd0a0', 24, 0], [autour(0.8, Rar, 4), '#ffb37a', 16, 0.15], [autour(3.9, Rar, 4), '#ff8a4a', 14, 0.15]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 5;
+          // Les statues tournent la tête vers celui qui est pris dans l'Atelier.
+          for (const st of statues) {
+            let cible = Math.sin(t * 0.3 + st.p) * 0.6;
+            if (o.victime) { loc.copy(o.victime); st.s.worldToLocal(loc); cible = Math.max(-1.3, Math.min(1.3, Math.atan2(loc.x, loc.z))); }
+            st.cou.rotation.y += (cible - st.cou.rotation.y) * Math.min(1, dt * 2.5);
+          }
+          for (const lp of lampesPendues) lp.l.rotation.z = Math.sin(t * 0.9 + lp.p) * 0.05;
+          // De la poussière de glaise dans la lumière.
+          if (R() < 0.7 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 6), 0.5 + R() * 6), v: V((R() - 0.5) * 0.3, 0.15, (R() - 0.5) * 0.3), couleur: R() < 0.5 ? '#d8b890' : '#ffcf9a', taille: 0.08, vie: 2.5, frein: 0.2 });
+          // Celui qui est pris se couvre peu à peu de glaise.
+          if (o.victime && R() < 0.6 * f) fx.emettre({ p: o.victime.clone().add(V((R() - 0.5) * 0.8, (R() - 0.5) * 1.6, (R() - 0.5) * 0.8)), v: V(0, -0.8, 0), couleur: R() < 0.5 ? '#8a6a4a' : '#b8946a', taille: 0.12, vie: 0.7, frein: 0.3 });
         },
       };
     },

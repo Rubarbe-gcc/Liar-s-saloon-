@@ -31,7 +31,6 @@ export { FPS, T, SORTS, TERRITOIRE, MANCHE };
 
 /** Les touches des quatre sorts propres à chaque sorcier (Sort 1 à Sort 4). */
 export const SLOTS = [T.E, T.F, T.I, T.M];
-const SPELLS = T.A | T.E | T.F | T.B | T.M | T.N | T.I | T.U;
 const nouvelId = (m) => ++m.id;
 const rec0 = () => ({ bouclier: 0, s0: 0, s1: 0, s2: 0, s3: 0 });
 const KITS = {};
@@ -122,7 +121,7 @@ export function creerCombat({ mode = 'duel', sorciers = ['ysolde', 'corentin'], 
 function placer(m) {
   const d = m.mode === 'boss' ? 9 : 7;
   m.c.forEach((c, e) => {
-    Object.assign(c, { x: 0, y: e === 0 ? -d : d, z: 0, vx: 0, vy: 0, vz: 0, fx: 0, fy: e === 0 ? 1 : -1, sol: true, action: null, etourdi: 0, lent: 0, iframe: 0, dashT: 0 });
+    Object.assign(c, { x: 0, y: e === 0 ? -d : d, z: 0, vx: 0, vy: 0, vz: 0, fx: 0, fy: e === 0 ? 1 : -1, sol: true, action: null, etourdi: 0, lent: 0, iframe: 0, dashT: 0, saigne: null });
     c.pv = c.pvMax;
     if (c.kind === 'sorcier') { c.rec = rec0(); c.dash = c.dashMax; c.eveil = 0; c.suite = 0; c.suiteFelure = false; c.derImpact = -99; c.sauts = 0; c.reso = 0; c.resoT = 0; c.orbite = null; c.capture = 0; }
   });
@@ -419,7 +418,7 @@ function impactFrappe(m, c, a) {
   const px = c.x + c.fx * 1.2, py = c.y + c.fy * 1.2;
   const d = dist2(c.x, c.y, o.x, o.y);
   const zOk = c.z < o.z + o.h && o.z < c.z + c.h;
-  if (!vivant(o) || d > FRAPPE.portee + o.r || !zOk) {
+  if (!vivant(o) || d > FRAPPE.portee + o.r + (possede(m, c) === 'atelier' ? PASSIFS.atelier.portee : 0) || !zOk) {
     for (const ob of m.decor) if (ob.pv > 0 && dist2(px, py, ob.x, ob.y) < ob.r + 0.9) abimerDecor(m, ob, FRAPPE.dg[i] * 1.5, c.e);
     if (c.suiteFelure === 'si') c.suiteFelure = false;
     return;
@@ -506,6 +505,7 @@ function toucher(m, src, cible, dg, o = {}) {
   }
   if (src.eveil > 0) dg *= FELURE.eveilDg;
   if (possede(m, cible) === 'menhirs') dg *= 0.4;
+  if (possede(m, cible) === 'atelier') dg *= PASSIFS.atelier.recu;
   if (src.kind === 'boss') dg *= DIFFICULTES[src.diff].dg;
   dg = Math.round(dg * 10) / 10;
   cible.pv = Math.max(0, cible.pv - dg);
@@ -513,6 +513,12 @@ function toucher(m, src, cible, dg, o = {}) {
   gagnerJauge(m, src, dg * TERRITOIRE.donne);
   gagnerJauge(m, cible, dg * TERRITOIRE.recu);
   if (possede(m, src) === 'encre') src.pv = Math.min(src.pvMax, src.pv + dg * 0.3);
+  // Lysandre : l'entaille saigne (ses frappes et ses lames ; tous ses coups dans son Champ).
+  const champ = possede(m, src) === 'epees';
+  if (dg > 0 && !o.echo && (champ || (src.kind === 'sorcier' && SORCIER[src.id].passif === 'entaille' && (o.type === 'frappe' || o.type === 'lame')))) {
+    const P = PASSIFS.entaille;
+    cible.saigne = { t: champ ? P.tTerr : P.t, dg: champ ? P.dgTerr : P.dg, src: src.e };
+  }
   // L'Arène des Échos : le coup refrappe un peu plus tard (un écho ne fait pas d'écho).
   if (possede(m, src) === 'echos' && !o.echo && dg > 0) m.echos.push({ t: PASSIFS.echos.delai, src: src.e, cible: cible.e, dg: dg * PASSIFS.echos.part, type: o.type });
 
@@ -596,6 +602,14 @@ function rayon(m, c, sp, reflet = false) {
     if (obstacle.decor) abimerDecor(m, obstacle.ob, dg * 2, c.e);
     else abimerMur(m, obstacle.ob, dg * 2);
   } else if (atteint) {
+    if (possede(m, o) === 'horizon') {
+      // L'Horizon Plié : le rayon entre dans un portail et ressort derrière son lanceur.
+      const [bx, by] = pointDerriere(m, o, c, PASSIFS.horizon.distance);
+      ev(m, 'portail', { joueur: o.e, x: x2, y: y2, z: z2, x2: bx, y2: by });
+      ev(m, 'eclair', { joueur: o.e, nom: sp.look, x: bx, y: by, z: 1.35, x2: c.x, y2: c.y, z2: c.z + 1, texte: 'renvoi' });
+      toucher(m, o, c, dg, { type: 'eclair', etourdi: sp.etourdi || 0, imparable: true, interrompt: true });
+      return;
+    }
     const ciel = possede(m, c) === 'ciel';
     const r = toucher(m, c, o, dg, { type: 'eclair', etourdi: (sp.etourdi || 0) + (ciel ? 25 : 0), kbz: sp.kbz || 0, parable: !reflet, interrompt: true });
     if (r === 'parade') {
@@ -619,7 +633,8 @@ function projectile(m, c, sp, charge = 0, reflet = false) {
   const v = sp.v - (ch ? 4 * charge : 0);
   const hauteur = c.kind === 'boss' ? 5 : 1.3;
   let x = c.x + c.fx * (c.r + 0.4), y = c.y + c.fy * (c.r + 0.4), z = c.z + hauteur;
-  if (reflet) { [x, y] = pointReflet(m, c); z = 1.3; }
+  const parPortail = !reflet && (sp.dos || possede(m, c) === 'horizon');
+  if (reflet || parPortail) { [x, y] = pointReflet(m, c); z = 1.3; }
   const rebonds = (sp.rebonds || 0) + (s && s.passif === 'prisme' ? PASSIFS.prisme.rebonds : 0);
   const nb = sp.nombre || 1;
   let premier = 0;
@@ -638,15 +653,17 @@ function projectile(m, c, sp, charge = 0, reflet = false) {
     if (!premier) premier = p.id;
     m.proj.push(p);
   }
-  ev(m, 'tir', { joueur: c.e, nom: sp.look, n: premier, x, y, z, texte: reflet ? 'reflet' : charge > 0.95 ? 'max' : '' });
+  ev(m, 'tir', { joueur: c.e, nom: sp.look, n: premier, x, y, z, texte: reflet ? 'reflet' : parPortail ? 'portail' : charge > 0.95 ? 'max' : '' });
   if (!reflet && possede(m, c) === 'miroirs') projectile(m, c, sp, charge, true);
 }
 
 /** Le point d'où part le reflet d'Aldric : derrière l'adversaire, dans l'arène. */
-function pointReflet(m, c) {
-  const o = m.c[1 - c.e];
+function pointReflet(m, c) { return pointDerriere(m, c, m.c[1 - c.e], PASSIFS.miroirs.distance); }
+
+/** Le point derrière o, vu depuis c, à distance mètres (dans l'arène). */
+function pointDerriere(m, c, o, distance) {
   const dx = o.x - c.x, dy = o.y - c.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
-  let x = o.x + (dx / d) * PASSIFS.miroirs.distance, y = o.y + (dy / d) * PASSIFS.miroirs.distance;
+  let x = o.x + (dx / d) * distance, y = o.y + (dy / d) * distance;
   const L = Math.sqrt(x * x + y * y), lim = m.R - 0.8;
   if (L > lim) { x *= lim / L; y *= lim / L; }
   return [x, y];
@@ -725,7 +742,8 @@ function bond(m, c, sp) {
   } else if (sp.vers === 'cote') {
     const s = (c.dirx * -c.fy + c.diry * c.fx) < 0 ? -1 : 1;
     x = c.x - c.fy * sp.distance * s; y = c.y + c.fx * sp.distance * s;
-  } else if (sp.vers === 'mouvement' && (c.dirx || c.diry)) { x = c.x + c.dirx * sp.distance; y = c.y + c.diry * sp.distance; }
+  } else if (sp.vers === 'arriere') { x = c.x - c.fx * sp.distance; y = c.y - c.fy * sp.distance; }
+  else if (sp.vers === 'mouvement' && (c.dirx || c.diry)) { x = c.x + c.dirx * sp.distance; y = c.y + c.diry * sp.distance; }
   else { x = c.x + c.fx * sp.distance; y = c.y + c.fy * sp.distance; }
   const L = Math.sqrt(x * x + y * y), lim = m.R - c.r - 0.2;
   if (L > lim) { x *= lim / L; y *= lim / L; }
@@ -776,7 +794,7 @@ function attire(m, c, sp) {
 function poserZone(m, c, sp) {
   const o = m.c[1 - c.e];
   const ici = sp.ou === 'cible' ? o : c;
-  const z = { id: nouvelId(m), e: c.e, x: ici.x, y: ici.y, rayon: sp.rayon, vie: sp.vie, vieMax: sp.vie, lent: sp.lent || 0, attire: sp.attire || 0, look: sp.look };
+  const z = { id: nouvelId(m), e: c.e, x: ici.x, y: ici.y, rayon: sp.rayon, vie: sp.vie, vieMax: sp.vie, lent: sp.lent || 0, attire: sp.attire || 0, dg: (sp.dg || 0) * multSort(c), look: sp.look };
   m.zones.push(z);
   ev(m, 'zone', { joueur: c.e, n: z.id, nom: sp.look, x: z.x, y: z.y });
 }
@@ -789,6 +807,7 @@ function majZones(m) {
     if (!vivant(v) || v.z > 1.5) continue;
     const dx = z.x - v.x, dy = z.y - v.y, d = Math.sqrt(dx * dx + dy * dy);
     if (d > z.rayon + v.r) continue;
+    if (z.dg && z.vie % 30 === 0) toucher(m, m.c[z.e], v, z.dg, { type: 'zone' });
     if (z.lent) { v.lent = Math.max(v.lent, 8); v.lentK = Math.max(v.lent > 8 ? v.lentK : 0, z.lent); }
     if (z.attire && d > 0.3 && v.kind !== 'boss') { v.x += (dx / d) * z.attire / FPS; v.y += (dy / d) * z.attire / FPS; }
   }
@@ -858,12 +877,22 @@ function ricocher(m, p, nx, ny, nz, sortir) {
 
 function majProjectiles(m) {
   const garder = [];
+  const hz = m.territoire && m.territoire.phase === 'actif' && m.territoire.k === 'horizon' ? m.c[m.territoire.e] : null;
   for (const p of m.proj) {
     if (capturer(m, p)) continue;
+    if (hz && p.e !== hz.e && !p.avale && vivant(m.c[p.e]) && dist2(p.x, p.y, hz.x, hz.y) < PASSIFS.horizon.rayon) {
+      // L'Horizon Plié : avalé par un portail, il ressort derrière son lanceur et lui revient dessus.
+      const L = m.c[p.e];
+      const [bx, by] = pointDerriere(m, hz, L, PASSIFS.horizon.distance);
+      ev(m, 'portail', { joueur: hz.e, n: p.id, x: p.x, y: p.y, z: p.z, x2: bx, y2: by });
+      p.x = bx; p.y = by; p.z = 1.3; p.e = hz.e; p.renvoye = true; p.avale = true; p.guide = 0.12; p.vie = 120;
+      const tx = L.x - p.x, ty = L.y - p.y, tz = L.z + 1 - p.z, D = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1;
+      p.vx = (tx / D) * p.v; p.vy = (ty / D) * p.v; p.vz = (tz / D) * p.v;
+    }
     let fini = false;
     const cible = m.c[1 - p.e];
     const sienne = possede(m, m.c[p.e]);
-    const guide = sienne ? 0.3 : p.guide;
+    const guide = p.chute ? 0 : sienne ? 0.3 : p.guide;
     if (guide > 0 && vivant(cible)) {
       const tx = cible.x - p.x, ty = cible.y - p.y, tz = cible.z + Math.min(cible.h * 0.55, 3) - p.z;
       const L = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1;
@@ -1084,6 +1113,17 @@ function chronos(m, c) {
   if (c.iframe > 0) c.iframe -= 1;
   if (c.etourdi > 0) c.etourdi -= 1;
   if (c.lent > 0) c.lent -= 1;
+  if (c.saigne) {
+    c.saigne.t -= 1;
+    if (c.saigne.t % 30 === 0 && vivant(c)) {
+      const s = m.c[c.saigne.src];
+      c.pv = Math.max(0, c.pv - c.saigne.dg);
+      if (s) s.stats.degats += c.saigne.dg;
+      ev(m, 'saigne', { joueur: c.e, x: c.x, y: c.y, z: c.z + 1.2 });
+      if (c.pv <= 0 && s) ko(m, c, s);
+    }
+    if (c.saigne && c.saigne.t <= 0) c.saigne = null;
+  }
   if (c.kind !== 'sorcier') return;
   const vite = c.eveil > 0 ? 1.5 : 1;
   for (const k in c.rec) if (c.rec[k] > 0) c.rec[k] = Math.max(0, c.rec[k] - vite);
@@ -1129,7 +1169,7 @@ function choc(m, k) {
   tr.t += 1;
   for (let e = 0; e < 2; e++) {
     const c = m.c[e];
-    if ((k[e] & SPELLS) & ~c.prec) tr.appuis[e] += 1;
+    if ((k[e] & T.J) & ~c.prec) tr.appuis[e] += 1;
   }
   if (tr.t < TERRITOIRE.choc) return;
   let g;
@@ -1180,6 +1220,20 @@ function majTerritoire(m) {
       // L'adversaire glisse vers Isaure, comme vers un astre.
       const dx = c.x - v.x, dy = c.y - v.y, d = Math.sqrt(dx * dx + dy * dy);
       if (d > 1.6) { v.x += (dx / d) * PASSIFS.puits.attire / FPS; v.y += (dy / d) * PASSIFS.puits.attire / FPS; }
+    }
+    if (tr.k === 'epees' && tr.t % PASSIFS.epees.toutes === 20) {
+      // Une épée tombe du ciel, un peu devant l'adversaire (on l'évite en changeant de direction).
+      const E = PASSIFS.epees;
+      const x = v.x + v.vx * E.avance, y = v.y + v.vy * E.avance;
+      const p = { id: nouvelId(m), k: 'epee', e: c.e, x, y, z: E.hauteur, vx: 0, vy: 0, vz: -E.v, dg: E.dg * multSort(c), r: 0.45, v: E.v, guide: 0, chute: true, ex: 0, vie: 60, charge: 0, lent: 0, lentK: 0, etourdi: 16, kb: 2, rebonds: 0, renvoye: false, reflet: false };
+      m.proj.push(p);
+      ev(m, 'tir', { joueur: c.e, nom: 'epee', n: p.id, x, y, z: E.hauteur, texte: 'ciel' });
+    }
+    if (tr.k === 'atelier') {
+      // L'adversaire se fige peu à peu dans la glaise.
+      const A = PASSIFS.atelier;
+      v.lent = Math.max(v.lent, 4);
+      v.lentK = Math.max(v.lentK, A.lentMin + (A.lentMax - A.lentMin) * Math.min(1, tr.t / TERRITOIRE.duree));
     }
     if (tr.k === 'encre' && tr.t % 80 === 40) {
       const mi = { id: nouvelId(m), e: c.e, x: v.x + (hasard(m) - 0.5) * 1.2, y: v.y + (hasard(m) - 0.5) * 1.2, arme: 30, vie: 400, dg: 10 };

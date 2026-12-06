@@ -70,6 +70,24 @@ export const SORTS_PERSO = {
   prisme: { nom: 'Rayon prismatique', icone: '🌈', genre: 'rayon', rec: 190, dg: 7, etourdi: 12, portee: 26, traverse: true, look: 'prisme', ia: { poids: 0.35, dMin: 0, dMax: 25 } },
   'mur-miroir': { nom: 'Mur miroir', icone: '🪞', genre: 'mur', rec: 320, pv: 50, vie: 360, renvoie: true, look: 'miroir', ia: { poids: 0.15, dMin: 6, dMax: 16 } },
   reflet: { nom: 'Pas de côté', icone: '👥', genre: 'bond', rec: 200, vers: 'cote', distance: 4.5, iframe: 16, ia: { poids: 0.1, dMin: 0, dMax: 5 } },
+
+  /* ---- Lysandre, le tranchant ---- */
+  croissants: { nom: 'Croissants d’air', icone: '🌙', genre: 'projectile', rec: 70, dg: 5, v: 32, r: 0.26, nombre: 3, ecart: 0.1, guide: 0.02, vie: 55, look: 'lame', ia: { poids: 0.45, dMin: 3, dMax: 15 } },
+  entaille: { nom: 'Entaille', icone: '〰️', genre: 'onde', rec: 220, dg: 10, v: 18, portee: 14, kbz: 3, etourdi: 14, look: 'lame', ia: { poids: 0.3, dMin: 2, dMax: 12 } },
+  tourbillon: { nom: 'Tourbillon de lames', icone: '⚔️', genre: 'souffle', rec: 220, charge: { duree: 60, max: 90, dgMin: 7, dgMax: 19, rMin: 2.6, rMax: 5 }, angle: -1, kb: 7, kbz: 3, etourdi: 16, look: 'lame', ia: { poids: 0.3, dMin: 0, dMax: 4.5 } },
+  'pas-tranchant': { nom: 'Pas tranchant', icone: '🗡️', genre: 'bond', rec: 180, vers: 'ruee', distance: 8, dg: 9, kb: 6, etourdi: 16, iframe: 8, ia: { poids: 0.35, dMin: 4, dMax: 9 } },
+
+  /* ---- Ilian, l'espace ---- */
+  portail: { nom: 'Portail', icone: '🌌', genre: 'projectile', rec: 90, dg: 7, v: 22, r: 0.32, guide: 0.03, vie: 70, dos: true, look: 'portail', ia: { poids: 0.45, dMin: 2, dMax: 22 } },
+  repli: { nom: 'Repli', icone: '↩️', genre: 'bond', rec: 200, vers: 'arriere', distance: 6, iframe: 14, ia: { poids: 0.1, dMin: 0, dMax: 3.5 } },
+  lentille: { nom: 'Lentille', icone: '🔭', genre: 'rayon', rec: 150, dg: 7, etourdi: 14, portee: 26, look: 'espace', ia: { poids: 0.4, dMin: 0, dMax: 24 } },
+  ecrasement: { nom: 'Écrasement', icone: '🔻', genre: 'zone', rec: 280, ou: 'cible', rayon: 2.6, vie: 120, lent: 0.45, dg: 3, look: 'espace', ia: { poids: 0.3, dMin: 4, dMax: 18 } },
+
+  /* ---- Vesna, la glaise ---- */
+  'bras-long': { nom: 'Bras de glaise', icone: '🤲', genre: 'attire', rec: 240, portee: 11, dg: 5, etourdi: 20, look: 'glaise', ia: { poids: 0.35, dMin: 4, dMax: 11 } },
+  'eclats-glaise': { nom: 'Éclats de glaise', icone: '🟤', genre: 'projectile', rec: 72, dg: 5, v: 26, r: 0.28, nombre: 2, ecart: 0.08, guide: 0.02, vie: 70, lent: 50, lentK: 0.25, look: 'glaise', ia: { poids: 0.45, dMin: 3, dMax: 17 } },
+  statuette: { nom: 'Statuette', icone: '🗿', genre: 'mine', rec: 150, dg: 11, rayon: 1.6, etourdi: 26, kbz: 3, max: 3, look: 'glaise', ia: { poids: 0.25, dMin: 0, dMax: 6 } },
+  'peau-pierre': { nom: 'Peau de pierre', icone: '💎', genre: 'garde', rec: 230, duree: 55, contre: 13, etourdi: 30, ia: { poids: 0, dMin: 0, dMax: 3 } },
 };
 
 /** Le rocher du boss (même moteur que les projectiles des sorciers). */

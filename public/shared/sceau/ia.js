@@ -29,7 +29,7 @@ export function decider(m, c) {
   const tr = m.territoire;
   // Un appui (la touche n'était pas tenue à l'image d'avant).
   const presse = (bit) => ((c.prec & bit) ? 0 : bit);
-  if (tr && tr.phase === 'choc') return hasard(m) < N.choc * 2 ? presse(T.A) : 0;
+  if (tr && tr.phase === 'choc') return hasard(m) < N.choc * 2 ? presse(T.J) : 0;
   if (tr && tr.phase === 'dome') return 0;
   if (m.phase !== 'combat' || c.pv <= 0) return 0;
   const a = c.action;

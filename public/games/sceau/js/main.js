@@ -56,6 +56,9 @@ const CHAPEAUX = {
   bandeau: (c) => `<rect x="22" y="24" width="20" height="3.5" rx="1.5" fill="${c.accent}"/><circle cx="32" cy="25.8" r="2.6" fill="${c.accent}" stroke="#fff" stroke-width=".6"/><path d="M41 25 L48 31 L46 33 L40 27Z" fill="${c.accent}"/>`,
   couronne: (c) => `<circle cx="20" cy="22" r="1.8" fill="${c.accent}"/><circle cx="25" cy="16" r="2.2" fill="${c.accent}"/><circle cx="32" cy="13" r="2.6" fill="${c.accent}"/><circle cx="39" cy="16" r="2.2" fill="${c.accent}"/><circle cx="44" cy="22" r="1.8" fill="${c.accent}"/>`,
   prisme: (c) => `<path d="M26 22 L28 10 L30 21Z M30 21 L32 5 L34 21Z M34 21 L36 10 L38 22Z" fill="${c.accent}" opacity=".9"/><rect x="24" y="21" width="16" height="2" fill="#c9d4dc"/>`,
+  catogan: (c) => `<path d="M40 24 Q50 30 46 48 Q44 36 39 28Z" fill="${c.cheveux}"/><circle cx="41" cy="26" r="1.6" fill="${c.accent}"/><path d="M27 34 L25 38 M37 34 L39 38" stroke="${c.accent}" stroke-width="1"/>`,
+  anneaux: (c) => `<circle cx="28.5" cy="32" r="3" fill="none" stroke="${c.accent}" stroke-width="1"/><circle cx="35.5" cy="32" r="3" fill="none" stroke="${c.accent}" stroke-width="1"/><ellipse cx="32" cy="17" rx="13" ry="3" fill="none" stroke="${c.accent}" stroke-width="1" opacity=".7"/>`,
+  glaise: (c) => `<path d="M18 64 L20 50 Q24 46 26 50 L25 64Z M46 64 L44 50 Q40 46 38 50 L39 64Z" fill="#8a6a4a"/><path d="M20 54 L24 52 M41 53 L44 56" stroke="${c.accent}" stroke-width="1"/>`,
 };
 function portrait(s, taille = 56) {
   const c = s.couleurs;

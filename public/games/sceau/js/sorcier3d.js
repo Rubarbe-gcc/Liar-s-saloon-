@@ -40,6 +40,9 @@ const DESSINS = {
   selene: { taille: 1.0, carrure: 0.88, f: true, cheveux: 'long', tenue: 'kimono', manteau: '#1e0c30', chemise: '#0b0510', pantalon: '#0b0510', bottes: '#120a18', col: 'capuche', capucheHaute: true, gants: null, marques: ['bras'], tete: 'masque' },
   bastien: { taille: 1.05, carrure: 1.2, cheveux: 'meches', tenue: 'gi', manteau: '#4a2f0f', chemise: '#4a2f0f', pantalon: '#2a1d0c', bottes: '#1c140a', col: null, gants: 'bandes', marques: ['bras'], tete: 'bandeau' },
   isaure: { taille: 1.0, carrure: 0.9, f: true, cheveux: 'tresse', tenue: 'cape', manteau: '#0e1838', chemise: '#1a2550', pantalon: '#121a36', bottes: '#2a2030', col: 'haut', gants: 'gants', marques: ['front'], tete: 'couronne' },
+  lysandre: { taille: 1.04, carrure: 1.0, cheveux: 'tresse', tenue: 'long', manteau: '#18141a', chemise: '#2a0a0e', pantalon: '#141014', bottes: '#0e0c0e', col: 'haut', gants: 'gants', epaulette: [-1], marques: ['joues', 'bras'], tete: null },
+  ilian: { taille: 1.06, carrure: 0.95, cheveux: 'meches', tenue: 'long', manteau: '#9a9ea8', chemise: '#161828', pantalon: '#262836', bottes: '#16161e', col: 'haut', gants: 'gants', marques: ['front'], tete: 'anneaux' },
+  vesna: { taille: 0.98, carrure: 0.95, f: true, cheveux: 'meches', tenue: 'gi', manteau: '#5a4230', chemise: '#3a2c20', pantalon: '#2e2620', bottes: '#1e1812', col: null, gants: 'glaise', marques: ['joues'], tete: null },
   aldric: { taille: 1.05, carrure: 0.98, cheveux: 'plaque', tenue: 'long', manteau: '#20272f', chemise: '#cfd8de', pantalon: '#1a1f25', bottes: '#121519', col: 'haut', gants: 'gants', epaulette: [-1, 1], marques: ['joues'], tete: 'prisme' },
 };
 const DESSIN_DEFAUT = { taille: 1, carrure: 1, cheveux: 'meches', tenue: 'long', manteau: '#222222', chemise: '#111111', pantalon: '#1a1a1a', bottes: '#111111', col: 'haut', gants: null, marques: [], tete: null };
@@ -54,6 +57,9 @@ const SIGNES = {
   gong: [[-1.7, 0.2, -0.2], [-0.5, -0.9, -1.2]],
   orbite: [[-1.15, 1.3, -0.4], [-1.15, -1.3, -0.4]],
   prisme: [[-2.0, 0.25, -0.3], [-1.05, -0.25, -0.9]],
+  lame: [[-1.6, 0.1, -0.05], [-0.4, -0.5, -1.7]], // un bras tendu comme une lame, l'autre au fourreau
+  cadre: [[-1.75, 0.55, -1.1], [-1.75, -0.55, -1.1]], // les doigts forment un cadre devant les yeux
+  modele: [[-1.0, 0.75, -1.2], [-1.0, -0.75, -1.2]], // les mains autour d'une forme invisible
 };
 
 /* ---------------- Formes ---------------- */
@@ -203,6 +209,15 @@ function construireTete(D, c, mats) {
     const verre = new THREE.MeshStandardMaterial({ color: c.accent, emissive: c.accent, emissiveIntensity: 0.5, roughness: 0.05, transparent: true, opacity: 0.85 });
     for (let i = 0; i < 4; i++) { const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.02), verre); cr.scale.set(0.6, 3 - i * 0.5, 0.6); cr.position.set(0.1, 0.03 + i * 0.012, -0.03 - i * 0.03); cr.rotation.set(-0.8, 0, -0.4); tete.add(cr); }
     const monocle = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.003, 6, 18), metal('#c9d4dc', c.accent)); monocle.position.set(-0.038, 0.011, 0.1); tete.add(monocle);
+  } else if (D.tete === 'anneaux') {
+    // Des anneaux de lumière autour des yeux, et un halo plat qui tourne au-dessus de la tête.
+    for (const k of [-1, 1]) { const a = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.0025, 6, 24), lumiere(c.accent)); a.position.set(k * 0.038, 0.011, 0.099); tete.add(a); }
+    orbite = new THREE.Group();
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.004, 6, 48), lumiere(c.accent));
+    halo.rotation.x = Math.PI / 2; orbite.add(halo);
+    for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), lumiere('#ffffff')); const a = (i / 3) * Math.PI * 2; b.position.set(Math.cos(a) * 0.17, 0, Math.sin(a) * 0.17); orbite.add(b); }
+    orbite.position.y = 0.17; orbite.rotation.z = 0.25;
+    tete.add(orbite);
   } else if (D.tete === 'masque') {
     const masque = new THREE.Mesh(new THREE.SphereGeometry(0.098, 18, 10, Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.55, Math.PI * 0.3), new THREE.MeshStandardMaterial({ color: '#0d0814', roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide }));
     masque.scale.set(1.05, 1.1, 1.12); masque.position.set(0, -0.01, 0.006); tete.add(masque);
@@ -370,6 +385,11 @@ export function creerSorcier3d(s) {
       const g = membre(0.054, 0.045, 0.16, D.gants === 'pierre' ? new THREE.MeshStandardMaterial({ color: '#6b6150', roughness: 0.95, flatShading: true }) : metal('#2e2a28', c.accent));
       g.position.y = -0.1; coude.add(g);
       for (let i = 0; i < 2; i++) { const l = boite(0.006, 0.12, 0.004, glow); l.position.set((i - 0.5) * 0.03, -0.17, 0.05); coude.add(l); }
+    } else if (D.gants === 'glaise') {
+      // La glaise qui couvre l'avant-bras et la main, craquelée de lumière.
+      const g = membre(0.056, 0.05, 0.2, new THREE.MeshStandardMaterial({ color: '#8a6a4a', roughness: 0.95 }));
+      g.position.y = -0.06; coude.add(g);
+      for (let i = 0; i < 3; i++) { const l = boite(0.005, 0.06, 0.004, glow); l.position.set((i - 1) * 0.022, -0.1 - (i % 2) * 0.05, 0.053); l.rotation.z = (i - 1) * 0.6; coude.add(l); }
     } else if (D.gants === 'bandes') {
       for (let i = 0; i < 5; i++) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.044 - i * 0.002, 0.008, 5, 16), tissu('#e6dccb')); b.rotation.set(Math.PI / 2 + (i % 2 ? 0.2 : -0.2), 0, 0); b.position.y = -0.1 - i * 0.03; coude.add(b); }
     }
@@ -524,6 +544,10 @@ export function creerSorcier3d(s) {
       }
       const enDome = !!(m.territoire && m.territoire.phase === 'dome' && m.territoire.e === p.e);
       const sonTerr = !!(m.territoire && m.territoire.e === p.e && m.territoire.phase === 'actif');
+      // Dans son Atelier, la sculptrice grandit (ses frappes portent plus loin).
+      const grande = sonTerr && s.territoire?.k === 'atelier' ? 1.35 : 1;
+      const tg = gabarit.scale.x + (D.taille * grande - gabarit.scale.x) * Math.min(1, dt * 3);
+      gabarit.scale.setScalar(tg);
       if (enDome) { const pose = SIGNES[s.territoire?.signe] || SIGNES.paumes; L = pose[0]; R = pose[1]; lueur = 0.75 + Math.sin(t * 9) * 0.25; J = [[-0.2, 0.3], [0.15, 0.25]]; }
       if (p.etourdi > 0 && !(a && a.k === 'signe') && !enDome) { L = [0.25, 0.3, -0.2]; R = [0.25, -0.3, -0.2]; J = [[0.05, 0.35], [-0.1, 0.4]]; }
 
