@@ -1,0 +1,857 @@
+/**
+ * SCEAU — les décors des Territoires : quand le dôme se referme, l'arène devient
+ * un autre monde. Chaque Territoire a son sol animé (shader), son ciel, le monde
+ * autour de l'arène (au-delà du bord), ses pièces en 3D et ses lumières.
+ *
+ * Tout est seulement visuel (rien ne gêne le combat) et construit à la première
+ * apparition. creerTerritoires(...) → { maj(k, force, temps, dt, o) }.
+ */
+
+import * as THREE from '../../../vendor/three/three.module.min.js';
+import { LUEUR } from './effets3d.js';
+
+const R = Math.random;
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+const MODES = { forge: 0, ciel: 1, lac: 2, menhirs: 3, encre: 4, echos: 5, puits: 6, miroirs: 7 };
+
+/* ---------------- Les shaders ---------------- */
+
+const OUTILS = `
+float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+float bruit(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y); }
+float fbm(vec2 p){ float s = 0.0, a = 0.5; for (int i = 0; i < OCT; i++) { s += a * bruit(p); p = p * 2.03 + vec2(1.7, 9.2); a *= 0.5; } return s; }
+vec3 voro(vec2 p){ vec2 n = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0, id = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 g = vec2(float(i), float(j)); vec2 o = vec2(h21(n + g), h21(n + g + 17.3));
+    float d = length(g + o - f);
+    if (d < d1) { d2 = d1; d1 = d; id = h21(n + g + 3.7); } else if (d < d2) d2 = d; }
+  return vec3(d1, d2 - d1, id); }
+vec3 arcenciel(float t){ return 0.5 + 0.5 * cos(6.2831 * (t + vec3(0.0, 0.33, 0.67))); }
+mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+`;
+
+/** Le sol : le même shader dessine l'arène (dehors = 0) et le monde autour (dehors = 1). */
+const SOL_FRAG = `
+uniform float temps; uniform float force; uniform int mode; uniform float dehors; uniform float Rar; uniform vec3 brume;
+varying vec2 vP;
+${OUTILS}
+void main(){
+  vec2 p = vP; float r = length(p);
+  vec3 col = vec3(0.0);
+  if (mode == 0) {
+    // La Forge : une croûte de basalte, fendue de lave qui coule.
+    vec2 q = p * (dehors > 0.5 ? 0.22 : 0.55);
+    vec3 v = voro(q + vec2(fbm(p * 0.3) * 0.8));
+    float fente = 1.0 - smoothstep(0.0, dehors > 0.5 ? 0.25 : 0.09, v.y);
+    float flux = fbm(p * 0.8 + vec2(temps * 0.15, -temps * 0.1));
+    float chaleur = smoothstep(0.5, 0.9, fbm(p * 0.25 - temps * 0.05));
+    vec3 croute = mix(vec3(0.05, 0.035, 0.03), vec3(0.17, 0.11, 0.08), fbm(p * 3.0)) * (0.6 + 0.6 * v.x);
+    vec3 lave = mix(vec3(1.0, 0.22, 0.02), vec3(1.0, 0.85, 0.35), flux);
+    col = croute + lave * (fente * (1.3 + 0.4 * sin(temps * 3.0 + v.z * 20.0)) + chaleur * 0.4 * (1.0 - v.x));
+    if (dehors > 0.5) col = mix(col, lave * (0.8 + flux), smoothstep(0.55, 0.7, fbm(p * 0.08 + temps * 0.02)));
+  } else if (mode == 1) {
+    if (dehors > 0.5) {
+      // Le Ciel Fendu : une mer de nuages, sous l'arène qui flotte.
+      vec2 q = p * 0.05 + vec2(temps * 0.01, 0.0);
+      float n = fbm(q * 2.0 + fbm(q * 3.0 - temps * 0.02));
+      col = mix(vec3(0.05, 0.07, 0.16), vec3(0.55, 0.62, 0.8), smoothstep(0.35, 0.8, n));
+      col += vec3(0.4, 0.8, 1.0) * pow(n, 6.0) * 0.6;
+    } else {
+      // Une plateforme d'ardoise mouillée, parcourue de circuits de foudre.
+      vec3 v = voro(p * 0.35);
+      float ligne = 1.0 - smoothstep(0.0, 0.035, v.y);
+      vec3 base = vec3(0.06, 0.07, 0.12) + fbm(p * 2.0) * 0.08 + 0.05 * v.z;
+      float pulse = pow(0.5 + 0.5 * sin(v.x * 12.0 - temps * 5.0 + v.z * 30.0), 8.0);
+      float reflet = pow(fbm(vec2(p.x * 0.15, p.y * 2.0) + temps * 0.05), 3.0) * 0.3;
+      float anneau = 1.0 - smoothstep(0.0, 0.03, abs(fract(r * 0.5) - 0.5));
+      col = base + vec3(0.5, 0.9, 1.0) * (ligne * (0.3 + 1.5 * pulse) + anneau * 0.12) + vec3(0.35, 0.45, 0.8) * reflet;
+    }
+  } else if (mode == 2) {
+    // Le Lac Immobile : de la glace profonde, fendue, avec des bulles prises dedans.
+    float prof = fbm(p * 0.18 + vec2(temps * 0.01));
+    vec3 base = mix(vec3(0.02, 0.17, 0.27), vec3(0.35, 0.7, 0.82), prof);
+    vec3 v = voro(p * 0.4);
+    float fente = 1.0 - smoothstep(0.0, 0.02, v.y);
+    float fente2 = 1.0 - smoothstep(0.0, 0.015, voro(p * 1.3 + 3.1).y);
+    float givre = smoothstep(0.45, 0.8, fbm(p * 1.6));
+    vec2 b = fract(p * 3.0) - 0.5;
+    float bulles = step(0.96, h21(floor(p * 3.0))) * (1.0 - smoothstep(0.05, 0.12, length(b)));
+    float eclat = pow(max(0.0, sin(p.x * 0.4 + p.y * 0.25 - temps * 0.6)), 30.0) * 0.6;
+    col = base + vec3(0.9, 0.97, 1.0) * (fente * 0.8 + fente2 * 0.35 + givre * 0.4 + bulles * 0.6 + eclat);
+    col = mix(col, vec3(0.9, 0.97, 1.0), (dehors > 0.5 ? smoothstep(0.4, 0.7, fbm(p * 0.1)) : smoothstep(Rar * 0.75, Rar, r)) * 0.6);
+  } else if (mode == 3) {
+    // Le Cercle des Menhirs : terre, herbe, dalles anciennes et cercles de runes d'or.
+    float n = fbm(p * 0.6);
+    vec3 terre = mix(vec3(0.2, 0.14, 0.08), vec3(0.32, 0.24, 0.13), fbm(p * 2.5));
+    vec3 herbe = mix(vec3(0.1, 0.19, 0.05), vec3(0.26, 0.34, 0.1), fbm(p * 4.0));
+    col = mix(terre, herbe, smoothstep(0.42, 0.62, n + dehors * 0.15));
+    if (dehors < 0.5) {
+      vec3 v = voro(p * 0.9);
+      float dalle = step(3.0, r) * (1.0 - step(6.5, r));
+      col = mix(col, vec3(0.38, 0.35, 0.3) * (0.75 + 0.5 * fbm(p * 5.0)) * (0.8 + 0.4 * v.z), dalle * smoothstep(0.03, 0.08, v.y));
+      float c = (1.0 - smoothstep(0.0, 0.06, abs(r - 3.0))) + (1.0 - smoothstep(0.0, 0.06, abs(r - 6.5))) + (1.0 - smoothstep(0.0, 0.09, abs(r - Rar + 1.2)));
+      float an = atan(p.y, p.x);
+      float gl = step(0.5, h21(vec2(floor(an * 9.0), floor(r * 2.0)))) * (1.0 - smoothstep(0.0, 0.35, abs(r - 4.75))) * step(0.3, fract(an * 9.0));
+      col += vec3(1.0, 0.7, 0.28) * (c * (0.8 + 0.3 * sin(temps * 2.0)) + gl * (0.5 + 0.3 * sin(temps * 3.0 + an * 4.0)));
+    }
+  } else if (mode == 4) {
+    // La Toile d'Encre : une encre noire qui tourne, veinée de violet.
+    vec2 q = p * (dehors > 0.5 ? 0.08 : 0.25);
+    vec2 w = vec2(fbm(q + temps * 0.05), fbm(q + 5.2 - temps * 0.04));
+    float f = fbm(q + 2.5 * w + vec2(temps * 0.03));
+    vec3 base = mix(vec3(0.01, 0.0, 0.02), vec3(0.13, 0.02, 0.21), f * f);
+    float veine = pow(1.0 - abs(f - 0.5) * 2.0, 18.0);
+    float vague = pow(0.5 + 0.5 * sin(r * 2.5 - temps * 1.5 + f * 6.0), 20.0) * 0.15;
+    col = base + vec3(0.75, 0.35, 1.0) * (veine * 0.9 + vague) + vec3(0.6, 0.5, 0.8) * pow(fbm(p * 0.5 - temps * 0.1), 6.0) * 0.6;
+  } else if (mode == 5) {
+    if (dehors > 0.5) {
+      // Autour de l'Arène des Échos : un désert d'or, en dunes.
+      float d = sin(p.x * 0.12 + fbm(p * 0.05) * 6.0) * 0.5 + 0.5;
+      col = mix(vec3(0.35, 0.22, 0.08), vec3(0.85, 0.6, 0.28), d * 0.7 + fbm(p * 0.6) * 0.3);
+    } else {
+      // Le bronze martelé, les sillons d'un gong, le son qui court.
+      vec3 v = voro(p * 2.5);
+      vec3 bronze = mix(vec3(0.33, 0.2, 0.07), vec3(0.78, 0.56, 0.24), fbm(p * 6.0)) * (0.85 + 0.3 * v.x);
+      bronze = mix(bronze, vec3(0.2, 0.38, 0.3), smoothstep(0.72, 0.85, fbm(p * 1.3)) * 0.5);
+      float sillon = smoothstep(0.44, 0.5, abs(fract(r * 0.7) - 0.5));
+      float onde = pow(0.5 + 0.5 * sin(r * 1.8 - temps * 5.0), 12.0) * exp(-r * 0.06);
+      float reflet = pow(max(0.0, sin(p.x * 0.3 - p.y * 0.2 + temps * 0.3)), 20.0) * 0.3;
+      col = bronze * 0.7 - sillon * 0.12 + vec3(1.0, 0.8, 0.35) * (onde * 0.8 + sillon * 0.15 + reflet);
+    }
+  } else if (mode == 6) {
+    // Le Puits des Étoiles : l'espace, une spirale de lumière qui tombe au centre.
+    float a = -temps * 0.35 + 5.0 / (r + 1.2);
+    vec2 s = rot(a) * p;
+    float tour = fbm(s * 0.3 + 3.0);
+    vec3 nebuleuse = mix(vec3(0.02, 0.03, 0.12), vec3(0.35, 0.12, 0.45), tour) + vec3(0.9, 0.45, 0.2) * pow(tour, 4.0);
+    float disque = exp(-pow((r - 3.0) / 1.6, 2.0)) * (0.6 + 0.6 * fbm(s * 1.5));
+    vec2 g = floor(p * 3.0);
+    float etoile = step(0.93, h21(g)) * (1.0 - smoothstep(0.0, 0.08, length(fract(p * 3.0) - 0.5))) * (0.6 + 0.4 * sin(temps * 3.0 + h21(g) * 40.0));
+    col = nebuleuse * 0.7 + vec3(1.0, 0.7, 0.4) * disque * (dehors > 0.5 ? 0.0 : 1.0) + vec3(etoile);
+    col *= dehors > 0.5 ? 1.0 : smoothstep(0.6, 1.6, r);
+  } else {
+    // Le Palais des Miroirs : des dalles de verre, chacune de sa couleur, qui scintillent.
+    vec3 v = voro(p * (dehors > 0.5 ? 0.2 : 0.45));
+    vec3 teinte = arcenciel(v.z + temps * 0.05 + r * 0.02);
+    vec3 base = mix(vec3(0.05, 0.09, 0.1), teinte * 0.35, 0.5 + 0.5 * sin(v.z * 40.0 + temps));
+    float arete = 1.0 - smoothstep(0.0, 0.03, v.y);
+    float scint = pow(h21(floor(p * 8.0) + floor(temps * 6.0)), 40.0);
+    float reflet = pow(max(0.0, sin(dot(p, vec2(0.5, 0.3)) - temps * 1.2 + v.z * 6.0)), 16.0);
+    col = base + vec3(0.85, 1.0, 0.97) * (arete * 0.9 + scint * 1.2) + teinte * reflet * 0.5;
+  }
+  float a = force;
+  if (dehors > 0.5) col = mix(col, brume, smoothstep(Rar + 4.0, Rar + 70.0, r));
+  else a *= 1.0 - smoothstep(Rar - 0.4, Rar, r);
+  gl_FragColor = vec4(col, a);
+}`;
+const SOL_VERT = 'varying vec2 vP; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }';
+
+/** Le ciel de chaque Territoire (par-dessus le ciel de l'arène). */
+const CIEL_FRAG = `
+uniform float temps; uniform float force; uniform int mode; uniform float eclat;
+varying vec3 vD;
+${OUTILS}
+void main(){
+  vec3 d = normalize(vD);
+  float y = clamp(d.y, -0.2, 1.0);
+  vec2 uv = d.xz / (max(d.y, 0.0) + 0.25);
+  vec3 col;
+  vec2 g = floor(d.xy * 180.0 + d.z * 77.0);
+  float etoiles = step(0.996, h21(g)) * (0.5 + 0.5 * sin(temps * 2.0 + h21(g) * 60.0));
+  if (mode == 0) {
+    // Fumée de forge, rougie par en dessous, et des braises qui montent.
+    float n = fbm(uv * 1.2 + vec2(temps * 0.03, temps * 0.01));
+    col = mix(vec3(0.35, 0.06, 0.01), vec3(0.04, 0.01, 0.01), smoothstep(-0.05, 0.6, y));
+    col = mix(col, vec3(0.08, 0.04, 0.03) + vec3(0.6, 0.15, 0.02) * (1.0 - y), smoothstep(0.35, 0.75, n));
+    col += vec3(1.0, 0.5, 0.1) * step(0.997, h21(g + floor(temps * 2.0))) * (1.0 - y);
+  } else if (mode == 1) {
+    // Un orage qui tourne au-dessus de l'arène, éclairé par la foudre.
+    vec2 q = rot(temps * 0.03 + length(uv) * 0.15) * uv;
+    float n = fbm(q * 0.9 + fbm(q * 1.7 - temps * 0.05));
+    col = mix(vec3(0.02, 0.03, 0.09), vec3(0.18, 0.22, 0.38), smoothstep(0.3, 0.8, n));
+    col += vec3(0.5, 0.8, 1.0) * eclat * (0.4 + n);
+    col = mix(vec3(0.08, 0.1, 0.25), col, smoothstep(-0.05, 0.25, y));
+  } else if (mode == 2) {
+    // Une nuit polaire : des étoiles et une aurore qui ondule.
+    col = mix(vec3(0.1, 0.22, 0.3), vec3(0.01, 0.03, 0.07), smoothstep(0.0, 0.7, y)) + vec3(etoiles);
+    float x = atan(d.z, d.x);
+    for (int i = 0; i < 3; i++) {
+      float fi = float(i);
+      float courbe = 0.35 + 0.12 * sin(x * 3.0 + temps * 0.15 + fi * 2.0) + 0.06 * fbm(vec2(x * 4.0 + temps * 0.1, fi));
+      float bande = exp(-pow((y - courbe) / (0.05 + 0.03 * fi), 2.0)) * smoothstep(0.0, 1.0, (y - courbe) * 4.0 + 1.0);
+      float rideau = 0.5 + 0.5 * sin(x * 40.0 + fbm(vec2(x * 8.0, temps * 0.3)) * 8.0);
+      col += mix(vec3(0.1, 1.0, 0.55), vec3(0.4, 0.5, 1.0), fi * 0.5) * bande * (0.4 + 0.6 * rideau) * 0.7;
+    }
+  } else if (mode == 3) {
+    // Un crépuscule sur la lande : soleil bas, nuages effilochés.
+    vec3 soleil = normalize(vec3(-0.6, 0.08, -0.8));
+    float s = max(0.0, dot(d, soleil));
+    col = mix(vec3(0.95, 0.55, 0.25), vec3(0.15, 0.12, 0.22), smoothstep(-0.05, 0.6, y));
+    col += vec3(1.0, 0.8, 0.45) * (pow(s, 400.0) * 3.0 + pow(s, 12.0) * 0.5);
+    float n = fbm(vec2(uv.x * 0.6, uv.y * 2.0) + temps * 0.01);
+    col = mix(col, vec3(0.45, 0.28, 0.22) + vec3(1.0, 0.6, 0.3) * pow(s, 4.0), smoothstep(0.55, 0.8, n) * 0.7);
+  } else if (mode == 4) {
+    // Un ciel d'encre qui tourbillonne.
+    vec2 q = uv * 0.6;
+    vec2 w = vec2(fbm(q + temps * 0.04), fbm(q + 7.0 - temps * 0.03));
+    float f = fbm(q + 3.0 * w);
+    col = mix(vec3(0.01, 0.0, 0.02), vec3(0.25, 0.05, 0.4), f * f) + vec3(0.8, 0.4, 1.0) * pow(1.0 - abs(f - 0.5) * 2.0, 20.0) * 0.5;
+  } else if (mode == 5) {
+    // Une brume d'or, des rayons qui tombent d'en haut.
+    float x = atan(d.z, d.x);
+    float rayons = pow(0.5 + 0.5 * sin(x * 14.0 + sin(x * 3.0 + temps * 0.2) * 2.0), 6.0) * smoothstep(0.1, 0.9, y);
+    col = mix(vec3(0.75, 0.48, 0.15), vec3(0.15, 0.08, 0.02), smoothstep(0.0, 0.8, y)) + vec3(1.0, 0.85, 0.45) * rayons * 0.35;
+    col += vec3(1.0, 0.8, 0.4) * fbm(uv * 2.0 + temps * 0.05) * 0.15 * (1.0 - y);
+  } else if (mode == 6) {
+    // La galaxie, une nébuleuse et, bas dans le ciel, le puits noir qui avale la lumière.
+    float bandeG = exp(-pow(dot(d, normalize(vec3(0.3, 1.0, 0.5))) / 0.25, 2.0));
+    float n = fbm(uv * 0.8 + 2.0);
+    col = vec3(0.0, 0.005, 0.02) + vec3(0.35, 0.15, 0.55) * pow(n, 3.0) * 1.5 + vec3(0.7, 0.75, 1.0) * bandeG * (0.25 + 0.5 * fbm(d.xy * 12.0));
+    col += vec3(etoiles) * 1.3 + vec3(step(0.985, h21(g * 0.5 + 3.0))) * bandeG;
+    vec3 trou = normalize(vec3(0.35, 0.32, -0.88));
+    float t = acos(clamp(dot(d, trou), -1.0, 1.0));
+    float anneau = exp(-pow((t - 0.11) / 0.012, 2.0)) * (1.2 + 0.6 * sin(atan(d.y - trou.y, d.x - trou.x) * 3.0 + temps));
+    col = col * smoothstep(0.08, 0.1, t) + vec3(1.0, 0.75, 0.45) * (anneau + exp(-t * 9.0) * 0.4 * step(0.1, t));
+  } else {
+    // Un ciel prismatique : des voiles de couleur qui glissent.
+    float x = atan(d.z, d.x);
+    col = mix(vec3(0.3, 0.45, 0.48), vec3(0.03, 0.06, 0.08), smoothstep(0.0, 0.7, y));
+    float voile = fbm(vec2(x * 3.0 + temps * 0.05, y * 4.0));
+    col += arcenciel(x * 0.5 + y + temps * 0.03) * pow(voile, 3.0) * 0.6 + vec3(etoiles) * 0.6;
+  }
+  gl_FragColor = vec4(col, force);
+}`;
+
+/** La coulée de métal fondu (creusets de la Forge). */
+const COULEE_FRAG = `
+uniform float temps; uniform float force; varying vec2 vU;
+${OUTILS}
+void main(){ float n = fbm(vec2(vU.x * 6.0, vU.y * 10.0 + temps * 4.0));
+  gl_FragColor = vec4(mix(vec3(1.0, 0.3, 0.03), vec3(1.0, 0.92, 0.55), n) * 1.6, force); }`;
+const UV_VERT = 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+
+/** La brume au ras du sol (Lac Immobile). */
+const BRUME_FRAG = `
+uniform float temps; uniform float force; uniform vec3 couleur; varying vec2 vP;
+${OUTILS}
+void main(){ float n = fbm(vP * 0.12 + vec2(temps * 0.03, temps * 0.02));
+  float a = smoothstep(0.45, 0.85, n) * force * 0.35 * (1.0 - smoothstep(14.0, 22.0, length(vP)));
+  gl_FragColor = vec4(couleur, a); }`;
+
+/* ---------------- Les textures dessinées ---------------- */
+
+function canvas(n = 512) {
+  const c = document.createElement('canvas');
+  c.width = c.height = n;
+  return [c, c.getContext('2d')];
+}
+const tex = (c) => { const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; };
+
+/** Des runes gravées (menhirs). */
+function texRunes() {
+  const [c, g] = canvas(256);
+  g.strokeStyle = '#ffffff'; g.lineWidth = 9; g.lineCap = 'round'; g.shadowColor = '#ffffff'; g.shadowBlur = 12;
+  for (let k = 0; k < 4; k++) {
+    const y = 30 + k * 58;
+    g.beginPath(); g.moveTo(128, y); g.lineTo(128, y + 44);
+    const v = (R() * 4) | 0;
+    if (v === 0) { g.moveTo(128, y + 10); g.lineTo(160, y + 26); }
+    if (v === 1) { g.moveTo(96, y + 8); g.lineTo(160, y + 36); }
+    if (v === 2) { g.moveTo(128, y + 22); g.lineTo(98, y + 4); g.moveTo(128, y + 22); g.lineTo(158, y + 4); }
+    if (v === 3) { g.moveTo(100, y + 14); g.lineTo(156, y + 14); g.moveTo(100, y + 34); g.lineTo(156, y + 34); }
+    g.stroke();
+  }
+  return tex(c);
+}
+/** Un coup de pinceau d'encre (calligraphies qui flottent). */
+function texPinceau() {
+  const [c, g] = canvas(512);
+  g.fillStyle = 'rgba(0,0,0,0)'; g.fillRect(0, 0, 512, 512);
+  const pts = [];
+  let x = 40, y = 256 + (R() - 0.5) * 120;
+  for (let i = 0; i < 26; i++) { pts.push([x, y]); x += 17; y += (R() - 0.5) * 50; }
+  pts.forEach(([px, py], i) => {
+    const e = Math.sin((i / pts.length) * Math.PI) * 46 + 6;
+    for (let k = 0; k < 14; k++) {
+      g.fillStyle = `rgba(${20 + R() * 30},${R() * 10},${40 + R() * 40},${0.05 + R() * 0.08})`;
+      g.beginPath(); g.ellipse(px + (R() - 0.5) * 10, py + (R() - 0.5) * e, e * (0.4 + R() * 0.6), e * 0.3, R(), 0, Math.PI * 2); g.fill();
+    }
+  });
+  g.strokeStyle = 'rgba(190,110,255,.5)'; g.lineWidth = 3; g.beginPath();
+  pts.forEach(([px, py], i) => (i ? g.lineTo(px, py) : g.moveTo(px, py)));
+  g.stroke();
+  return tex(c);
+}
+/** Une planète : bandes de gaz, ou roche cratérisée. */
+function texPlanete(gaz, teintes) {
+  const [c, g] = canvas(512);
+  if (gaz) {
+    for (let y = 0; y < 512; y += 2) {
+      const t = (Math.sin(y * 0.05 + Math.sin(y * 0.013) * 3) + 1) / 2;
+      const a = teintes[(t * (teintes.length - 1)) | 0], b = teintes[Math.min(teintes.length - 1, ((t * (teintes.length - 1)) | 0) + 1)];
+      g.fillStyle = new THREE.Color(a).lerp(new THREE.Color(b), (t * (teintes.length - 1)) % 1).getStyle();
+      g.fillRect(0, y, 512, 2);
+    }
+    for (let i = 0; i < 6; i++) { g.fillStyle = `rgba(255,255,255,${0.05 + R() * 0.1})`; g.beginPath(); g.ellipse(R() * 512, R() * 512, 30 + R() * 50, 8 + R() * 12, 0, 0, Math.PI * 2); g.fill(); }
+  } else {
+    g.fillStyle = teintes[0]; g.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 160; i++) {
+      const x = R() * 512, y = R() * 512, r = 3 + R() * 26;
+      g.fillStyle = `rgba(0,0,0,${0.15 + R() * 0.2})`; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = teintes[1]; g.globalAlpha = 0.4; g.lineWidth = 2; g.beginPath(); g.arc(x - 1, y - 1, r, Math.PI, Math.PI * 1.8); g.stroke(); g.globalAlpha = 1;
+    }
+  }
+  return tex(c);
+}
+/** Les anneaux d'une planète (bandes transparentes). */
+function texAnneaux() {
+  const [c, g] = canvas(512);
+  for (let x = 0; x < 512; x++) { g.fillStyle = `rgba(230,200,160,${(Math.sin(x * 0.2) * 0.3 + 0.4) * (0.4 + R() * 0.6)})`; g.fillRect(x, 0, 1, 512); }
+  return tex(c);
+}
+/** Un nuage doux (sprites du Ciel Fendu). */
+function texNuage() {
+  const [c, g] = canvas(256);
+  for (let i = 0; i < 26; i++) {
+    const x = 60 + R() * 136, y = 90 + R() * 76, r = 30 + R() * 50;
+    const d = g.createRadialGradient(x, y, 0, x, y, r);
+    d.addColorStop(0, 'rgba(255,255,255,.35)'); d.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = d; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  return tex(c);
+}
+/** Des cercles gravés (gongs). */
+function texGong() {
+  const [c, g] = canvas(256);
+  const d = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  d.addColorStop(0, '#ffe7a0'); d.addColorStop(0.15, '#c8902e'); d.addColorStop(0.7, '#9a6a1e'); d.addColorStop(1, '#5a3a10');
+  g.fillStyle = d; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = 'rgba(60,30,0,.5)';
+  for (let r = 14; r < 128; r += 9) { g.lineWidth = 1 + R() * 2; g.beginPath(); g.arc(128, 128, r, 0, Math.PI * 2); g.stroke(); }
+  return tex(c);
+}
+
+/** Bosse une géométrie (pierres, cristaux, rochers plus naturels). */
+function bosseler(geo, amp) {
+  const p = geo.attributes.position;
+  const cle = new Map();
+  for (let i = 0; i < p.count; i++) {
+    const k = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`;
+    if (!cle.has(k)) cle.set(k, [(R() - 0.5) * amp, (R() - 0.5) * amp, (R() - 0.5) * amp]);
+    const d = cle.get(k);
+    p.setXYZ(i, p.getX(i) + d[0], p.getY(i) + d[1], p.getZ(i) + d[2]);
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+const autour = (a, r, y = 0) => V(Math.cos(a) * r, y, Math.sin(a) * r);
+
+/* ---------------- Les Territoires ---------------- */
+
+export function creerTerritoires(scene, { Rar, qualite = 'haute', fx }) {
+  const OCT = qualite === 'basse' ? 3 : qualite === 'moyenne' ? 4 : 5;
+  const defines = { OCT };
+  const pleine = qualite !== 'basse';
+
+  // Le sol de l'arène, et le monde autour.
+  const uSol = { temps: { value: 0 }, force: { value: 0 }, mode: { value: 0 }, dehors: { value: 0 }, Rar: { value: Rar }, brume: { value: new THREE.Color() } };
+  const sol = new THREE.Mesh(new THREE.CircleGeometry(Rar, 96), new THREE.ShaderMaterial({ defines, uniforms: uSol, vertexShader: SOL_VERT, fragmentShader: SOL_FRAG, transparent: true, depthWrite: false }));
+  sol.rotation.x = -Math.PI / 2; sol.position.y = 0.03; sol.renderOrder = 1;
+  const uMonde = { ...uSol, dehors: { value: 1 } };
+  const monde = new THREE.Mesh(new THREE.RingGeometry(Rar + 0.85, Rar + 120, 96, 1), new THREE.ShaderMaterial({ defines, uniforms: uMonde, vertexShader: SOL_VERT, fragmentShader: SOL_FRAG, transparent: true, depthWrite: false }));
+  monde.rotation.x = -Math.PI / 2; monde.position.y = 0.01;
+  // Le ciel.
+  const uCiel = { temps: uSol.temps, force: uSol.force, mode: uSol.mode, eclat: { value: 0 } };
+  const ciel = new THREE.Mesh(new THREE.SphereGeometry(380, 48, 24), new THREE.ShaderMaterial({ defines, uniforms: uCiel, side: THREE.BackSide, depthWrite: false, transparent: true, fog: false, vertexShader: 'varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: CIEL_FRAG }));
+  for (const o of [sol, monde, ciel]) { o.visible = false; scene.add(o); }
+
+  // Trois lumières pour tous les Territoires (fixes, pour ne jamais recompiler les matériaux).
+  const lampes = [0, 1, 2].map(() => { const l = new THREE.PointLight('#ffffff', 0, 36, 1.4); scene.add(l); return l; });
+
+  const monde3d = {};
+  const construire = {
+    forge() {
+      const g = new THREE.Group();
+      const fer = new THREE.MeshStandardMaterial({ color: '#2a2422', metalness: 0.75, roughness: 0.45 });
+      const chaud = new THREE.MeshStandardMaterial({ color: '#ff6a1a', emissive: '#ff4a0a', emissiveIntensity: 2.2 });
+      // Quatre enclumes géantes, au bord de la lave.
+      for (let i = 0; i < 4; i++) {
+        const e = new THREE.Group();
+        const pieces = [[1.6, 0.5, 1.1, 0, 0.25, 0], [0.9, 0.7, 0.65, 0, 0.85, 0], [2.4, 0.55, 1.0, 0, 1.45, 0], [0.5, 0.35, 0.8, -1.35, 1.5, 0]];
+        for (const [w, h, d, x, y, z] of pieces) { const b = new THREE.Mesh(bosseler(new THREE.BoxGeometry(w, h, d, 2, 2, 2), 0.04), fer); b.position.set(x, y, z); e.add(b); }
+        const corne = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.6, 10), fer);
+        corne.rotation.z = -Math.PI / 2; corne.position.set(2, 1.45, 0); e.add(corne);
+        const lingot = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.18, 0.3), chaud);
+        lingot.position.set(0.2, 1.82, 0); lingot.rotation.y = R(); e.add(lingot);
+        e.scale.setScalar(2.2);
+        e.position.copy(autour(i * Math.PI / 2 + Math.PI / 4, Rar + 5));
+        e.lookAt(0, 0, 0);
+        g.add(e);
+      }
+      // Des chaînes qui pendent du haut, avec leurs crochets.
+      const nCh = 6, nMa = 16;
+      const maillons = new THREE.InstancedMesh(new THREE.TorusGeometry(0.26, 0.07, 6, 12), fer, nCh * nMa);
+      const chaines = [];
+      for (let i = 0; i < nCh; i++) {
+        const haut = autour((i / nCh) * Math.PI * 2 + 0.3, Rar + 2.5 + (i % 2) * 3, 26);
+        const crochet = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.11, 6, 14, Math.PI * 1.4), fer);
+        g.add(crochet);
+        chaines.push({ haut, p: R() * 6, crochet });
+      }
+      g.add(maillons);
+      // Trois creusets, très haut, qui versent du métal en fusion.
+      const coulees = [];
+      const uC = { temps: uSol.temps, force: uSol.force };
+      for (let i = 0; i < 3; i++) {
+        const a = (i / 3) * Math.PI * 2 + 0.9;
+        const c = new THREE.Group();
+        const pot = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.2, 2.2, 16, 1, true), new THREE.MeshStandardMaterial({ color: '#3a2e28', metalness: 0.6, roughness: 0.5, side: THREE.DoubleSide }));
+        const fond = new THREE.Mesh(new THREE.CircleGeometry(1.55, 16), new THREE.MeshBasicMaterial({ color: '#ffb347' }));
+        fond.rotation.x = -Math.PI / 2; fond.position.y = 0.7;
+        c.add(pot, fond);
+        c.position.copy(autour(a, Rar + 8, 14));
+        c.rotation.z = 0.7; c.rotation.y = -a;
+        const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.5, 14, 10, 1, true), new THREE.ShaderMaterial({ defines, uniforms: uC, vertexShader: UV_VERT, fragmentShader: COULEE_FRAG, transparent: true, depthWrite: false }));
+        jet.position.copy(autour(a, Rar + 6.6, 7));
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: LUEUR, color: '#ff6a1a', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+        halo.position.copy(autour(a, Rar + 6.6, 0.6)); halo.scale.setScalar(8);
+        g.add(c, jet, halo);
+        coulees.push({ pied: autour(a, Rar + 6.6, 0.3), halo });
+      }
+      return {
+        g,
+        lampes: [[autour(0.5, Rar - 2, 3), '#ff5a10', 30, 1], [autour(2.6, Rar - 2, 3), '#ff8a2a', 26, 1], [V(0, 12, 0), '#ff3a0a', 18, 0.5]],
+        maj(t, dt, f) {
+          const o3 = new THREE.Object3D();
+          chaines.forEach((ch, i) => {
+            const th = Math.sin(t * 0.7 + ch.p) * 0.06, ph = Math.cos(t * 0.5 + ch.p) * 0.05;
+            for (let k = 0; k < nMa; k++) {
+              const L = k * 0.42;
+              o3.position.set(ch.haut.x + Math.sin(th) * L, ch.haut.y - L, ch.haut.z + Math.sin(ph) * L);
+              o3.rotation.set(0, k % 2 ? Math.PI / 2 : 0, th);
+              o3.updateMatrix();
+              maillons.setMatrixAt(i * nMa + k, o3.matrix);
+            }
+            const L = nMa * 0.42;
+            ch.crochet.position.set(ch.haut.x + Math.sin(th) * L, ch.haut.y - L - 0.4, ch.haut.z + Math.sin(ph) * L);
+            ch.crochet.rotation.set(0, i, Math.PI * 0.8 + th);
+          });
+          maillons.instanceMatrix.needsUpdate = true;
+          for (const c of coulees) {
+            c.halo.material.opacity = f * (0.7 + Math.sin(t * 9 + c.pied.x) * 0.2);
+            if (R() < 0.5 * f) fx.emettre({ p: c.pied.clone(), v: V((R() - 0.5) * 6, 3 + R() * 5, (R() - 0.5) * 6), couleur: R() < 0.5 ? '#ffd36a' : '#ff7a1a', taille: 0.3, vie: 0.8, grav: 9, frein: 0.2 });
+          }
+          // Des braises qui montent de partout, et la chaleur qui fait trembler l'air.
+          for (let i = 0; i < 4; i++) {
+            const p = autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 10), 0.2);
+            fx.emettre({ p, v: V((R() - 0.5), 2 + R() * 4, (R() - 0.5)), couleur: R() < 0.5 ? '#ff7a1a' : '#ffd36a', taille: 0.15 + R() * 0.2, vie: 1.6, frein: 0.3 });
+          }
+        },
+      };
+    },
+    ciel() {
+      const g = new THREE.Group();
+      const metal = new THREE.MeshStandardMaterial({ color: '#4a5068', metalness: 0.9, roughness: 0.3 });
+      const cuivre = new THREE.MeshStandardMaterial({ color: '#b86a3a', metalness: 0.9, roughness: 0.35, emissive: '#3a8aff', emissiveIntensity: 0.15 });
+      const orbeMat = new THREE.MeshBasicMaterial({ color: '#bff6ff' });
+      // Six paratonnerres autour de l'arène, avec leurs bobines.
+      const orbes = [];
+      for (let i = 0; i < 6; i++) {
+        const t = new THREE.Group();
+        const mat = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.22, 10, 8), metal); mat.position.y = 5;
+        const socle = new THREE.Mesh(bosseler(new THREE.CylinderGeometry(0.9, 1.2, 0.8, 8), 0.1), new THREE.MeshStandardMaterial({ color: '#2a2e3a', roughness: 0.9, flatShading: true })); socle.position.y = 0.4;
+        t.add(mat, socle);
+        for (let k = 0; k < 4; k++) { const b = new THREE.Mesh(new THREE.TorusGeometry(0.45 - k * 0.06, 0.07, 6, 18), cuivre); b.rotation.x = Math.PI / 2; b.position.y = 6.2 + k * 0.55; t.add(b); }
+        const orbe = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), orbeMat); orbe.position.y = 10.2;
+        const lueur = new THREE.Sprite(new THREE.SpriteMaterial({ map: LUEUR, color: '#7fe9ff', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); lueur.scale.setScalar(4); orbe.add(lueur);
+        t.add(orbe);
+        t.position.copy(autour((i / 6) * Math.PI * 2, Rar + 2));
+        g.add(t);
+        orbes.push({ orbe, lueur, monde: autour((i / 6) * Math.PI * 2, Rar + 2, 10.2) });
+      }
+      // Des nuages qui passent autour (sous l'arène qui flotte).
+      const nuageTex = texNuage();
+      const nuages = [];
+      for (let i = 0; i < (pleine ? 22 : 10); i++) {
+        const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: nuageTex, color: i % 3 ? '#8a9ac8' : '#c8d4f0', transparent: true, depthWrite: false }));
+        s.scale.setScalar(12 + R() * 14);
+        s.userData = { a: R() * Math.PI * 2, r: Rar + 8 + R() * 30, y: -3 + R() * 7, v: 0.01 + R() * 0.02 };
+        g.add(s); nuages.push(s);
+      }
+      let arc = 0;
+      return {
+        g,
+        lampes: [[V(0, 11, 0), '#7fe9ff', 22, 1], [autour(1, Rar, 6), '#5a8aff', 16, 1], [autour(4, Rar, 6), '#5a8aff', 16, 1]],
+        maj(t, dt, f, o) {
+          for (const s of nuages) { const u = s.userData; u.a += u.v * dt; s.position.copy(autour(u.a, u.r, u.y)); s.material.opacity = f * 0.8; }
+          orbes.forEach((b, i) => b.lueur.scale.setScalar(3.5 + Math.sin(t * 13 + i) * 0.8));
+          // Des arcs entre les paratonnerres, et la foudre qui tombe dans l'arène.
+          arc -= dt;
+          if (arc <= 0 && f > 0.5) {
+            arc = 0.25 + R() * 0.6;
+            const i = (R() * orbes.length) | 0, j = (i + 1) % orbes.length;
+            fx.eclair(orbes[i].monde, orbes[j].monde, '#9ff2ff', { epaisseur: 0.08, duree: 0.2, branches: 2 });
+          }
+          if (R() < dt * 3.5 * f) {
+            const bas = autour(R() * Math.PI * 2, R() * Rar * 0.9, 0);
+            fx.eclair(bas.clone().add(V((R() - 0.5) * 4, Rar * 0.9, (R() - 0.5) * 4)), bas, '#8fefff', { epaisseur: 0.14, duree: 0.25, branches: 3 });
+            fx.eclat(bas.clone().setY(2), '#8fefff', 40, 0.2, 20);
+            fx.anneau(bas.clone().setY(0.08), { couleur: '#8fefff', rayon: 2.2, duree: 0.35 });
+            o.flash(1);
+          }
+          // La pluie.
+          for (let i = 0; i < (pleine ? 7 : 3); i++) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * Rar, 12 + R() * 4), v: V(1.5, -22, 0.5), couleur: '#9fb8e8', taille: 0.06, vie: 0.7, frein: 0, alpha: 0.6 });
+        },
+      };
+    },
+    lac() {
+      const g = new THREE.Group();
+      const glace = new THREE.MeshStandardMaterial({ color: '#bfefff', emissive: '#3aa8d8', emissiveIntensity: 0.28, roughness: 0.04, metalness: 0.25, transparent: true, opacity: 0.85, flatShading: true });
+      // Des amas de cristaux de glace au bord, et de grandes falaises au loin.
+      const cristaux = [];
+      for (let i = 0; i < 12; i++) {
+        const amas = new THREE.Group();
+        for (let k = 0; k < 5; k++) {
+          const h = 1.5 + R() * 4;
+          const c = new THREE.Mesh(bosseler(new THREE.CylinderGeometry(0, 0.25 + R() * 0.4, h, 6, 2), 0.05), glace);
+          c.position.set((R() - 0.5) * 1.6, h / 2 - 0.2, (R() - 0.5) * 1.6);
+          c.rotation.set((R() - 0.5) * 0.7, R() * 3, (R() - 0.5) * 0.7);
+          amas.add(c);
+        }
+        amas.position.copy(autour((i / 12) * Math.PI * 2 + R() * 0.3, Rar + 1.2 + R() * 4));
+        g.add(amas); cristaux.push(amas);
+      }
+      const falaise = new THREE.MeshStandardMaterial({ color: '#9fd0e6', roughness: 0.6, flatShading: true, emissive: '#2a5a7a', emissiveIntensity: 0.2 });
+      for (let i = 0; i < 16; i++) {
+        const h = 10 + R() * 18;
+        const b = new THREE.Mesh(bosseler(new THREE.ConeGeometry(3 + R() * 4, h, 6, 4), 1.2), falaise);
+        b.position.copy(autour((i / 16) * Math.PI * 2 + R() * 0.2, Rar + 22 + R() * 18, h / 2 - 1));
+        g.add(b);
+      }
+      // La brume au ras de la glace.
+      const brumes = [0.35, 1.1].map((y, i) => {
+        const b = new THREE.Mesh(new THREE.CircleGeometry(Rar + 6, 48), new THREE.ShaderMaterial({ defines, uniforms: { temps: uSol.temps, force: uSol.force, couleur: { value: new THREE.Color(i ? '#e8f8ff' : '#cfefff') } }, vertexShader: SOL_VERT, fragmentShader: BRUME_FRAG, transparent: true, depthWrite: false }));
+        b.rotation.x = -Math.PI / 2; b.position.y = y; b.renderOrder = 2;
+        g.add(b);
+        return b;
+      });
+      return {
+        g,
+        lampes: [[V(0, 9, 0), '#d8f6ff', 20, 0], [autour(0.8, Rar, 2), '#5ac8ff', 14, 0], [autour(3.9, Rar, 2), '#3affb0', 10, 0]],
+        maj(t, dt, f) {
+          brumes[0].rotation.z = t * 0.02; brumes[1].rotation.z = -t * 0.015;
+          cristaux.forEach((c, i) => { c.scale.y = 0.2 + 0.8 * f; c.children[0].material.emissiveIntensity = 0.22 + Math.sin(t * 1.5 + i) * 0.06; });
+          for (let i = 0; i < (pleine ? 6 : 3); i++) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 4), 10 + R() * 6), v: V((R() - 0.5) * 0.8 + Math.sin(t) * 0.4, -1.6 - R(), (R() - 0.5) * 0.8), couleur: '#ffffff', taille: 0.1 + R() * 0.1, vie: 5, frein: 0 });
+          // Des éclats de givre qui scintillent au sol.
+          if (R() < 0.5) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * Rar, 0.1), couleur: '#ffffff', taille: 0.12, vie: 0.4, frein: 0 });
+        },
+      };
+    },
+    menhirs() {
+      const g = new THREE.Group();
+      const runes = texRunes();
+      const pierre = () => {
+        const geo = new THREE.BoxGeometry(1.4, 6.5, 0.95, 3, 8, 2);
+        const p = geo.attributes.position;
+        for (let i = 0; i < p.count; i++) { const u = (p.getY(i) + 3.25) / 6.5; p.setX(i, p.getX(i) * (1 - u * 0.3)); p.setZ(i, p.getZ(i) * (1 - u * 0.25)); }
+        bosseler(geo, 0.18);
+        geo.translate(0, 3.25, 0);
+        const coul = [];
+        const n = geo.attributes.normal;
+        for (let i = 0; i < p.count; i++) {
+          const mousse = n.getY(i) > 0.4 || (p.getY(i) < 1.2 && R() < 0.5);
+          const c = mousse ? new THREE.Color('#3f5a22').lerp(new THREE.Color('#6b7a30'), R()) : new THREE.Color('#6b6458').lerp(new THREE.Color('#857a66'), R());
+          coul.push(c.r, c.g, c.b);
+        }
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(coul, 3));
+        return geo;
+      };
+      const roc = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, flatShading: true });
+      const runeMat = new THREE.MeshBasicMaterial({ map: runes, color: '#ffc060', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+      const pierres = [];
+      for (let i = 0; i < 12; i++) {
+        const m = new THREE.Group();
+        const mh = new THREE.Mesh(pierre(), roc);
+        const ru = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 3.2), runeMat); ru.position.set(0, 3.1, 0.52);
+        m.add(mh, ru);
+        m.position.copy(autour((i / 12) * Math.PI * 2, Rar + 0.5));
+        m.lookAt(0, 0, 0);
+        m.rotateZ((R() - 0.5) * 0.08);
+        g.add(m); pierres.push(m);
+      }
+      // Quatre trilithes au-delà, deux pierres debout et un linteau.
+      for (let i = 0; i < 4; i++) {
+        const t = new THREE.Group();
+        for (const x of [-1.6, 1.6]) { const d = new THREE.Mesh(pierre(), roc); d.scale.set(1.3, 1.15, 1.3); d.position.x = x; t.add(d); }
+        const l = new THREE.Mesh(bosseler(new THREE.BoxGeometry(5.2, 1.2, 1.4, 4, 2, 2), 0.15), roc); l.geometry.setAttribute('color', new THREE.Float32BufferAttribute(new Array(l.geometry.attributes.position.count * 3).fill(0.42), 3));
+        l.position.y = 8; t.add(l);
+        t.position.copy(autour(i * Math.PI / 2 + Math.PI / 4, Rar + 8));
+        t.lookAt(0, 0, 0);
+        g.add(t);
+      }
+      // L'herbe de la lande.
+      const nH = pleine ? 900 : 350;
+      const herbe = new THREE.InstancedMesh(new THREE.ConeGeometry(0.07, 0.6, 3), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 }), nH);
+      const o3 = new THREE.Object3D();
+      for (let i = 0; i < nH; i++) {
+        o3.position.copy(autour(R() * Math.PI * 2, Rar + 1 + R() * 14, 0.25));
+        o3.rotation.set((R() - 0.5) * 0.5, R() * 3, (R() - 0.5) * 0.5);
+        o3.scale.setScalar(0.6 + R() * 1.2);
+        o3.updateMatrix(); herbe.setMatrixAt(i, o3.matrix);
+        herbe.setColorAt(i, new THREE.Color('#3a5a1a').lerp(new THREE.Color('#8a9a3a'), R()));
+      }
+      g.add(herbe);
+      return {
+        g,
+        lampes: [[autour(-2.2, Rar + 4, 4), '#ffb060', 30, 0], [V(0, 6, 0), '#f0c060', 14, 0.3], [autour(1, Rar, 1.5), '#ff9a40', 10, 0.3]],
+        maj(t, dt, f) {
+          pierres.forEach((m, i) => { m.scale.y = 0.05 + 0.95 * f; });
+          runeMat.opacity = f * (0.7 + 0.3 * Math.sin(t * 2));
+          for (let i = 0; i < 2; i++) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 6), 0.5 + R() * 3), v: V((R() - 0.5) * 0.6, 0.3 + R() * 0.4, (R() - 0.5) * 0.6), couleur: R() < 0.7 ? '#ffd27a' : '#c8ff8a', taille: 0.1 + R() * 0.1, vie: 2.4, frein: 0.4 });
+        },
+      };
+    },
+    encre() {
+      const g = new THREE.Group();
+      const peau = new THREE.MeshStandardMaterial({ color: '#12061c', emissive: '#4a1080', emissiveIntensity: 0.45, roughness: 0.12, metalness: 0.35 });
+      const bout = new THREE.MeshBasicMaterial({ color: '#d68aff' });
+      // Des tentacules faits de segments, qui ondulent.
+      const tentacules = [];
+      for (let i = 0; i < 9; i++) {
+        const racine = new THREE.Group();
+        racine.position.copy(autour((i / 9) * Math.PI * 2, Rar + 1.6 + (i % 2) * 2.5, -0.3));
+        racine.lookAt(0, -0.3, 0);
+        let parent = racine;
+        const segs = [];
+        const n = 13;
+        for (let k = 0; k < n; k++) {
+          const r0 = 0.6 * (1 - k / n) + 0.06, r1 = 0.6 * (1 - (k + 1) / n) + 0.05;
+          const s = new THREE.Group();
+          const m = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, 0.8, 12), peau);
+          m.position.y = 0.4;
+          s.add(m);
+          s.position.y = k ? 0.8 : 0;
+          parent.add(s); parent = s; segs.push(s);
+        }
+        const pointe = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), bout); pointe.position.y = 0.85; parent.add(pointe);
+        g.add(racine);
+        tentacules.push({ segs, p: R() * 6, racine });
+      }
+      // Des calligraphies qui flottent autour.
+      const traits = [];
+      for (let i = 0; i < 10; i++) {
+        const t = new THREE.Mesh(new THREE.PlaneGeometry(6, 6), new THREE.MeshBasicMaterial({ map: texPinceau(), transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+        t.userData = { a: (i / 10) * Math.PI * 2, r: Rar + 3 + R() * 6, y: 3 + R() * 7, p: R() * 6 };
+        g.add(t); traits.push(t);
+      }
+      return {
+        g,
+        lampes: [[V(0, 8, 0), '#b04aff', 24, 0.3], [autour(0.6, Rar, 2), '#7a2ad0', 16, 0.3], [autour(3.7, Rar, 2), '#e070ff', 12, 0.3]],
+        maj(t, dt, f) {
+          for (const te of tentacules) {
+            te.racine.scale.setScalar(Math.max(0.01, f));
+            te.segs.forEach((s, k) => {
+              s.rotation.x = 0.16 + Math.sin(t * 1.4 - k * 0.45 + te.p) * 0.2;
+              s.rotation.z = Math.cos(t * 1.1 - k * 0.35 + te.p) * 0.12;
+            });
+          }
+          for (const tr of traits) {
+            const u = tr.userData;
+            u.a += dt * 0.05;
+            tr.position.copy(autour(u.a, u.r, u.y + Math.sin(t * 0.6 + u.p) * 0.6));
+            tr.lookAt(0, tr.position.y, 0);
+            tr.material.opacity = f * 0.9;
+          }
+          // L'encre qui goutte du dôme, et ses éclaboussures.
+          if (R() < 0.35 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * Rar, 14), v: V(0, -9, 0), couleur: '#2a0a40', taille: 0.18, vie: 1.5, frein: 0 });
+          if (R() < dt * 3 * f) { const p = autour(R() * Math.PI * 2, Math.sqrt(R()) * Rar, 0.06); fx.anneau(p, { couleur: '#b04aff', rayon: 1.4, duree: 0.6, depart: 0.1, opacite: 0.6 }); }
+          for (let i = 0; i < 2; i++) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * Rar, 0.1), v: V(0, 1 + R() * 2.5, 0), couleur: R() < 0.5 ? '#c56bff' : '#5a1a9a', taille: 0.3, vie: 1.4, frein: 0.5 });
+        },
+      };
+    },
+    echos() {
+      const g = new THREE.Group();
+      const bronze = new THREE.MeshStandardMaterial({ color: '#b07a2a', metalness: 0.7, roughness: 0.32, emissive: '#3a2205', emissiveIntensity: 0.5 });
+      const or = new THREE.MeshBasicMaterial({ color: '#ffd36a' });
+      const bois = new THREE.MeshStandardMaterial({ color: '#3a2414', roughness: 0.8 });
+      // Six cloches géantes suspendues.
+      const profil = [[1.8, 0], [1.6, 0.2], [1.3, 0.8], [1.15, 1.5], [1.0, 2.0], [0.55, 2.3], [0, 2.35]].map(([x, y]) => new THREE.Vector2(x, y));
+      const cloche = new THREE.LatheGeometry(profil, 32);
+      cloche.translate(0, -2.35, 0);
+      const cloches = [];
+      for (let i = 0; i < 6; i++) {
+        const pivot = new THREE.Group();
+        pivot.position.copy(autour((i / 6) * Math.PI * 2 + Math.PI / 6, Rar + 4, 11 + (i % 2) * 2));
+        const c = new THREE.Mesh(cloche, new THREE.MeshStandardMaterial({ color: '#b07a2a', metalness: 0.7, roughness: 0.32, emissive: '#3a2205', emissiveIntensity: 0.5, side: THREE.DoubleSide }));
+        c.scale.setScalar(1.6);
+        const bande = new THREE.Mesh(new THREE.TorusGeometry(1.95, 0.06, 6, 40), or); bande.rotation.x = Math.PI / 2; bande.position.y = -2.4;
+        const battant = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 8), bronze); battant.position.y = -3.2;
+        const corde = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 20, 5), bois); corde.position.y = 10;
+        pivot.add(c, bande, battant, corde);
+        g.add(pivot);
+        cloches.push({ pivot, p: R() * 6, bande });
+      }
+      // Quatre gongs sur leurs portiques, face à l'arène.
+      const gongTex = texGong();
+      const gongs = [];
+      for (let i = 0; i < 4; i++) {
+        const p = new THREE.Group();
+        for (const x of [-1.9, 1.9]) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.3, 5, 0.3), bois); m.position.set(x, 2.5, 0); p.add(m); }
+        const barre = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.35, 0.35), bois); barre.position.y = 5; p.add(barre);
+        const disque = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.1, 40), [new THREE.MeshStandardMaterial({ color: '#7a5418', metalness: 0.8, roughness: 0.4 }), new THREE.MeshStandardMaterial({ map: gongTex, metalness: 0.6, roughness: 0.35, emissive: '#5a3a08', emissiveIntensity: 0.4 }), new THREE.MeshStandardMaterial({ map: gongTex, metalness: 0.6, roughness: 0.35 })]);
+        disque.rotation.x = Math.PI / 2; disque.position.y = 2.9;
+        p.add(disque);
+        p.position.copy(autour(i * Math.PI / 2, Rar + 1.8));
+        p.lookAt(0, 0, 0);
+        g.add(p);
+        gongs.push(disque);
+      }
+      let sonne = 0;
+      return {
+        g,
+        lampes: [[V(0, 10, 0), '#ffd36a', 22, 0], [autour(0.4, Rar, 3), '#ffb040', 16, 0], [autour(3.5, Rar, 3), '#ffe0a0', 14, 0]],
+        maj(t, dt, f) {
+          for (const c of cloches) { c.pivot.rotation.z = Math.sin(t * 1.3 + c.p) * 0.22; c.pivot.rotation.x = Math.cos(t * 0.9 + c.p) * 0.1; c.bande.material.color.setScalar(1).lerp(new THREE.Color('#ffd36a'), 1); }
+          // Le son qui part du centre : un anneau d'or, et les gongs qui vibrent.
+          sonne -= dt;
+          if (sonne <= 0 && f > 0.4) { sonne = 0.7; fx.anneau(V(0, 0.15, 0), { couleur: '#ffd36a', rayon: Rar, duree: 1.4, depart: 0.5, opacite: 0.7 }); }
+          gongs.forEach((d, i) => { const v = Math.max(0, sonne - 0.4) * 0.15; d.scale.set(1 + Math.sin(t * 60 + i) * v, 1, 1 + Math.cos(t * 60 + i) * v); });
+          for (let i = 0; i < 2; i++) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 5), 0.3 + R() * 6), v: V((R() - 0.5) * 0.3, 0.2, (R() - 0.5) * 0.3), couleur: '#ffe0a0', taille: 0.06 + R() * 0.08, vie: 3, frein: 0.2 });
+        },
+      };
+    },
+    puits() {
+      const g = new THREE.Group();
+      // Trois planètes en orbite, l'une avec ses anneaux.
+      const planetes = [
+        { r: 5, d: Rar + 26, y: 14, v: 0.02, gaz: true, teintes: ['#d8a070', '#f0d8b0', '#a06a40', '#e8c090'], anneaux: true },
+        { r: 2.4, d: Rar + 14, y: 8, v: -0.05, gaz: false, teintes: ['#6a7a9a', '#b8c8e8'] },
+        { r: 3.2, d: Rar + 34, y: 22, v: 0.012, gaz: true, teintes: ['#3a6ad8', '#8ac8ff', '#2a3a8a'] },
+      ].map((o, i) => {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(o.r, 40, 24), new THREE.MeshStandardMaterial({ map: texPlanete(o.gaz, o.teintes), roughness: 0.9, emissive: '#ffffff', emissiveMap: null, emissiveIntensity: 0 }));
+        m.rotation.z = 0.3;
+        if (o.anneaux) {
+          const a = new THREE.Mesh(new THREE.RingGeometry(o.r * 1.4, o.r * 2.3, 64), new THREE.MeshBasicMaterial({ map: texAnneaux(), transparent: true, side: THREE.DoubleSide, depthWrite: false, opacity: 0.8 }));
+          a.rotation.x = Math.PI / 2 - 0.35;
+          m.add(a);
+        }
+        g.add(m);
+        return { m, ...o, a: i * 2.1 };
+      });
+      // Une ceinture de débris qui tourne autour de l'arène.
+      const nD = pleine ? 260 : 120;
+      const debris = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(0.3, 0), new THREE.MeshStandardMaterial({ color: '#4a4a5a', roughness: 0.9, flatShading: true, emissive: '#2a3a7a', emissiveIntensity: 0.3 }), nD);
+      const o3 = new THREE.Object3D();
+      for (let i = 0; i < nD; i++) {
+        o3.position.copy(autour(R() * Math.PI * 2, Rar + 2.5 + R() * 5, 1 + R() * 5));
+        o3.rotation.set(R() * 3, R() * 3, R() * 3);
+        o3.scale.setScalar(0.3 + R() * 1.6);
+        o3.updateMatrix(); debris.setMatrixAt(i, o3.matrix);
+      }
+      const ceinture = new THREE.Group(); ceinture.add(debris); g.add(ceinture);
+      return {
+        g,
+        lampes: [[autour(2, 30, 18), '#ffe0b0', 40, 0], [V(0, 4, 0), '#ffb37a', 18, 0.2], [autour(5, Rar, 3), '#6a8aff', 14, 0]],
+        maj(t, dt, f) {
+          for (const p of planetes) { p.a += p.v * dt; p.m.position.copy(autour(p.a, p.d, p.y)); p.m.rotation.y += dt * 0.08; p.m.scale.setScalar(Math.max(0.01, f)); }
+          ceinture.rotation.y += dt * 0.06;
+          ceinture.scale.setScalar(Math.max(0.01, f));
+          // Des étoiles filantes qui tombent en spirale vers le centre.
+          for (let i = 0; i < 3; i++) {
+            const p = autour(R() * Math.PI * 2, Math.sqrt(R()) * Rar, 0.5 + R() * 8);
+            fx.emettre({ p, v: V(-p.z * 0.1 - p.x * 0.05, 0.1, p.x * 0.1 - p.z * 0.05), couleur: R() < 0.3 ? '#ffb37a' : '#ffffff', taille: 0.06 + R() * 0.12, vie: 2.5, frein: 0 });
+          }
+          if (R() < dt * 0.8 * f) { const a = autour(R() * Math.PI * 2, 60, 30 + R() * 20); fx.emettre({ p: a, v: a.clone().multiplyScalar(-0.6), couleur: '#ffffff', taille: 0.5, fin: 0.05, vie: 1.2, frein: 0 }); }
+        },
+      };
+    },
+    miroirs() {
+      const g = new THREE.Group();
+      const verre = new THREE.MeshStandardMaterial({ color: '#d8fff6', emissive: '#5fe8c8', emissiveIntensity: 0.35, metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+      const cadreMat = new THREE.MeshStandardMaterial({ color: '#b8c4cc', metalness: 0.8, roughness: 0.3, emissive: '#9ffcd8', emissiveIntensity: 0.25 });
+      // De grands miroirs qui flottent autour de l'arène.
+      const panneaux = [];
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const p = new THREE.Group();
+        const vitre = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.6), verre);
+        const cadre = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.06, 6, 4), cadreMat);
+        cadre.rotation.z = Math.PI / 4; cadre.scale.set(0.78, 1.25, 1);
+        p.add(vitre, cadre);
+        p.position.copy(autour(a, Rar - 1.6, 2.6));
+        p.userData.a = -a + Math.PI / 2;
+        g.add(p); panneaux.push(p);
+      }
+      // Des amas de cristaux taillés, qui changent de couleur.
+      const amas = [];
+      for (let i = 0; i < 10; i++) {
+        const c = new THREE.Group();
+        const mat = new THREE.MeshStandardMaterial({ color: '#e8fffa', emissive: '#7fe8d8', emissiveIntensity: 0.6, metalness: 0.4, roughness: 0.04, transparent: true, opacity: 0.8, flatShading: true });
+        for (let k = 0; k < 6; k++) {
+          const r = 0.25 + R() * 0.45, h = 1.5 + R() * (k ? 4 : 7);
+          const prisme = new THREE.Group();
+          const f = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 6), mat); f.position.y = h / 2;
+          const pointe = new THREE.Mesh(new THREE.ConeGeometry(r, r * 1.6, 6), mat); pointe.position.y = h + r * 0.8;
+          prisme.add(f, pointe);
+          prisme.position.set((R() - 0.5) * 1.8, -0.2, (R() - 0.5) * 1.8);
+          prisme.rotation.set((R() - 0.5) * 0.6, R() * 3, (R() - 0.5) * 0.6);
+          c.add(prisme);
+        }
+        c.position.copy(autour((i / 10) * Math.PI * 2 + 0.3, Rar + 2.5 + R() * 6));
+        g.add(c); amas.push({ c, mat, p: i / 10 });
+      }
+      // Des faisceaux de lumière, comme passés à travers un prisme.
+      const faisceaux = [];
+      for (let i = 0; i < 6; i++) {
+        const f = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 1.2, 40, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+        f.geometry.translate(0, 20, 0);
+        const pied = new THREE.Group(); pied.add(f);
+        pied.position.copy(autour((i / 6) * Math.PI * 2, Rar + 4));
+        g.add(pied); faisceaux.push({ pied, f, p: i / 6 });
+      }
+      const c = new THREE.Color();
+      return {
+        g,
+        lampes: [[V(0, 8, 0), '#b8fff0', 20, 0], [autour(1.2, Rar, 3), '#ffb8f0', 14, 0], [autour(4.3, Rar, 3), '#b8d0ff', 14, 0]],
+        maj(t, dt, f) {
+          panneaux.forEach((p, i) => { p.scale.setScalar(Math.max(0.01, f)); p.position.y = 2.6 + Math.sin(t * 0.8 + i) * 0.4; p.rotation.y = p.userData.a + Math.sin(t * 0.5 + i) * 0.2; });
+          for (const a of amas) { c.setHSL((a.p + t * 0.05) % 1, 0.8, 0.6); a.mat.emissive.copy(c); a.c.scale.y = Math.max(0.01, f); }
+          for (const b of faisceaux) { c.setHSL((b.p + t * 0.07) % 1, 0.9, 0.65); b.f.material.color.copy(c); b.f.material.opacity = 0.12 * f; b.pied.rotation.z = Math.sin(t * 0.3 + b.p * 6) * 0.35; b.pied.rotation.x = Math.cos(t * 0.25 + b.p * 6) * 0.35; }
+          if (R() < 0.8) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 4), 0.5 + R() * 5), v: V((R() - 0.5) * 0.4, 0.3, (R() - 0.5) * 0.4), couleur: c.getHex(), taille: 0.1, vie: 1.6, frein: 0.2 });
+        },
+      };
+    },
+  };
+
+  let affiche = null;
+  return {
+    /** k : le Territoire (ou null) ; f : 0 → 1 ; o : { brume (couleur), flash(v), eclat }. */
+    maj(k, f, temps, dt, o) {
+      const visible = !!k && f > 0.01;
+      sol.visible = monde.visible = ciel.visible = visible;
+      if (affiche && affiche !== k) monde3d[affiche].g.visible = false;
+      if (!visible) {
+        if (affiche) monde3d[affiche].g.visible = false;
+        affiche = null;
+        for (const l of lampes) l.intensity = 0;
+        return;
+      }
+      if (!monde3d[k] && construire[k]) { monde3d[k] = construire[k](); scene.add(monde3d[k].g); }
+      const W = monde3d[k];
+      affiche = k;
+      W.g.visible = true;
+      uSol.temps.value = temps;
+      uSol.force.value = f;
+      uSol.mode.value = MODES[k] ?? 0;
+      uSol.brume.value.copy(o.brume);
+      uCiel.eclat.value = o.eclat || 0;
+      W.lampes.forEach(([p, coul, force, vacille], i) => {
+        const l = lampes[i];
+        l.position.copy(p); l.color.set(coul);
+        l.intensity = force * f * (1 - vacille * 0.5 + vacille * 0.5 * Math.sin(temps * 11 + i * 3) * Math.sin(temps * 7.3 + i));
+      });
+      W.maj(temps, dt, f, o);
+    },
+  };
+}

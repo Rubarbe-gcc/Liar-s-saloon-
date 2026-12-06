@@ -14,6 +14,7 @@ import { TERRITOIRE, SORTS, CINE } from '../../../shared/sceau/regles.js';
 import { creerSorcier3d, creerBoss3d, creerMannequin3d } from './persos3d.js';
 import { creerEffets, vers3d, LUEUR } from './effets3d.js';
 import { sortDe } from '../../../shared/sceau/combat.js';
+import { creerTerritoires } from './territoires3d.js';
 
 /** Les couleurs de chaque genre de sort (le « look » du moteur) : [cœur, lueur]. */
 const LOOKS = {
@@ -106,33 +107,6 @@ function textureSceau() {
   return new THREE.CanvasTexture(c);
 }
 
-/** Le sol de chaque Territoire (posé sur l'arène). */
-function textureTerritoire(k) {
-  const c = document.createElement('canvas');
-  c.width = c.height = 1024;
-  const g = c.getContext('2d');
-  const fissures = (couleur, n, l) => {
-    g.strokeStyle = couleur; g.lineWidth = l; g.lineCap = 'round';
-    for (let i = 0; i < n; i++) {
-      let x = R() * 1024, y = R() * 1024;
-      g.beginPath(); g.moveTo(x, y);
-      for (let j = 0; j < 8; j++) { x += (R() - 0.5) * 120; y += (R() - 0.5) * 120; g.lineTo(x, y); }
-      g.stroke();
-    }
-  };
-  if (k === 'forge') { g.fillStyle = '#1a0603'; g.fillRect(0, 0, 1024, 1024); g.shadowColor = '#ff5a00'; g.shadowBlur = 18; fissures('#ff8a2a', 70, 6); fissures('#ffd36a', 40, 2); }
-  else if (k === 'ciel') { g.fillStyle = '#0a0f2a'; g.fillRect(0, 0, 1024, 1024); g.shadowColor = '#7fe9ff'; g.shadowBlur = 14; fissures('#9ff2ff', 30, 3); }
-  else if (k === 'lac') { const d = g.createRadialGradient(512, 512, 50, 512, 512, 520); d.addColorStop(0, '#e9fbff'); d.addColorStop(1, '#8fcfe6'); g.fillStyle = d; g.fillRect(0, 0, 1024, 1024); fissures('rgba(255,255,255,.8)', 60, 2); fissures('rgba(90,170,200,.6)', 30, 3); }
-  else if (k === 'menhirs') { g.fillStyle = '#3a2f1e'; g.fillRect(0, 0, 1024, 1024); g.shadowColor = '#f0c060'; g.shadowBlur = 12; g.strokeStyle = '#f0c060'; g.lineWidth = 8; for (const r of [480, 380, 250]) { g.beginPath(); g.arc(512, 512, r, 0, Math.PI * 2); g.stroke(); } fissures('#c89a40', 25, 3); }
-  else if (k === 'echos') { g.fillStyle = '#1f1406'; g.fillRect(0, 0, 1024, 1024); g.shadowColor = '#ffc94a'; g.shadowBlur = 14; g.strokeStyle = '#ffd36a'; for (let r = 60; r < 520; r += 46) { g.lineWidth = r % 92 === 14 ? 6 : 2; g.beginPath(); g.arc(512, 512, r, 0, Math.PI * 2); g.stroke(); } }
-  else if (k === 'puits') { const d = g.createRadialGradient(512, 512, 10, 512, 512, 520); d.addColorStop(0, '#000000'); d.addColorStop(0.35, '#0a1030'); d.addColorStop(1, '#1b2a5a'); g.fillStyle = d; g.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 400; i++) { g.fillStyle = R() < 0.2 ? '#ffb37a' : '#ffffff'; g.globalAlpha = 0.3 + R() * 0.7; g.fillRect(R() * 1024, R() * 1024, 2 + R() * 3, 2 + R() * 3); } g.globalAlpha = 1; g.strokeStyle = 'rgba(255,179,122,.5)'; g.lineWidth = 3; for (let i = 0; i < 5; i++) { g.beginPath(); for (let a = 0; a < 14; a += 0.05) { const r = 30 + a * 34; g.lineTo(512 + Math.cos(a + i * 1.26) * r, 512 + Math.sin(a + i * 1.26) * r); } g.stroke(); } }
-  else if (k === 'miroirs') { g.fillStyle = '#16262a'; g.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 70; i++) { const x = R() * 1024, y = R() * 1024, s = 40 + R() * 120; g.fillStyle = `rgba(${150 + R() * 100},${230 + R() * 25},${210 + R() * 45},${0.12 + R() * 0.25})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + s, y + (R() - 0.5) * s); g.lineTo(x + (R() - 0.5) * s, y + s); g.closePath(); g.fill(); } g.shadowColor = '#b8fff0'; g.shadowBlur = 10; fissures('rgba(220,255,248,.8)', 40, 2); }
-  else { g.fillStyle = '#07030c'; g.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${90 + R() * 80},20,${140 + R() * 80},${0.3 + R() * 0.5})`; g.beginPath(); g.ellipse(R() * 1024, R() * 1024, 20 + R() * 90, 14 + R() * 60, R() * 3, 0, Math.PI * 2); g.fill(); } }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
 /* ---------------- La scène ---------------- */
 
 export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
@@ -215,12 +189,14 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
   scene.add(rebord);
   // Les aiguilles de roche autour, au loin, et des rochers qui flottent.
   const roche = new THREE.MeshStandardMaterial({ color: '#2b2735', roughness: 1, flatShading: true });
+  const pics = new THREE.Group();
+  scene.add(pics);
   for (let i = 0; i < 46; i++) {
     const a = R() * Math.PI * 2, d = Rar + 8 + R() * 50, h = 4 + R() * 22;
     const s = new THREE.Mesh(new THREE.ConeGeometry(1.5 + R() * 3, h, 5 + ((R() * 3) | 0)), roche);
     s.position.set(Math.cos(a) * d, h / 2 - 0.5, Math.sin(a) * d);
     s.rotation.set((R() - 0.5) * 0.2, R() * 3, (R() - 0.5) * 0.2);
-    scene.add(s);
+    pics.add(s);
   }
   const flottants = [];
   const runeFlot = new THREE.MeshBasicMaterial({ color: BASE.runes });
@@ -331,55 +307,8 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
   const dome = new THREE.Mesh(new THREE.SphereGeometry(Rar + 1.2, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
   dome.visible = false;
   scene.add(dome);
-  // Le sol de chaque Territoire, et ses pièces.
-  const solTerr = new THREE.Mesh(new THREE.CircleGeometry(Rar, 64), new THREE.MeshStandardMaterial({ transparent: true, opacity: 0, roughness: 0.4, metalness: 0.2, emissive: '#ffffff', emissiveIntensity: 0.9, depthWrite: false }));
-  solTerr.rotation.x = -Math.PI / 2; solTerr.position.y = 0.03;
-  scene.add(solTerr);
-  const texTerr = {};
-  const menhirs = new THREE.Group();
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
-    const g = new THREE.Group();
-    const mh = new THREE.Mesh(new THREE.BoxGeometry(1.1, 6, 0.8, 2, 4, 1), new THREE.MeshStandardMaterial({ color: '#6b5a3a', roughness: 0.95, flatShading: true }));
-    mh.position.y = 3;
-    const ru = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.5, 0.05), new THREE.MeshBasicMaterial({ color: '#f0c060' }));
-    ru.position.set(0, 3, 0.42);
-    g.add(mh, ru);
-    g.position.set(Math.cos(a) * (Rar - 0.3), 0, Math.sin(a) * (Rar - 0.3));
-    g.lookAt(0, 0, 0);
-    menhirs.add(g);
-  }
-  menhirs.visible = false;
-  scene.add(menhirs);
-  const tentacules = new THREE.Group();
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    const t = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.35, 7, 8, 6), new THREE.MeshStandardMaterial({ color: '#1a0a26', emissive: '#7a2ad0', emissiveIntensity: 0.6, roughness: 0.3 }));
-    t.geometry.translate(0, 3.5, 0);
-    t.position.set(Math.cos(a) * (Rar - 1), 0, Math.sin(a) * (Rar - 1));
-    t.userData.p = i;
-    tentacules.add(t);
-  }
-  tentacules.visible = false;
-  scene.add(tentacules);
-  // Le Palais des Miroirs : de grands panneaux de verre qui flottent autour de l'arène.
-  const miroirsDecor = new THREE.Group();
-  const verreMat = new THREE.MeshStandardMaterial({ color: '#d8fff6', emissive: '#5fe8c8', emissiveIntensity: 0.35, metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
-  const cadreMat = new THREE.MeshStandardMaterial({ color: '#b8c4cc', metalness: 0.8, roughness: 0.3, emissive: '#9ffcd8', emissiveIntensity: 0.25 });
-  for (let i = 0; i < 8; i++) {
-    const a = (i / 8) * Math.PI * 2;
-    const g = new THREE.Group();
-    const vitre = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.6), verreMat);
-    const cadre = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.06, 6, 4), cadreMat);
-    cadre.rotation.z = Math.PI / 4; cadre.scale.set(0.78, 1.25, 1);
-    g.add(vitre, cadre);
-    g.position.set(Math.cos(a) * (Rar - 1.6), 2.6, Math.sin(a) * (Rar - 1.6));
-    g.userData.a = -a + Math.PI / 2;
-    g.rotation.y = g.userData.a;
-    miroirsDecor.add(g);
-  }
-  miroirsDecor.visible = false;
-  scene.add(miroirsDecor);
+  // Le monde de chaque Territoire (sol, ciel, décor, lumières) : territoires3d.js.
+  const terr3d = creerTerritoires(scene, { Rar, qualite, fx });
 
   /* ---------------- Les objets du combat ---------------- */
   const projs = new Map(), murs = new Map(), mines = new Map(), runes = new Map(), ondes = new Map(), zones = new Map();
@@ -768,16 +697,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
       domeMat.uniforms.prog.value = domeProg * 1.001;
       domeMat.uniforms.temps.value = temps;
       domeMat.uniforms.force.value = domeForce * (tr && tr.phase === 'actif' && tr.t > TERRITOIRE.duree - 60 ? 0.5 + 0.5 * Math.sin(temps * 20) : 1);
-      if (!texTerr[terrCle]) texTerr[terrCle] = textureTerritoire(terrCle);
-      solTerr.material.map = texTerr[terrCle];
-      solTerr.material.emissiveMap = texTerr[terrCle];
-      solTerr.material.needsUpdate = solTerr.material.userData.k !== terrCle;
-      solTerr.material.userData.k = terrCle;
-      solTerr.material.color.set('#ffffff');
-      solTerr.material.emissive.set(terrCle === 'lac' ? '#8fcfe6' : '#ffffff');
-      solTerr.material.emissiveIntensity = terrCle === 'lac' ? 0.35 : 0.9;
     }
-    solTerr.material.opacity = terrK * 0.92;
     // Le ciel, la brume, la lumière.
     const ciel1 = new THREE.Color(BASE.ciel), ciel2 = new THREE.Color(BASE.horizon), br = new THREE.Color(BASE.brume), ru = new THREE.Color(BASE.runes);
     if (T) { ciel1.lerp(new THREE.Color(T.ciel), terrK); ciel2.lerp(new THREE.Color(T.brume), terrK); br.lerp(new THREE.Color(T.brume).multiplyScalar(0.5), terrK); ru.lerp(new THREE.Color(T.lumiere), terrK); }
@@ -791,36 +711,9 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
     accent.color.copy(ru);
     accent.intensity = 18 + terrK * 25;
     hemi.color.set('#8aa2ff').lerp(T ? new THREE.Color(T.lumiere) : new THREE.Color('#8aa2ff'), terrK * 0.6);
-    // Les pièces de chaque Territoire.
-    menhirs.visible = !!(terrCle === 'menhirs' && terrK > 0.01);
-    if (menhirs.visible) for (const g of menhirs.children) g.scale.y = lisse(terrK);
-    miroirsDecor.visible = !!(terrCle === 'miroirs' && terrK > 0.01);
-    if (miroirsDecor.visible) miroirsDecor.children.forEach((g, i) => { g.scale.setScalar(lisse(terrK)); g.position.y = 2.6 + Math.sin(temps * 0.8 + i) * 0.4; g.rotation.y = g.userData.a + Math.sin(temps * 0.5 + i) * 0.2; });
-    tentacules.visible = terrCle === 'encre' && terrK > 0.01;
-    if (tentacules.visible) for (const t of tentacules.children) { t.scale.y = terrK; t.rotation.z = Math.sin(temps * 1.5 + t.userData.p) * 0.4; t.rotation.x = Math.cos(temps * 1.2 + t.userData.p) * 0.3; }
-    if (terrK > 0.3 && terrCle) {
-      const n = terrCle === 'lac' ? 6 : 3;
-      for (let i = 0; i < n; i++) {
-        const a = R() * Math.PI * 2, r = Math.sqrt(R()) * Rar;
-        const p = new THREE.Vector3(Math.cos(a) * r, 0.1, Math.sin(a) * r);
-        if (terrCle === 'forge') fx.emettre({ p, v: new THREE.Vector3((R() - 0.5), 2 + R() * 4, (R() - 0.5)), couleur: R() < 0.5 ? '#ff7a1a' : '#ffd36a', taille: 0.25, vie: 1.4, frein: 0.3 });
-        else if (terrCle === 'lac') { p.y = 10 + R() * 6; fx.emettre({ p, v: new THREE.Vector3((R() - 0.5) * 0.6, -2 - R(), (R() - 0.5) * 0.6), couleur: '#ffffff', taille: 0.16, vie: 4, frein: 0 }); }
-        else if (terrCle === 'encre') fx.emettre({ p, v: new THREE.Vector3(0, 1 + R() * 3, 0), couleur: R() < 0.5 ? '#c56bff' : '#5a1a9a', taille: 0.35, vie: 1.5, frein: 0.5 });
-        else if (terrCle === 'menhirs') fx.emettre({ p, v: new THREE.Vector3((R() - 0.5), 0.6 + R(), (R() - 0.5)), couleur: '#f0c060', taille: 0.3, vie: 1.2, frein: 0.5 });
-        else if (terrCle === 'puits') { p.y = 0.5 + R() * 8; fx.emettre({ p, v: new THREE.Vector3(-p.z * 0.08, 0.15, p.x * 0.08), couleur: R() < 0.3 ? '#ffb37a' : '#ffffff', taille: 0.08 + R() * 0.12, vie: 2.5, frein: 0 }); }
-        else if (terrCle === 'miroirs') { p.y = 0.5 + R() * 4; fx.emettre({ p, v: new THREE.Vector3((R() - 0.5) * 0.4, 0.3, (R() - 0.5) * 0.4), couleur: R() < 0.5 ? '#b8fff0' : '#ffd8f6', taille: 0.12, vie: 1.6, frein: 0.2 }); }
-      }
-      // L'Arène des Échos : des cercles d'or partent du centre, comme le son d'une cloche.
-      if (terrCle === 'echos' && R() < dt * 1.6) fx.anneau(new THREE.Vector3(0, 0.15, 0), { couleur: '#ffd36a', rayon: Rar, duree: 1.4, depart: 0.5, opacite: 0.7 });
-      // Le Ciel Fendu : la foudre tombe du dôme.
-      if (terrCle === 'ciel' && R() < dt * 3.5) {
-        const a = R() * Math.PI * 2, r = R() * Rar * 0.9;
-        const bas = new THREE.Vector3(Math.cos(a) * r, 0, Math.sin(a) * r);
-        fx.eclair(bas.clone().add(new THREE.Vector3((R() - 0.5) * 4, Rar * 0.9, (R() - 0.5) * 4)), bas, '#8fefff', { epaisseur: 0.14, duree: 0.25, branches: 3 });
-        fx.eclat(bas.clone().setY(2), '#8fefff', 40, 0.2, 20);
-        flashCiel = 1;
-      }
-    }
+    // Le monde du Territoire, et les aiguilles de roche qui s'enfoncent quand il n'en a pas.
+    terr3d.maj(terrCle, terrK, temps, dt, { brume: brume.color, eclat: flashCiel, flash: (v) => { flashCiel = Math.max(flashCiel, v); } });
+    pics.position.y = terrCle === 'ciel' || terrCle === 'puits' || terrCle === 'encre' ? -terrK * 40 : 0;
     // Le Choc : deux faisceaux qui se poussent.
     const enChoc = !!(tr && tr.phase === 'choc');
     choc.coeur.visible = enChoc;
