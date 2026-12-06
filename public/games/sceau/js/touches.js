@@ -27,12 +27,11 @@ export const ACTIONS = [
   ['saut', 'Saut', T.J, 'Space', 'Deux fois : le double saut (pour passer les ondes)'],
   ['dash', 'Esquive', T.D, 'ShiftLeft', 'Un bond intouchable ; les charges reviennent seules'],
   ['frappe', 'Frappe', T.A, 'KeyJ', 'Trois coups. Relance pile quand ça touche : la FÊLURE'],
-  ['eclair', 'Éclair', T.E, 'KeyK', 'Instantané : brise une boule de feu ou un signe en préparation'],
-  ['feu', 'Boule de feu', T.F, 'KeyL', 'Tenir pour charger, lâcher pour lancer'],
+  ['eclair', 'Sort 1', T.E, 'KeyK', 'Le premier sort de ton sorcier (le plus rapide)'],
+  ['feu', 'Sort 2', T.F, 'KeyL', 'Le deuxième sort (certains se chargent : tenir, puis lâcher)'],
   ['bouclier', 'Bouclier', T.B, 'KeyU', 'Tenir. Levé au dernier moment : il renvoie le projectile'],
-  ['givre', 'Givre', T.I, 'KeyI', 'Un trait glacé qui ralentit'],
-  ['mur', 'Mur de pierre', T.M, 'KeyO', 'Il arrête les sorts (et se casse)'],
-  ['mine', 'Mine', T.N, 'KeyH', 'Posée à tes pieds ; elle saute sous l’adversaire'],
+  ['givre', 'Sort 3', T.I, 'KeyI', 'Le troisième sort'],
+  ['mur', 'Sort 4', T.M, 'KeyO', 'Le quatrième sort'],
   ['territoire', 'Territoire', T.U, 'KeyE', 'Jauge pleine : le signe, puis le dôme se referme'],
 ];
 const DEFAUT = Object.fromEntries(ACTIONS.map(([a, , , c]) => [a, c]));
@@ -159,7 +158,6 @@ function manette() {
     if (btn(4)) m |= T.B;
     if (btn(7)) m |= T.I;
     if (btn(6)) m |= T.M;
-    if (btn(13)) m |= T.N;
     if (btn(12) || btn(10) || btn(11)) m |= T.U;
     const start = btn(9);
     if (start && !startAvant) surPause?.();

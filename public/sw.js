@@ -10,7 +10,7 @@
  * plus cher qu'une poignée de millisecondes de latence.
  */
 
-const VERSION = 'v228';
+const VERSION = 'v229';
 const CACHE = `insert-coin-${VERSION}`;
 
 /** Coquille de l'application : tout ce qu'il faut pour jouer hors connexion. */
@@ -222,6 +222,7 @@ const SHELL = [
   '/games/sceau/js/enligne.js',
   '/shared/sceau/regles.js',
   '/shared/sceau/sorciers.js',
+  '/shared/sceau/sorts.js',
   '/shared/sceau/combat.js',
   '/shared/sceau/ia.js',
   '/games/street-combat/',

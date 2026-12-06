@@ -11,6 +11,7 @@ import assert from 'node:assert/strict';
 
 import { creerCombat, pas, empreinte, simuler, reparerDecor, T, SORTS, TERRITOIRE, MANCHE } from '../public/shared/sceau/combat.js';
 import { SORCIERS, SORCIER, TERRITOIRES, BOSS } from '../public/shared/sceau/sorciers.js';
+import { SORTS_PERSO } from '../public/shared/sceau/sorts.js';
 import { FELURE, PASSIFS } from '../public/shared/sceau/regles.js';
 import { creerSession } from '../public/shared/rollback.js';
 import * as serveur from '../server/sceau.js';
@@ -68,10 +69,10 @@ test('se déplacer relativement à l’adversaire, sauter deux fois, esquiver', 
   assert.ok(m.c[0].iframe > 0);
 });
 
-test('l’éclair brise une boule de feu en préparation', () => {
-  const m = face(10);
+test('l’éclair de Corentin brise la boule de feu d’Ysolde en préparation', () => {
+  const m = face(10, ['corentin', 'ysolde']);
   jouer(m, 20, 0, T.F);
-  assert.equal(m.c[1].action.k, 'feu');
+  assert.equal(m.c[1].action.k, 'charge');
   const evs = jouer(m, 1, T.E, T.F);
   assert.ok(evs.some((e) => e.type === 'interrompu'));
   assert.equal(m.c[1].action, null);
@@ -80,19 +81,19 @@ test('l’éclair brise une boule de feu en préparation', () => {
 
 test('la boule de feu chargée part plus forte', () => {
   const m = face(10);
-  jouer(m, 80, 0, T.F);
+  jouer(m, 80, T.F);
   const evs = jouer(m, 2, 0, 0);
   const p = m.proj.find((x) => x.k === 'feu');
-  assert.ok(evs.some((e) => e.type === 'feu'));
+  assert.ok(evs.some((e) => e.type === 'tir' && e.nom === 'feu'));
   assert.ok(p.charge > 0.95);
-  const avant = m.c[0].pv;
+  const avant = m.c[1].pv;
   jouer(m, 60);
-  assert.ok(m.c[0].pv <= avant - 20, `${avant} → ${m.c[0].pv}`);
+  assert.ok(m.c[1].pv <= avant - 20, `${avant} → ${m.c[1].pv}`);
 });
 
 test('le bouclier levé au dernier moment renvoie le projectile', () => {
-  const m = face(10);
-  jouer(m, 1, 0, T.I);           // un givre part vers le joueur 0
+  const m = face(10, ['ysolde', 'maelle']);
+  jouer(m, 1, 0, T.F);           // une lance de givre part vers le joueur 0
   const p = m.proj[0];
   // On attend qu'il soit tout près, puis on lève le bouclier.
   let i = 0;
@@ -107,17 +108,17 @@ test('le bouclier levé au dernier moment renvoie le projectile', () => {
 });
 
 test('le bouclier tenu trop tôt bloque sans renvoyer', () => {
-  const m = face(10);
-  jouer(m, 1, T.B, T.I);
+  const m = face(10, ['ysolde', 'maelle']);
+  jouer(m, 1, T.B, T.F);
   const evs = jouer(m, 40, T.B);
   assert.ok(evs.some((e) => e.type === 'bloque'));
   assert.ok(!evs.some((e) => e.type === 'parade'));
   assert.equal(m.c[0].pv, m.c[0].pvMax);
 });
 
-test('le mur arrête l’éclair et la boule de feu ; il casse', () => {
-  const m = face(10);
-  jouer(m, 1, T.M);
+test('le rempart de Tobias arrête l’éclair ; il s’abîme', () => {
+  const m = face(10, ['tobias', 'corentin']);
+  jouer(m, 1, T.I);
   assert.equal(m.murs.length, 1);
   jouer(m, 20);
   const evs = jouer(m, 1, 0, T.E);
@@ -126,9 +127,9 @@ test('le mur arrête l’éclair et la boule de feu ; il casse', () => {
   assert.ok(m.murs[0].pv < m.murs[0].pvMax);
 });
 
-test('la mine saute sous l’adversaire', () => {
-  const m = face(10);
-  jouer(m, 1, T.N);
+test('la mine d’encre de Sélène saute sous l’adversaire', () => {
+  const m = face(10, ['selene', 'ysolde']);
+  jouer(m, 1, T.F);
   jouer(m, SORTS.mine.arme + 2);
   // L'adversaire marche dessus.
   const evs = jouer(m, 120, 0, T.h);
@@ -136,9 +137,9 @@ test('la mine saute sous l’adversaire', () => {
   assert.ok(m.c[1].pv < m.c[1].pvMax);
 });
 
-test('le givre ralentit', () => {
-  const m = face(8);
-  jouer(m, 1, T.I);
+test('la lance de givre de Maëlle ralentit', () => {
+  const m = face(8, ['maelle', 'ysolde']);
+  jouer(m, 1, T.F);
   jouer(m, 30);
   assert.ok(m.c[1].lent > 0);
   assert.ok(m.c[1].pv < m.c[1].pvMax);
@@ -185,7 +186,7 @@ test('le Territoire : signe, dôme (le monde attend), règles, fin', () => {
   // Ses coups touchent forcément : le bouclier n'y peut rien.
   jouer(m, 30, 0, T.B);
   const pv = m.c[1].pv;
-  jouer(m, 1, T.E, T.B);
+  jouer(m, 30, (i) => (i === 0 ? T.F : 0), T.B);
   assert.ok(m.c[1].pv < pv);
   evs = jouer(m, TERRITOIRE.duree);
   assert.ok(evs.some((e) => e.type === 'territoire-fin'));
@@ -193,7 +194,7 @@ test('le Territoire : signe, dôme (le monde attend), règles, fin', () => {
 });
 
 test('l’éclair brise le signe du Territoire', () => {
-  const m = face(10);
+  const m = face(10, ['corentin', 'ysolde']);
   m.c[1].jauge = 100;
   jouer(m, 1, 0, T.U);
   jouer(m, 10);
@@ -392,15 +393,15 @@ test('L’Arène des Échos : le coup refrappe une demi-seconde plus tard', () =
   assert.ok(m.c[1].pv < pv, 'l’écho fait mal');
 });
 
-test('Isaure : le sort lancé sur elle se met en orbite, Feu le relance', () => {
+test('Isaure : le sort lancé sur elle se met en orbite, Sort 1 le relance', () => {
   const m = face(10, ['ysolde', 'isaure']);
-  jouer(m, 1, T.F);
+  jouer(m, 30, T.F);
   let evs = jouer(m, 40);
   assert.ok(evs.some((e) => e.type === 'capture'));
   assert.ok(m.c[1].orbite);
   assert.equal(m.c[1].pv, m.c[1].pvMax);
   const pv = m.c[0].pv;
-  evs = jouer(m, 1, 0, T.F);
+  evs = jouer(m, 1, 0, T.E);
   assert.ok(evs.some((e) => e.type === 'relance'));
   assert.equal(m.c[1].orbite, null);
   jouer(m, 40);
@@ -420,10 +421,10 @@ test('Le Puits des Étoiles : l’adversaire flotte et glisse ; Isaure saute dan
   assert.ok(m.c[1].y < m.c[0].y, 'elle est passée dans son dos');
 });
 
-test('Aldric : son givre ricoche sur un pilier', () => {
+test('Aldric : son éclat ricoche sur un pilier', () => {
   const m = face(10, ['aldric', 'ysolde']);
   m.decor = [{ id: 999, k: 'pilier', x: 0, y: 0, r: 0.8, h: 5, pv: 70, pvMax: 70, casse: 0 }];
-  jouer(m, 1, T.I);
+  jouer(m, 1, T.E);
   const evs = jouer(m, 25);
   assert.ok(evs.some((e) => e.type === 'ricochet'));
   assert.ok(m.proj.length === 1 || evs.some((e) => e.type === 'touche'), 'il continue après le rebond');
@@ -432,12 +433,97 @@ test('Aldric : son givre ricoche sur un pilier', () => {
 test('Le Palais des Miroirs : chaque sort part deux fois, depuis un reflet', () => {
   const m = face(10, ['aldric', 'ysolde']);
   ouvrir(m, 0, 'miroirs');
-  let evs = jouer(m, 1, T.I);
-  assert.equal(evs.filter((e) => e.type === 'givre').length, 2);
+  let evs = jouer(m, 1, T.E);
+  assert.equal(evs.filter((e) => e.type === 'tir').length, 2);
+  assert.ok(evs.some((e) => e.type === 'tir' && e.texte === 'reflet'));
   assert.ok(m.proj.some((p) => p.reflet));
   jouer(m, 30);
-  evs = jouer(m, 1, T.E);
+  evs = jouer(m, 1, T.F);
   assert.ok(evs.some((e) => e.type === 'eclair' && e.texte === 'reflet'));
+});
+
+/* ---------------- Les sorts de chacun ---------------- */
+
+test('chaque sorcier a quatre sorts à lui, aucun en commun', () => {
+  const vus = new Set();
+  for (const s of SORCIERS) {
+    assert.equal(s.sorts.length, 4, s.id);
+    for (const id of s.sorts) {
+      assert.ok(SORTS_PERSO[id], id);
+      assert.ok(!vus.has(id), `${id} est déjà pris`);
+      vus.add(id);
+    }
+  }
+});
+
+test('tous les sorts partent (32), chacun avec sa recharge', () => {
+  for (const s of SORCIERS) {
+    [T.E, T.F, T.I, T.M].forEach((bit, i) => {
+      const m = face(4, [s.id, 'tobias']);
+      let parti = false;
+      for (let k = 0; k < 70 && !parti; k++) { pas(m, [k < 60 ? bit : 0, 0]); parti = m.c[0].rec['s' + i] > 0; }
+      assert.ok(parti, `${s.id} sort ${i + 1}`);
+    });
+  }
+});
+
+test('le séisme de Tobias : une onde au sol, qu’on saute', () => {
+  const m = face(6, ['tobias', 'ysolde']);
+  jouer(m, 1, T.M);
+  assert.equal(m.ondes.length, 1);
+  jouer(m, 40);
+  assert.ok(m.c[1].pv < m.c[1].pvMax, 'touché au sol');
+  const m2 = face(6, ['tobias', 'ysolde']);
+  jouer(m2, 1, T.M);
+  jouer(m2, 40, 0, (i) => (i === 14 ? T.J : 0));
+  assert.equal(m2.c[1].pv, m2.c[1].pvMax, 'sauté');
+});
+
+test('la paume de Bastien : un souffle de près, rien de loin', () => {
+  const m = face(3, ['bastien', 'ysolde']);
+  assert.ok(jouer(m, 2, T.E).some((e) => e.type === 'souffle'));
+  assert.ok(m.c[1].pv < m.c[1].pvMax);
+  const loin = face(9, ['bastien', 'ysolde']);
+  jouer(loin, 2, T.E);
+  assert.equal(loin.c[1].pv, loin.c[1].pvMax);
+});
+
+test('la garde de Bastien contre une frappe', () => {
+  const m = face(1.6, ['bastien', 'ysolde']);
+  jouer(m, 1, T.M, T.A);
+  const evs = jouer(m, 30);
+  assert.ok(evs.some((e) => e.type === 'contre'));
+  assert.equal(m.c[0].pv, m.c[0].pvMax);
+  assert.ok(m.c[1].pv < m.c[1].pvMax);
+});
+
+test('le fil de Sélène attire l’adversaire', () => {
+  const m = face(9, ['selene', 'ysolde']);
+  const evs = jouer(m, 1, T.I);
+  assert.ok(evs.some((e) => e.type === 'attire' && e.texte === 'touche'));
+  assert.ok(m.c[1].y - m.c[0].y < 4);
+});
+
+test('le petit puits d’Isaure : une zone qui attire, puis s’efface', () => {
+  const m = face(8, ['isaure', 'ysolde']);
+  jouer(m, 1, T.F);
+  assert.equal(m.zones.length, 1);
+  const z = m.zones[0];
+  m.c[1].x = z.x + 2;
+  jouer(m, 20);
+  assert.ok(Math.abs(m.c[1].x - z.x) < 2, 'attiré vers le centre');
+  jouer(m, SORTS_PERSO.puits.vie);
+  assert.equal(m.zones.length, 0);
+});
+
+test('les bonds : Corentin avance d’un coup, Isaure passe dans le dos', () => {
+  const m = face(10, ['corentin', 'ysolde']);
+  const y0 = m.c[0].y;
+  jouer(m, 2, T.M | T.h);
+  assert.ok(m.c[0].y > y0 + 3);
+  const n = face(6, ['isaure', 'ysolde']);
+  assert.ok(jouer(n, 2, T.M).some((e) => e.type === 'teleport'));
+  assert.ok(n.c[0].y > n.c[1].y, 'derrière lui');
 });
 
 /* ---------------- L'équilibre ---------------- */

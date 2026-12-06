@@ -1,0 +1,79 @@
+/**
+ * SCEAU — les sorts propres à chaque sorcier (tous inventés).
+ *
+ * Chaque sorcier a quatre sorts à lui, sur les touches Sort 1 à Sort 4
+ * (K, L, I, O par défaut) ; la frappe, le saut, l'esquive, le bouclier et le
+ * Territoire sont communs à tous.
+ *
+ * Un sort est fait d'un « genre » (ce que le moteur sait faire) et de ses
+ * chiffres :
+ *   rayon      instantané, de la main à l'adversaire (arrêté par murs et piliers, sauf traverse)
+ *   projectile part droit devant (charge : on tient la touche ; nombre : en éventail)
+ *   mur        se lève devant (brule, renvoie, lent : ce qu'il fait au contact)
+ *   mine       posée sous soi, saute quand l'autre passe
+ *   onde       un cercle qui court au sol depuis soi (on la saute)
+ *   souffle    un coup de zone, tout de suite (angle : cosinus du cône, -1 = tout autour)
+ *   bond       se déplacer d'un coup (ruee : on fonce et on frappe au passage ; sinon on apparaît ailleurs)
+ *   attire     tire l'adversaire jusqu'à soi
+ *   zone       une flaque qui reste (lent, attire, dg régulier)
+ *   garde      une posture : le prochain coup reçu est rendu
+ *
+ * ia : { poids, dMin, dMax } pour l'ordinateur. look : pour l'affichage.
+ * Module partagé, sans DOM.
+ */
+
+export const SORTS_PERSO = {
+  /* ---- Ysolde, le feu ---- */
+  etincelles: { nom: 'Étincelles', icone: '✨', genre: 'projectile', rec: 66, dg: 5, v: 26, r: 0.22, nombre: 3, ecart: 0.12, guide: 0.02, vie: 60, look: 'etincelle', ia: { poids: 0.45, dMin: 3, dMax: 14 } },
+  'boule-feu': { nom: 'Boule de feu', icone: '🔥', genre: 'projectile', rec: 150, charge: { duree: 72, max: 100, dgMin: 8, dgMax: 30, rMin: 0.35, rMax: 0.85 }, v: 20, guide: 0.03, ex: 1.5, exMax: 3, vie: 150, look: 'feu', ia: { poids: 0.5, dMin: 5, dMax: 20 } },
+  'mur-flammes': { nom: 'Mur de flammes', icone: '🧱', genre: 'mur', rec: 320, pv: 40, vie: 330, brule: 2, look: 'flamme', ia: { poids: 0.1, dMin: 4, dMax: 12 } },
+  'bond-braise': { nom: 'Bond de braise', icone: '💥', genre: 'bond', rec: 240, vers: 'avant', distance: 6, explose: { dg: 9, rayon: 2.2 }, iframe: 12, ia: { poids: 0.2, dMin: 5, dMax: 9 } },
+
+  /* ---- Corentin, la foudre ---- */
+  eclair: { nom: 'Éclair', icone: '⚡', genre: 'rayon', rec: 90, dg: 3, etourdi: 12, portee: 30, look: 'foudre', ia: { poids: 0.5, dMin: 0, dMax: 28 } },
+  chaine: { nom: 'Foudre en chaîne', icone: '🌩️', genre: 'rayon', rec: 240, dg: 4, etourdi: 10, portee: 22, double: 14, look: 'foudre', ia: { poids: 0.3, dMin: 0, dMax: 20 } },
+  statique: { nom: 'Champ statique', icone: '💠', genre: 'mine', rec: 200, dg: 6, rayon: 1.8, etourdi: 45, kbz: 2, max: 2, look: 'statique', ia: { poids: 0.15, dMin: 0, dMax: 6 } },
+  'pas-eclair': { nom: 'Pas d’éclair', icone: '💨', genre: 'bond', rec: 170, vers: 'mouvement', distance: 6.5, iframe: 14, ia: { poids: 0.1, dMin: 0, dMax: 4 } },
+
+  /* ---- Maëlle, le givre ---- */
+  aiguilles: { nom: 'Aiguilles de givre', icone: '❄️', genre: 'projectile', rec: 66, dg: 4, v: 30, r: 0.22, nombre: 3, ecart: 0.07, guide: 0.02, vie: 70, lent: 70, lentK: 0.3, look: 'aiguille', ia: { poids: 0.45, dMin: 3, dMax: 18 } },
+  'lance-givre': { nom: 'Lance de givre', icone: '🧊', genre: 'projectile', rec: 160, dg: 12, v: 28, r: 0.32, guide: 0.02, vie: 90, lent: 170, lentK: 0.5, look: 'givre', ia: { poids: 0.4, dMin: 3, dMax: 22 } },
+  'mur-glace': { nom: 'Mur de glace', icone: '🧱', genre: 'mur', rec: 300, pv: 70, vie: 480, lent: 90, look: 'glace', ia: { poids: 0.1, dMin: 5, dMax: 14 } },
+  'sol-gele': { nom: 'Sol gelé', icone: '🌨️', genre: 'zone', rec: 360, ou: 'soi', rayon: 4.5, vie: 200, lent: 0.5, look: 'givre', ia: { poids: 0.2, dMin: 0, dMax: 4 } },
+
+  /* ---- Tobias, la pierre ---- */
+  'jet-pierre': { nom: 'Jet de pierre', icone: '🪨', genre: 'projectile', rec: 78, dg: 7, v: 19, r: 0.4, guide: 0.02, vie: 90, kb: 7, etourdi: 10, look: 'pierre', ia: { poids: 0.4, dMin: 3, dMax: 16 } },
+  rocher: { nom: 'Rocher', icone: '⛰️', genre: 'projectile', rec: 210, charge: { duree: 80, max: 110, dgMin: 10, dgMax: 28, rMin: 0.55, rMax: 1 }, v: 15, guide: 0.025, ex: 2, exMax: 3, vie: 160, kb: 8, look: 'rocher', ia: { poids: 0.35, dMin: 4, dMax: 18 } },
+  rempart: { nom: 'Rempart', icone: '🧱', genre: 'mur', rec: 200, pv: 130, vie: 520, demi: 2.6, look: 'pierre', ia: { poids: 0.15, dMin: 5, dMax: 16 } },
+  seisme: { nom: 'Séisme', icone: '🌋', genre: 'onde', rec: 300, dg: 12, v: 11, portee: 11, kbz: 6, etourdi: 22, look: 'pierre', ia: { poids: 0.3, dMin: 2, dMax: 9 } },
+
+  /* ---- Sélène, l'encre ---- */
+  'trait-encre': { nom: 'Trait d’encre', icone: '🖋️', genre: 'projectile', rec: 66, dg: 5, v: 30, r: 0.24, guide: 0.02, vie: 60, lent: 45, lentK: 0.25, look: 'encre', ia: { poids: 0.4, dMin: 3, dMax: 16 } },
+  'mine-encre': { nom: 'Mine d’encre', icone: '💠', genre: 'mine', rec: 110, dg: 12, rayon: 1.5, etourdi: 20, kbz: 7, max: 4, look: 'encre', ia: { poids: 0.3, dMin: 0, dMax: 6 } },
+  fil: { nom: 'Fil d’encre', icone: '🪝', genre: 'attire', rec: 260, portee: 12, dg: 3, etourdi: 22, look: 'encre', ia: { poids: 0.35, dMin: 5, dMax: 12 } },
+  plongee: { nom: 'Plongée d’ombre', icone: '🕳️', genre: 'bond', rec: 220, vers: 'mine', distance: 5, iframe: 16, ia: { poids: 0.1, dMin: 0, dMax: 5 } },
+
+  /* ---- Bastien, l'onde ---- */
+  paume: { nom: 'Paume d’onde', icone: '🔔', genre: 'souffle', rec: 70, dg: 7, portee: 4.5, angle: 0.6, kb: 9, etourdi: 14, look: 'onde', ia: { poids: 0.5, dMin: 0, dMax: 4.2 } },
+  gong: { nom: 'Grand Gong', icone: '🥁', genre: 'souffle', rec: 210, charge: { duree: 70, max: 100, dgMin: 8, dgMax: 22, rMin: 3, rMax: 6.5 }, angle: -1, kb: 10, kbz: 5, etourdi: 20, look: 'onde', ia: { poids: 0.3, dMin: 0, dMax: 5 } },
+  ruee: { nom: 'Ruée', icone: '🦬', genre: 'bond', rec: 170, vers: 'ruee', distance: 7.5, dg: 10, kb: 8, etourdi: 22, iframe: 6, ia: { poids: 0.4, dMin: 4, dMax: 9 } },
+  garde: { nom: 'Garde de bronze', icone: '🛎️', genre: 'garde', rec: 240, duree: 50, contre: 12, etourdi: 34, ia: { poids: 0, dMin: 0, dMax: 3 } },
+
+  /* ---- Isaure, la gravité ---- */
+  meteore: { nom: 'Météore', icone: '☄️', genre: 'projectile', rec: 70, dg: 6, v: 26, r: 0.35, guide: 0.02, vie: 80, look: 'meteore', ia: { poids: 0.45, dMin: 3, dMax: 20 } },
+  puits: { nom: 'Petit puits', icone: '🌀', genre: 'zone', rec: 260, ou: 'cible', rayon: 3, vie: 130, attire: 3.6, lent: 0.25, look: 'puits', ia: { poids: 0.3, dMin: 4, dMax: 18 } },
+  allegement: { nom: 'Allègement', icone: '🎈', genre: 'rayon', rec: 210, dg: 4, etourdi: 36, kbz: 10, portee: 20, look: 'gravite', ia: { poids: 0.25, dMin: 0, dMax: 18 } },
+  'pas-etoile': { nom: 'Pas d’étoile', icone: '🌠', genre: 'bond', rec: 260, vers: 'dos', distance: 2, iframe: 12, ia: { poids: 0.1, dMin: 3, dMax: 12 } },
+
+  /* ---- Aldric, le verre ---- */
+  eclat: { nom: 'Éclat', icone: '🔷', genre: 'projectile', rec: 60, dg: 5, v: 26, r: 0.24, guide: 0.02, vie: 90, rebonds: 1, look: 'eclat', ia: { poids: 0.45, dMin: 3, dMax: 20 } },
+  prisme: { nom: 'Rayon prismatique', icone: '🌈', genre: 'rayon', rec: 190, dg: 7, etourdi: 12, portee: 26, traverse: true, look: 'prisme', ia: { poids: 0.35, dMin: 0, dMax: 25 } },
+  'mur-miroir': { nom: 'Mur miroir', icone: '🪞', genre: 'mur', rec: 320, pv: 50, vie: 360, renvoie: true, look: 'miroir', ia: { poids: 0.15, dMin: 6, dMax: 16 } },
+  reflet: { nom: 'Pas de côté', icone: '👥', genre: 'bond', rec: 200, vers: 'cote', distance: 4.5, iframe: 16, ia: { poids: 0.1, dMin: 0, dMax: 5 } },
+};
+
+/** Le rocher du boss (même moteur que les projectiles des sorciers). */
+export const ROCHER_BOSS = { nom: 'Rocher', genre: 'projectile', dg: 20, v: 15, r: 0.9, guide: 0.025, ex: 2, vie: 160, kb: 7, look: 'rocher' };
+
+/** Les sorts d'un sorcier, dans l'ordre des touches. */
+export const sortsDe = (s) => s.sorts.map((id) => ({ id, ...SORTS_PERSO[id] }));

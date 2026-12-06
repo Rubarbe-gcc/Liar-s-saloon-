@@ -8,6 +8,7 @@
  */
 
 import { SORCIERS, SORCIER, BOSS, DIFFICULTES, TERRITOIRES } from '../../../shared/sceau/sorciers.js';
+import { sortsDe } from '../../../shared/sceau/sorts.js';
 import { creerCombat, pas, chronoTexte, tempsTexte, reparerDecor, FPS, MANCHE, TERRITOIRE } from '../../../shared/sceau/combat.js';
 import { NIVEAUX } from '../../../shared/sceau/ia.js';
 import { CINE } from '../../../shared/sceau/regles.js';
@@ -89,7 +90,7 @@ function fiche(id) {
   const s = SORCIER[id];
   $('fiche').style.setProperty('--c1', s.couleurs.accent);
   $('fiche').innerHTML = `<div class="tete">${portrait(s, 46)}<span><b>${s.nom} · « ${s.surnom} »</b><br><small>${ELEMENTS[s.element]} · Frappe : ${s.frappe}</small></span></div>
-    <p>${s.style}</p><div class="terr"><strong>Territoire : ${s.territoire.nom}</strong><p>${s.territoire.effet} Et ses coups y touchent forcément.</p></div><p class="devise">« ${s.devise} »</p>`;
+    <p>${s.style}</p><ul class="kit">${sortsDe(s).map((sp, i) => `<li><kbd>${touches.nomTouche(touches.toucheDe(TOUCHES_SORTS[i]))}</kbd> ${sp.icone} ${sp.nom}</li>`).join('')}</ul><div class="terr"><strong>Territoire : ${s.territoire.nom}</strong><p>${s.territoire.effet} Et ses coups y touchent forcément.</p></div><p class="devise">« ${s.devise} »</p>`;
 }
 
 const segments = (id, valeurs, actuel) => `<div class="segments" id="${id}">${valeurs.map(([v, nom]) => `<button data-v="${v}" class="${String(v) === String(actuel) ? 'oui' : ''}">${nom}</button>`).join('')}</div>`;
@@ -181,7 +182,10 @@ let P = null;
 let raf = 0;
 let enPause = false;
 
-const ICONES = [['dash', '💨', 'dash'], ['frappe', '👊', null], ['eclair', '⚡', 'eclair'], ['feu', '🔥', 'feu'], ['bouclier', '🛡️', 'bouclier'], ['givre', '❄️', 'givre'], ['mur', '🧱', 'mur'], ['mine', '💠', 'mine'], ['territoire', '🌀', null]];
+/** La barre de sorts : [touche, icône, recharge, nom]. Les quatre sorts dépendent du sorcier. */
+const TOUCHES_SORTS = ['eclair', 'feu', 'givre', 'mur'];
+let ICONES = [];
+const iconesDe = (s) => [['dash', '💨', 'dash', 'Esquive'], ['frappe', '👊', null, s.frappe], ...sortsDe(s).map((sp, i) => [TOUCHES_SORTS[i], sp.icone, 's' + i, sp.nom]), ['bouclier', '🛡️', 'bouclier', 'Bouclier'], ['territoire', '🌀', null, s.territoire.nom]];
 
 function lancerCombat(o) {
   arreterCombat();
@@ -205,9 +209,11 @@ function lancerCombat(o) {
   if (hautBoss) $('boss-nom').textContent = `${BOSS[m.c[1].id].nom.toUpperCase()} · ${BOSS[m.c[1].id].titre}`;
   const moi = SORCIER[m.c[local].id];
   $('sorts').style.setProperty('--c1', moi.couleurs.accent);
-  $('sorts').innerHTML = ICONES.map(([k, ic]) => {
+  ICONES = iconesDe(moi);
+  sortsDe(moi).forEach((sp, i) => { const b = document.querySelector(`.bj[data-t="${'EFIM'[i]}"] span`); if (b) b.textContent = `${sp.icone} ${sp.nom.split(' ')[0]}`; });
+  $('sorts').innerHTML = ICONES.map(([k, ic, , nom]) => {
     const t = touches.ACTIONS.find((a) => a[0] === k);
-    return `<div class="sort${k === 'territoire' ? ' terr' : ''}" id="sort-${k}">${ic}<i class="rec"></i><kbd>${t ? touches.nomTouche(touches.toucheDe(k)) : ''}</kbd>${k === 'dash' ? '<span class="n"></span>' : ''}</div>`;
+    return `<div class="sort${k === 'territoire' ? ' terr' : ''}" id="sort-${k}" title="${nom}">${ic}<i class="rec"></i><kbd>${t ? touches.nomTouche(touches.toucheDe(k)) : ''}</kbd>${k === 'dash' ? '<span class="n"></span>' : ''}</div>`;
   }).join('');
   $('p-bac').classList.toggle('cache', m.mode !== 'bac');
   $('p-quitter').textContent = o.mode === 'enligne' ? 'Abandonner le combat' : 'Quitter le combat';
@@ -333,7 +339,15 @@ function reagir(evs) {
       case 'teleport': S.dash(); break;
       case 'ricochet': S.tape(); break;
       case 'eclair': S.eclair(); break;
-      case 'feu-charge': if (ev.joueur === L) S.feuCharge(); break;
+      case 'charge': if (ev.joueur === L) S.feuCharge(); break;
+      case 'tir': if (ev.nom === 'givre' || ev.nom === 'aiguille' || ev.nom === 'eclat') S.givre(); else S.feu(ev.texte === 'max'); break;
+      case 'souffle': S.gong(); break;
+      case 'attire': S.givre(); break;
+      case 'ruee': S.dash(); break;
+      case 'garde': S.bouclier(); break;
+      case 'contre': S.parade(); bandeau('Contre !', 'La garde rend le coup', couleurDe(m.c[ev.joueur])); break;
+      case 'zone': S.mine(); break;
+      case 'onde': S.pas(); break;
       case 'feu': S.feu(ev.texte === 'max'); break;
       case 'explosion': S.explosion(ev.texte === 'max' || ev.nom === 'rocher'); break;
       case 'bouclier': S.bouclier(); break;
@@ -348,7 +362,7 @@ function reagir(evs) {
       case 'dash': S.dash(); break;
       case 'saut': if (ev.joueur === L) S.saut(); break;
       case 'saut2': S.saut2(); break;
-      case 'interrompu': if (ev.joueur === L || m.c[1 - ev.joueur]?.ctrl === 'humain') bandeau('Brisé !', 'Boule de feu interrompue'); break;
+      case 'interrompu': if (ev.joueur === L || m.c[1 - ev.joueur]?.ctrl === 'humain') bandeau('Brisé !', 'Sort interrompu'); break;
       case 'signe':
         S.signe();
         alerte(ev.joueur === L ? 'Le signe… ne te fais pas toucher !' : `${nomCourt(ev.joueur)} ouvre son Territoire : un ÉCLAIR brise le sceau !`);

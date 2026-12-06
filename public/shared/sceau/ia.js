@@ -8,6 +8,12 @@
 
 import { T, hasard, dist2 } from './regles.js';
 import { SORCIER } from './sorciers.js';
+import { sortsDe } from './sorts.js';
+
+/** Les touches des quatre sorts (même ordre que le moteur). */
+const SLOTS = [T.E, T.F, T.I, T.M];
+const KITS = {};
+const kit = (c) => (KITS[c.id] ||= sortsDe(SORCIER[c.id]));
 
 /** Les trois niveaux : le temps de réaction (images), la chance de parer, d'esquiver, de briser un sort, de réussir une Fêlure… */
 export const NIVEAUX = [
@@ -32,7 +38,8 @@ export function decider(m, c) {
   const s = SORCIER[c.id];
   const d = dist2(c.x, c.y, o.x, o.y);
   let k = 0;
-  if (a && a.k === 'feu' && a.t < ia.feuT) k |= T.F;
+  const sorts = kit(c);
+  if (a && a.k === 'charge' && a.t < ia.feuT) k |= SLOTS[a.slot];
   if (a && a.k === 'bouclier' && a.t < ia.boucT) k |= T.B;
 
   // Le déplacement : la bonne distance, et tourner autour.
@@ -68,11 +75,13 @@ export function decider(m, c) {
   }
 
   // 2) L'autre prépare un sort (boule de feu, signe du Territoire) : l'éclair le brise.
-  if (o.action && (o.action.k === 'feu' || o.action.k === 'signe') && c.rec.eclair <= 0 && o.action.t >= N.reaction >> 1) {
+  // (un rayon, ou à défaut un projectile rapide).
+  const vif = sorts.findIndex((sp, i) => c.rec['s' + i] <= 0 && !sp.charge && (sp.genre === 'rayon' || (sp.genre === 'projectile' && sp.v >= 24 && d < 14)));
+  if (o.action && (o.action.k === 'charge' || o.action.k === 'signe') && vif >= 0 && o.action.t >= N.reaction >> 1) {
     const cle = m.tj - o.action.t;
     if (ia.vuAction !== cle) {
       ia.vuAction = cle;
-      if (hasard(m) < N.interrompre * (o.action.k === 'signe' ? 1 : 0.6)) return presse(T.E) | (k & 15);
+      if (hasard(m) < N.interrompre * (o.action.k === 'signe' ? 1 : 0.6) * (sorts[vif].genre === 'rayon' ? 1 : 0.7)) return presse(SLOTS[vif]) | (k & 15);
     }
   }
 
@@ -97,25 +106,23 @@ export function decider(m, c) {
     }
   }
 
-  // Isaure relance ce qui tourne autour d'elle dès qu'elle a les mains libres.
-  if (c.orbite && !a && c.orbite.t < 280 && (m.tj + c.e) % N.reflexion === 0) return k | presse(T.F);
-  // 5) Les sorts, de temps en temps.
+  // Isaure relance (Sort 1) ce qui tourne autour d'elle dès qu'elle a les mains libres.
+  if (c.orbite && !a && c.orbite.t < 280 && (m.tj + c.e) % N.reflexion === 0) return k | presse(SLOTS[0]);
+  // La garde (Bastien) : l'autre arme une frappe tout près.
+  const garde = sorts.findIndex((sp, i) => sp.genre === 'garde' && c.rec['s' + i] <= 0);
+  if (garde >= 0 && !a && o.action && o.action.k === 'frappe' && o.action.t < o.action.impact - 2 && d < 3 && hasard(m) < N.parade * 0.4) return presse(SLOTS[garde]);
+  // 5) Ses sorts à lui, de temps en temps, selon la distance.
   if (!a && (m.tj + c.e * 3) % N.reflexion === 0 && hasard(m) < N.sorts) {
-    const w = s.ia;
     const choix = [];
-    if (c.rec.eclair <= 0) choix.push([T.E, w.eclair]);
-    if (c.rec.feu <= 0 && d > 4) choix.push([T.F, w.feu]);
-    if (c.rec.givre <= 0 && d > 3) choix.push([T.I, w.givre]);
-    if (c.rec.mine <= 0 && d < 6) choix.push([T.N, w.mine]);
-    if (c.rec.mur <= 0 && d > 5) choix.push([T.M, w.mur]);
+    sorts.forEach((sp, i) => { if (c.rec['s' + i] <= 0 && sp.ia.poids > 0 && d >= sp.ia.dMin && d <= sp.ia.dMax) choix.push([i, sp.ia.poids]); });
     let total = 0;
     for (const [, p] of choix) total += p;
     let r = hasard(m) * total;
-    for (const [bit, p] of choix) {
+    for (const [i, p] of choix) {
       r -= p;
       if (r <= 0) {
-        if (bit === T.F) ia.feuT = 20 + Math.floor(hasard(m) * 70);
-        k |= presse(bit);
+        if (sorts[i].charge) ia.feuT = 20 + Math.floor(hasard(m) * 70);
+        k |= presse(SLOTS[i]);
         break;
       }
     }
