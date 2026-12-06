@@ -345,10 +345,10 @@ function reagir(evs) {
         else if (m.mode === 'boss') bandeau(BOSS[m.c[1].id].nom, `${BOSS[m.c[1].id].titre} · ${DIFFICULTES[m.c[1].diff].nom}`, BOSS[m.c[1].id].couleurs.rune);
         else bandeau('Bac à sable', 'Casse tout. Le décor revient.');
         break;
-      case 'entree': { const sz = SORCIER[m.c[ev.joueur].id]; if (ev.joueur) S.gong(); bandeau(sz.nom, `« ${sz.surnom} » · ${ELEMENTS[sz.element]}`, sz.couleurs.accent, 'nom'); break; }
+      case 'entree': { const sz = SORCIER[m.c[ev.joueur].id]; S.entree(sz.element); if (ev.joueur) S.gong(); bandeau(sz.nom, `« ${sz.surnom} » · ${ELEMENTS[sz.element]}`, sz.couleurs.accent, 'nom'); break; }
       case 'combat': if (m.mode !== 'bac') bandeau(m.mode === 'boss' ? 'Debout, géant !' : 'Combattez !'); break;
       case 'frappe': S.frappe(); break;
-      case 'touche': S.coup(ev.dg > 8); break;
+      case 'touche': S.coup(ev.dg > 8); { const at = m.c[ev.src]; if (at && SORCIER[at.id]) S.timbre(SORCIER[at.id].element, ev.dg > 8); } break;
       case 'felure':
         S.felure();
         felureEcran(ev);
@@ -387,12 +387,12 @@ function reagir(evs) {
       case 'saut2': S.saut2(); break;
       case 'interrompu': if (ev.joueur === L || m.c[1 - ev.joueur]?.ctrl === 'humain') bandeau('Brisé !', 'Sort interrompu'); break;
       case 'signe':
-        S.signe();
+        S.signe(); { const c = m.c[ev.joueur]; if (c && SORCIER[c.id]) S.timbre(SORCIER[c.id].element, true); }
         alerte(ev.joueur === L ? 'Le signe… ne te fais pas toucher !' : `${nomCourt(ev.joueur)} ouvre son Territoire : un ÉCLAIR brise le sceau !`);
         break;
       case 'sceau-brise': S.brise(); alerte(''); bandeau('Sceau brisé !', `${nomCourt(ev.joueur)} perd la moitié de sa jauge`); break;
       case 'territoire': {
-        S.territoire();
+        S.territoire(ev.nom);
         alerte('');
         const T = TERRITOIRES[ev.nom];
         const c = $('cine');
@@ -405,7 +405,7 @@ function reagir(evs) {
         c.className = 'cine mains';
         break;
       }
-      case 'territoire-actif': $('cine').classList.add('cache'); son.ambiance({ forge: 49, ciel: 73, lac: 82, menhirs: 41, encre: 46, echos: 52, puits: 38, miroirs: 87 }[ev.nom] || 55, 0.06); break;
+      case 'territoire-actif': $('cine').classList.add('cache'); son.ambiance({ forge: 49, ciel: 73, lac: 82, menhirs: 41, encre: 46, echos: 52, puits: 38, miroirs: 87, epees: 58, horizon: 92, atelier: 44 }[ev.nom] || 55, 0.06); break;
       case 'territoire-fin': son.ambiance(55, 0.035); if (m.phase === 'combat') bandeau('Le dôme se brise', '', '#ffffff'); break;
       case 'choc': S.choc(); alerte(''); $('choc').classList.remove('cache'); $('choc').style.setProperty('--c1', couleurDe(m.c[0])); $('choc').style.setProperty('--c2', couleurDe(m.c[1])); break;
       case 'choc-fin': $('choc').classList.add('cache'); bandeau(`${nomCourt(ev.joueur)} l’emporte`, `Choc des Territoires · ${ev.texte}`, couleurDe(m.c[ev.joueur])); break;

@@ -893,6 +893,14 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
           const givre = e.nom === 'givre';
           fx.gerbe(ici, givre ? 24 : e.dg > 8 ? 26 : 14, { vitesse: givre ? 5 : 8, couleurs: givre ? ['#ffffff', '#9fe9ff'] : ['#ffffff', '#fff1b0', coul], taille: 0.22, vie: 0.3 });
           if (e.nom === 'frappe' && !e.visuel) { fx.anneau(ici, { couleur: '#ffffff', rayon: 1.2, duree: 0.18, plat: false, face: camera.position }); secouer(0.18); }
+          // Le coup porte la couleur de celui qui frappe ; un gros coup éclaire et secoue plus.
+          const at = persos[e.src];
+          if (at && at.couleur && e.dg > 8) {
+            fx.anneau(ici, { couleur: at.couleur, rayon: 2 + e.dg * 0.06, duree: 0.28, plat: false, face: camera.position, opacite: 1 });
+            fx.gerbe(ici, 18, { vitesse: 11, couleurs: [at.couleur, new THREE.Color('#ffffff')], taille: 0.18, vie: 0.35, frein: 3 });
+            fx.eclat(ici, at.couleur, 30 + e.dg * 2, 0.2, 12);
+            secouer(Math.min(0.55, 0.2 + e.dg * 0.015));
+          }
           const p = persos[e.joueur];
           if (p.taper) p.taper();
           break;

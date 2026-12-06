@@ -36,9 +36,9 @@ export function reveiller() {
 const t0 = () => ctx.currentTime;
 function env(g, t, a, d, v) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
 
-function bruit({ duree = 0.3, type = 'lowpass', f = 1200, f2 = null, q = 1, v = 0.5, a = 0.005, pan = 0 }) {
+function bruit({ duree = 0.3, type = 'lowpass', f = 1200, f2 = null, q = 1, v = 0.5, a = 0.005, pan = 0, retard = 0 }) {
   if (!ctx) return;
-  const t = t0();
+  const t = t0() + retard;
   const s = ctx.createBufferSource(); s.buffer = bruitBuf; s.loop = true;
   const fi = ctx.createBiquadFilter(); fi.type = type; fi.frequency.setValueAtTime(f, t); fi.Q.value = q;
   if (f2) fi.frequency.exponentialRampToValueAtTime(f2, t + duree);
@@ -85,12 +85,17 @@ export const S = {
   esquive: () => bruit({ duree: 0.12, type: 'highpass', f: 3000, v: 0.12 }),
   signe: () => { ton({ f: 220, f2: 440, duree: 0.9, type: 'sine', v: 0.2, a: 0.2 }); ton({ f: 330, f2: 660, duree: 0.9, type: 'sine', v: 0.12, a: 0.2 }); },
   brise: () => { bruit({ duree: 0.6, type: 'highpass', f: 2500, f2: 600, v: 0.6 }); ton({ f: 880, f2: 110, duree: 0.6, type: 'sawtooth', v: 0.15 }); },
-  territoire: () => {
-    // Un accord qui monte, et le choc sourd du dôme qui se referme.
-    [110, 165, 220, 277, 330].forEach((f, i) => ton({ f, f2: f * 1.5, duree: 2.2, type: i % 2 ? 'triangle' : 'sine', v: 0.11, a: 0.6, retard: i * 0.08 }));
+  territoire: (k) => {
+    // Un accord qui monte, le motif du Territoire, et le choc sourd du dôme qui se referme.
+    [110, 165, 220, 277, 330].forEach((f, i) => ton({ f, f2: f * 1.5, duree: 2.2, type: i % 2 ? 'triangle' : 'sine', v: 0.09, a: 0.6, retard: i * 0.08 }));
     ton({ f: 50, f2: 30, duree: 1.6, type: 'sine', v: 0.6, retard: 1.4 });
     bruit({ duree: 1.2, f: 600, f2: 80, v: 0.4, a: 0.05 });
+    (MOTIFS[k] || (() => {}))();
   },
+  /** La touche de l'élément de celui qui frappe, par-dessus le coup. */
+  timbre: (el, fort) => (TIMBRES[el] || (() => {}))(fort ? 1 : 0.6),
+  /** L'entrée en scène : la signature sonore de l'élément. */
+  entree: (el) => { (TIMBRES[el] || (() => {}))(1.4); (MOTIFS[MOTIF_DE[el]] || (() => {}))(); },
   choc: () => { for (let i = 0; i < 6; i++) ton({ f: 80 + i * 40, duree: 0.5, type: 'sawtooth', v: 0.06, retard: i * 0.05 }); bruit({ duree: 1, f: 900, v: 0.3, a: 0.2 }); },
   tape: () => ton({ f: 500 + Math.random() * 300, duree: 0.04, type: 'square', v: 0.05 }),
   ko: () => { bruit({ duree: 1.4, f: 1800, f2: 50, v: 0.8 }); ton({ f: 220, f2: 40, duree: 1.4, type: 'sawtooth', v: 0.25 }); },
@@ -99,6 +104,38 @@ export const S = {
   pas: () => { bruit({ duree: 0.25, f: 180, f2: 60, v: 0.45 }); ton({ f: 45, duree: 0.3, v: 0.4 }); },
   victoire: () => [392, 494, 587, 784].forEach((f, i) => ton({ f, duree: 0.6, type: 'triangle', v: 0.15, retard: i * 0.12 })),
   defaite: () => [392, 349, 311, 262].forEach((f, i) => ton({ f, duree: 0.6, type: 'triangle', v: 0.13, retard: i * 0.16 })),
+};
+
+// Le motif de chaque Territoire : quelques notes qui ne ressemblent qu'à lui.
+const arpege = (notes, { type = 'triangle', v = 0.1, pas = 0.14, duree = 0.5, depart = 0.3 } = {}) =>
+  notes.forEach((f, i) => ton({ f, duree, type, v, retard: depart + i * pas }));
+const MOTIFS = {
+  forge: () => { for (let i = 0; i < 3; i++) { ton({ f: 1760, f2: 1500, duree: 0.35, type: 'square', v: 0.05, retard: 0.3 + i * 0.38 }); bruit({ duree: 0.12, type: 'bandpass', f: 3000, q: 4, v: 0.25, retard: 0.3 + i * 0.38 }); } bruit({ duree: 1.6, f: 300, f2: 900, v: 0.2, a: 0.4 }); },
+  ciel: () => { bruit({ duree: 1.8, f: 200, f2: 60, v: 0.5, a: 0.02 }); ton({ f: 2200, f2: 180, duree: 0.4, type: 'sawtooth', v: 0.08, retard: 0.5 }); arpege([392, 523, 659], { type: 'sawtooth', v: 0.05, pas: 0.1 }); },
+  lac: () => { arpege([1319, 1568, 1976, 2349, 2637], { type: 'sine', v: 0.07, pas: 0.12, duree: 0.9 }); bruit({ duree: 1.4, type: 'highpass', f: 6000, v: 0.08, a: 0.3 }); },
+  menhirs: () => { for (let i = 0; i < 3; i++) { ton({ f: 41, duree: 0.6, type: 'sine', v: 0.5, retard: 0.3 + i * 0.5 }); bruit({ duree: 0.3, f: 160, v: 0.4, retard: 0.3 + i * 0.5 }); } },
+  encre: () => { ton({ f: 196, f2: 147, duree: 1.6, type: 'sine', v: 0.15, a: 0.3 }); ton({ f: 233, f2: 175, duree: 1.6, type: 'sine', v: 0.1, a: 0.3, retard: 0.2 }); bruit({ duree: 1.4, type: 'bandpass', f: 500, f2: 200, q: 6, v: 0.15, a: 0.4 }); },
+  echos: () => { for (let i = 0; i < 4; i++) ton({ f: 196, duree: 1.2, type: 'sine', v: 0.3 * Math.pow(0.6, i), retard: 0.3 + i * 0.32 }); },
+  puits: () => { ton({ f: 400, f2: 40, duree: 2, type: 'sine', v: 0.25, a: 0.2 }); ton({ f: 600, f2: 60, duree: 2, type: 'triangle', v: 0.08, a: 0.2, retard: 0.1 }); },
+  miroirs: () => arpege([1047, 1319, 1568, 2093, 1568, 2637], { type: 'sine', v: 0.07, pas: 0.09, duree: 0.8 }),
+  epees: () => { for (let i = 0; i < 4; i++) { bruit({ duree: 0.25, type: 'highpass', f: 4000, f2: 7000, v: 0.2, retard: 0.3 + i * 0.22 }); ton({ f: 2489 + i * 120, duree: 0.6, type: 'triangle', v: 0.04, retard: 0.32 + i * 0.22 }); } },
+  horizon: () => { ton({ f: 110, f2: 880, duree: 1.4, type: 'sine', v: 0.12, a: 0.5 }); ton({ f: 880, f2: 110, duree: 1.4, type: 'sine', v: 0.12, a: 0.5 }); arpege([587, 880, 1175], { type: 'sine', v: 0.06, pas: 0.25, duree: 1.2, depart: 0.8 }); },
+  atelier: () => { for (let i = 0; i < 3; i++) bruit({ duree: 0.35, f: 400, f2: 120, q: 2, v: 0.35, retard: 0.3 + i * 0.3 }); ton({ f: 82, f2: 62, duree: 1.6, type: 'triangle', v: 0.25, a: 0.2, retard: 0.3 }); },
+};
+const MOTIF_DE = { feu: 'forge', foudre: 'ciel', givre: 'lac', pierre: 'menhirs', encre: 'encre', onde: 'echos', 'gravité': 'puits', verre: 'miroirs', tranchant: 'epees', espace: 'horizon', glaise: 'atelier' };
+// Le grain de chaque élément sur un coup (v : force).
+const TIMBRES = {
+  feu: (v) => bruit({ duree: 0.25, f: 900, f2: 2600, v: 0.2 * v }),
+  foudre: (v) => { bruit({ duree: 0.06, type: 'highpass', f: 3500, v: 0.3 * v }); ton({ f: 1800, f2: 300, duree: 0.1, type: 'sawtooth', v: 0.05 * v }); },
+  givre: (v) => ton({ f: 2637, duree: 0.25, type: 'sine', v: 0.07 * v }),
+  pierre: (v) => ton({ f: 70, f2: 45, duree: 0.25, type: 'sine', v: 0.4 * v }),
+  encre: (v) => bruit({ duree: 0.2, type: 'bandpass', f: 400, f2: 150, q: 5, v: 0.3 * v }),
+  onde: (v) => ton({ f: 196, duree: 0.6, type: 'sine', v: 0.18 * v }),
+  'gravité': (v) => ton({ f: 220, f2: 70, duree: 0.25, type: 'sine', v: 0.2 * v }),
+  verre: (v) => { ton({ f: 3136, duree: 0.2, type: 'sine', v: 0.06 * v }); ton({ f: 4186, duree: 0.15, type: 'sine', v: 0.04 * v }); },
+  tranchant: (v) => bruit({ duree: 0.12, type: 'highpass', f: 5000, f2: 8000, v: 0.25 * v }),
+  espace: (v) => ton({ f: 880, f2: 1760, duree: 0.18, type: 'sine', v: 0.08 * v }),
+  glaise: (v) => bruit({ duree: 0.18, f: 300, f2: 100, q: 3, v: 0.35 * v }),
 };
 
 /** La nappe de l'arène : deux oscillateurs graves ; dans un Territoire, une autre note. */
