@@ -82,6 +82,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .portrait svg { display: block; }
 .fiche { margin: 14px 0; padding: 14px; border-radius: 14px; background: rgba(20, 16, 54, .8); border: 1px solid color-mix(in srgb, var(--c1, #555) 50%, transparent); }
 .fiche .tete { display: flex; gap: 12px; align-items: center; }
+.fiche-zone { display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: stretch; margin: 14px 0; }
+.fiche-zone .fiche { margin: 0; }
+.apercu { width: 100%; height: 100%; min-height: 260px; border-radius: 14px; background: radial-gradient(ellipse at 50% 85%, rgba(255,255,255,.08), rgba(10,8,30,.6) 70%); }
+@media (max-width: 560px) { .fiche-zone { grid-template-columns: 110px 1fr; } .apercu { min-height: 200px; } }
 .fiche b { font-family: var(--titre); font-size: 1.15em; }
 .fiche p { margin: 8px 0 0; color: var(--doux); }
 .fiche .kit { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }

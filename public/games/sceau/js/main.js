@@ -16,6 +16,7 @@ import { creerScene } from './scene3d.js';
 import * as son from './sons.js';
 import * as touches from './touches.js';
 import * as net from './enligne.js';
+import { creerApercu } from './apercu3d.js';
 import * as succes from '../../../shared/succes.js';
 
 const S = son.S;
@@ -103,8 +104,11 @@ function carteDuel(el, id, role) {
   el.innerHTML = `${portrait(s, 52)}<span><span class="role">${role}</span><span class="nom">${s.nom}</span><small>« ${s.surnom} » · ${ELEMENTS[s.element]}</small></span>`;
 }
 
+let apercu = null;
 function fiche(id) {
   const s = SORCIER[id];
+  if (!apercu) apercu = creerApercu($('apercu'));
+  apercu.montrer(id);
   $('fiche').style.setProperty('--c1', s.couleurs.accent);
   $('fiche').innerHTML = `<div class="tete">${portrait(s, 46)}<span><b>${s.nom} · « ${s.surnom} »</b><br><small>${ELEMENTS[s.element]} · Frappe : ${s.frappe}</small></span></div>
     <p>${s.style}</p><ul class="kit">${sortsDe(s).map((sp, i) => `<li><kbd>${touches.nomTouche(touches.toucheDe(TOUCHES_SORTS[i]))}</kbd> ${sp.icone} ${sp.nom}</li>`).join('')}</ul><div class="terr"><strong>Territoire : ${s.territoire.nom}</strong><p>${s.territoire.effet} Et ses coups y touchent forcément.</p><p class="signe">✋ Signe : <b>${SIGNES_NOMS[s.territoire.signe]?.[0] ?? ""}</b> — ${SIGNES_NOMS[s.territoire.signe]?.[1] ?? ""}</p></div><p class="devise">« ${s.devise} »</p>`;
