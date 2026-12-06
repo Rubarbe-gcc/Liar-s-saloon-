@@ -112,6 +112,9 @@ function textureTerritoire(k) {
   else if (k === 'ciel') { g.fillStyle = '#0a0f2a'; g.fillRect(0, 0, 1024, 1024); g.shadowColor = '#7fe9ff'; g.shadowBlur = 14; fissures('#9ff2ff', 30, 3); }
   else if (k === 'lac') { const d = g.createRadialGradient(512, 512, 50, 512, 512, 520); d.addColorStop(0, '#e9fbff'); d.addColorStop(1, '#8fcfe6'); g.fillStyle = d; g.fillRect(0, 0, 1024, 1024); fissures('rgba(255,255,255,.8)', 60, 2); fissures('rgba(90,170,200,.6)', 30, 3); }
   else if (k === 'menhirs') { g.fillStyle = '#3a2f1e'; g.fillRect(0, 0, 1024, 1024); g.shadowColor = '#f0c060'; g.shadowBlur = 12; g.strokeStyle = '#f0c060'; g.lineWidth = 8; for (const r of [480, 380, 250]) { g.beginPath(); g.arc(512, 512, r, 0, Math.PI * 2); g.stroke(); } fissures('#c89a40', 25, 3); }
+  else if (k === 'echos') { g.fillStyle = '#1f1406'; g.fillRect(0, 0, 1024, 1024); g.shadowColor = '#ffc94a'; g.shadowBlur = 14; g.strokeStyle = '#ffd36a'; for (let r = 60; r < 520; r += 46) { g.lineWidth = r % 92 === 14 ? 6 : 2; g.beginPath(); g.arc(512, 512, r, 0, Math.PI * 2); g.stroke(); } }
+  else if (k === 'puits') { const d = g.createRadialGradient(512, 512, 10, 512, 512, 520); d.addColorStop(0, '#000000'); d.addColorStop(0.35, '#0a1030'); d.addColorStop(1, '#1b2a5a'); g.fillStyle = d; g.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 400; i++) { g.fillStyle = R() < 0.2 ? '#ffb37a' : '#ffffff'; g.globalAlpha = 0.3 + R() * 0.7; g.fillRect(R() * 1024, R() * 1024, 2 + R() * 3, 2 + R() * 3); } g.globalAlpha = 1; g.strokeStyle = 'rgba(255,179,122,.5)'; g.lineWidth = 3; for (let i = 0; i < 5; i++) { g.beginPath(); for (let a = 0; a < 14; a += 0.05) { const r = 30 + a * 34; g.lineTo(512 + Math.cos(a + i * 1.26) * r, 512 + Math.sin(a + i * 1.26) * r); } g.stroke(); } }
+  else if (k === 'miroirs') { g.fillStyle = '#16262a'; g.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 70; i++) { const x = R() * 1024, y = R() * 1024, s = 40 + R() * 120; g.fillStyle = `rgba(${150 + R() * 100},${230 + R() * 25},${210 + R() * 45},${0.12 + R() * 0.25})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + s, y + (R() - 0.5) * s); g.lineTo(x + (R() - 0.5) * s, y + s); g.closePath(); g.fill(); } g.shadowColor = '#b8fff0'; g.shadowBlur = 10; fissures('rgba(220,255,248,.8)', 40, 2); }
   else { g.fillStyle = '#07030c'; g.fillRect(0, 0, 1024, 1024); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${90 + R() * 80},20,${140 + R() * 80},${0.3 + R() * 0.5})`; g.beginPath(); g.ellipse(R() * 1024, R() * 1024, 20 + R() * 90, 14 + R() * 60, R() * 3, 0, Math.PI * 2); g.fill(); } }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -347,6 +350,24 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
   }
   tentacules.visible = false;
   scene.add(tentacules);
+  // Le Palais des Miroirs : de grands panneaux de verre qui flottent autour de l'arène.
+  const miroirsDecor = new THREE.Group();
+  const verreMat = new THREE.MeshStandardMaterial({ color: '#d8fff6', emissive: '#5fe8c8', emissiveIntensity: 0.35, metalness: 0.9, roughness: 0.05, transparent: true, opacity: 0.55, side: THREE.DoubleSide });
+  const cadreMat = new THREE.MeshStandardMaterial({ color: '#b8c4cc', metalness: 0.8, roughness: 0.3, emissive: '#9ffcd8', emissiveIntensity: 0.25 });
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    const g = new THREE.Group();
+    const vitre = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 3.6), verreMat);
+    const cadre = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.06, 6, 4), cadreMat);
+    cadre.rotation.z = Math.PI / 4; cadre.scale.set(0.78, 1.25, 1);
+    g.add(vitre, cadre);
+    g.position.set(Math.cos(a) * (Rar - 1.6), 2.6, Math.sin(a) * (Rar - 1.6));
+    g.userData.a = -a + Math.PI / 2;
+    g.rotation.y = g.userData.a;
+    miroirsDecor.add(g);
+  }
+  miroirsDecor.visible = false;
+  scene.add(miroirsDecor);
 
   /* ---------------- Les objets du combat ---------------- */
   const projs = new Map(), murs = new Map(), mines = new Map(), runes = new Map(), ondes = new Map();
@@ -713,6 +734,8 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
     // Les pièces de chaque Territoire.
     menhirs.visible = !!(terrCle === 'menhirs' && terrK > 0.01);
     if (menhirs.visible) for (const g of menhirs.children) g.scale.y = lisse(terrK);
+    miroirsDecor.visible = !!(terrCle === 'miroirs' && terrK > 0.01);
+    if (miroirsDecor.visible) miroirsDecor.children.forEach((g, i) => { g.scale.setScalar(lisse(terrK)); g.position.y = 2.6 + Math.sin(temps * 0.8 + i) * 0.4; g.rotation.y = g.userData.a + Math.sin(temps * 0.5 + i) * 0.2; });
     tentacules.visible = terrCle === 'encre' && terrK > 0.01;
     if (tentacules.visible) for (const t of tentacules.children) { t.scale.y = terrK; t.rotation.z = Math.sin(temps * 1.5 + t.userData.p) * 0.4; t.rotation.x = Math.cos(temps * 1.2 + t.userData.p) * 0.3; }
     if (terrK > 0.3 && terrCle) {
@@ -724,7 +747,11 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
         else if (terrCle === 'lac') { p.y = 10 + R() * 6; fx.emettre({ p, v: new THREE.Vector3((R() - 0.5) * 0.6, -2 - R(), (R() - 0.5) * 0.6), couleur: '#ffffff', taille: 0.16, vie: 4, frein: 0 }); }
         else if (terrCle === 'encre') fx.emettre({ p, v: new THREE.Vector3(0, 1 + R() * 3, 0), couleur: R() < 0.5 ? '#c56bff' : '#5a1a9a', taille: 0.35, vie: 1.5, frein: 0.5 });
         else if (terrCle === 'menhirs') fx.emettre({ p, v: new THREE.Vector3((R() - 0.5), 0.6 + R(), (R() - 0.5)), couleur: '#f0c060', taille: 0.3, vie: 1.2, frein: 0.5 });
+        else if (terrCle === 'puits') { p.y = 0.5 + R() * 8; fx.emettre({ p, v: new THREE.Vector3(-p.z * 0.08, 0.15, p.x * 0.08), couleur: R() < 0.3 ? '#ffb37a' : '#ffffff', taille: 0.08 + R() * 0.12, vie: 2.5, frein: 0 }); }
+        else if (terrCle === 'miroirs') { p.y = 0.5 + R() * 4; fx.emettre({ p, v: new THREE.Vector3((R() - 0.5) * 0.4, 0.3, (R() - 0.5) * 0.4), couleur: R() < 0.5 ? '#b8fff0' : '#ffd8f6', taille: 0.12, vie: 1.6, frein: 0.2 }); }
       }
+      // L'Arène des Échos : des cercles d'or partent du centre, comme le son d'une cloche.
+      if (terrCle === 'echos' && R() < dt * 1.6) fx.anneau(new THREE.Vector3(0, 0.15, 0), { couleur: '#ffd36a', rayon: Rar, duree: 1.4, depart: 0.5, opacite: 0.7 });
       // Le Ciel Fendu : la foudre tombe du dôme.
       if (terrCle === 'ciel' && R() < dt * 3.5) {
         const a = R() * Math.PI * 2, r = R() * Rar * 0.9;
@@ -774,6 +801,29 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
           flashCiel = Math.max(flashCiel, 0.4);
           break;
         }
+        case 'resonance': if (e.n >= 2) fx.anneau(ici, { couleur: coul, rayon: 0.8 + e.n * 0.35, duree: 0.3, plat: false, face: camera.position, opacite: 0.5 + e.n * 0.1 }); break;
+        case 'gong': {
+          const sol = vers3d(e.x, e.y, 0.12);
+          fx.anneau(sol, { couleur: '#ffd36a', rayon: 7, duree: 0.7, depart: 0.5, opacite: 1 });
+          fx.anneau(sol, { couleur: '#ffffff', rayon: 4.5, duree: 0.45, depart: 0.3, opacite: 0.8 });
+          fx.anneau(vers3d(e.x, e.y, 1.3), { couleur: '#ffc94a', rayon: 3.2, duree: 0.4, plat: false, face: camera.position, opacite: 1 });
+          fx.eclat(vers3d(e.x, e.y, 1.5), '#ffd36a', 70, 0.35, 20);
+          secouer(0.35);
+          break;
+        }
+        case 'echo': fx.anneau(ici, { couleur: '#ffd36a', rayon: 1.6, duree: 0.35, plat: false, face: camera.position, opacite: 0.9 }); fx.gerbe(ici, 14, { vitesse: 5, couleurs: ['#ffd36a', '#ffffff'], taille: 0.22, vie: 0.3 }); fx.eclat(ici, '#ffd36a', 18, 0.15); break;
+        case 'capture': fx.anneau(ici, { couleur: coul, rayon: 2.4, duree: 0.4, plat: false, face: camera.position, opacite: 0.9 }); fx.gerbe(ici, 24, { vitesse: 4, couleurs: [coul, new THREE.Color('#ffffff')], taille: 0.2, vie: 0.5 }); break;
+        case 'relance': fx.eclat(ici, coul, 35, 0.25); fx.gerbe(ici, 20, { vitesse: 8, couleurs: [coul, new THREE.Color('#ffffff')], taille: 0.25, vie: 0.35 }); break;
+        case 'orbite-fin': fx.gerbe(vers3d(e.x, e.y, 1.25), 16, { vitesse: 3, couleur: coul, taille: 0.2, vie: 0.5 }); break;
+        case 'teleport': {
+          const a = vers3d(e.x, e.y, 1), b = vers3d(e.x2, e.y2, 1);
+          fx.gerbe(a, 40, { vitesse: 6, couleurs: [coul, new THREE.Color('#ffffff')], taille: 0.22, vie: 0.45 });
+          fx.gerbe(b, 40, { vitesse: 6, couleurs: [coul, new THREE.Color('#ffffff')], taille: 0.22, vie: 0.45 });
+          fx.anneau(b.clone().setY(0.12), { couleur: coul, rayon: 2.2, duree: 0.4, depart: 0.2 });
+          fx.eclat(b, coul, 40, 0.25);
+          break;
+        }
+        case 'ricochet': fx.eclat(ici, '#b8fff0', 22, 0.15); fx.gerbe(ici, 16, { vitesse: 7, couleurs: ['#ffffff', '#9ffcd8', '#ffb8f0'], taille: 0.16, vie: 0.35 }); break;
         case 'feu': fx.eclat(ici, '#ff8a2a', e.texte === 'max' ? 40 : 20, 0.25); fx.gerbe(ici, 16, { vitesse: 5, couleurs: ['#ffd36a', '#ff7a1a'], taille: 0.35, vie: 0.4 }); break;
         case 'explosion': {
           const gros = e.texte === 'max';

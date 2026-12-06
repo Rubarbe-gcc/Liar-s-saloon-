@@ -59,6 +59,36 @@ export const SORCIERS = [
     territoire: { k: 'encre', nom: 'La Toile d’Encre', effet: 'Des mines éclosent sous les pas de l’adversaire ; tes coups te soignent.', signe: 'croix', ciel: '#0a0410', brume: '#3a1458', sol: '#140820', lumiere: '#c56bff' },
     devise: 'Chaque pas laisse une tache. Je la lis.',
   },
+  {
+    id: 'bastien', nom: 'Bastien Poingfer', surnom: 'le Gong', element: 'onde', passif: 'resonance',
+    couleurs: { robe: '#5a3a12', accent: '#ffc94a', peau: '#c68a62', cheveux: '#3a2410' }, chapeau: 'bandeau',
+    style: 'Bagarreur : chaque coup qui touche fait vibrer le suivant (jusqu’à +40 %) ; sa Fêlure fait sonner le gong.',
+    mult: { pv: 1.3, vitesse: 1.1, frappe: 1.5, feu: 0.9, eclair: 1, givre: 0.95, mur: 1, mine: 0.9, dash: 1 },
+    ia: { distance: 2.2, feu: 0.15, eclair: 0.3, givre: 0.15, mine: 0.1, mur: 0.05 },
+    frappe: 'Gong de bronze',
+    territoire: { k: 'echos', nom: 'L’Arène des Échos', effet: 'Chacun de tes coups frappe une seconde fois, une demi-seconde plus tard.', signe: 'gong', ciel: '#1f1404', brume: '#6a4a12', sol: '#2a1c08', lumiere: '#ffd36a' },
+    devise: 'Un coup, c’est un son. Moi, je joue la chanson.',
+  },
+  {
+    id: 'isaure', nom: 'Isaure Lointaine', surnom: 'l’Astre', element: 'gravité', passif: 'orbite',
+    couleurs: { robe: '#13204a', accent: '#ffb37a', peau: '#8a5a3e', cheveux: '#a2381f' }, chapeau: 'couronne',
+    style: 'Gravité : un sort lancé sur elle se met en orbite autour d’elle ; Feu le relance, plus fort (toutes les 4 s).',
+    mult: { pv: 0.92, vitesse: 1, frappe: 0.9, feu: 1, eclair: 0.95, givre: 1, mur: 1, mine: 1, dash: 0 },
+    ia: { distance: 10, feu: 0.4, eclair: 0.3, givre: 0.15, mine: 0.2, mur: 0.05 },
+    frappe: 'Paume de marée',
+    territoire: { k: 'puits', nom: 'Le Puits des Étoiles', effet: 'L’adversaire flotte et glisse vers toi ; ton esquive devient un saut d’étoile (vers ta mine, ou dans son dos).', signe: 'orbite', ciel: '#020616', brume: '#1b2a5a', sol: '#060a1e', lumiere: '#ffb37a' },
+    devise: 'Tout finit par tomber. Surtout vers moi.',
+  },
+  {
+    id: 'aldric', nom: 'Aldric Miroitant', surnom: 'le Prisme', element: 'verre', passif: 'prisme',
+    couleurs: { robe: '#2d3640', accent: '#9ffcd8', peau: '#e4c2a8', cheveux: '#5b6470' }, chapeau: 'prisme',
+    style: 'Ricochets : ses boules de feu et son givre rebondissent une fois sur les murs, les piliers et le bord.',
+    mult: { pv: 0.88, vitesse: 1, frappe: 0.95, feu: 0.95, eclair: 0.95, givre: 1, mur: 1, mine: 1, dash: 0 },
+    ia: { distance: 9, feu: 0.35, eclair: 0.3, givre: 0.3, mine: 0.1, mur: 0.05 },
+    frappe: 'Tranche de prisme',
+    territoire: { k: 'miroirs', nom: 'Le Palais des Miroirs', effet: 'Chacun de tes sorts part deux fois : un reflet le relance depuis le dos de l’adversaire.', signe: 'prisme', ciel: '#0c1418', brume: '#5fa89a', sol: '#1a2a2e', lumiere: '#b8fff0' },
+    devise: 'Regarde bien. Lequel de nous deux est le vrai ?',
+  },
 ];
 export const SORCIER = Object.fromEntries(SORCIERS.map((s) => [s.id, s]));
 /** Les incantations, dites pendant que le dôme se referme (trois lignes, la dernière nomme le Territoire). */
@@ -68,6 +98,9 @@ export const INCANTATIONS = {
   lac: ['L’eau qui dort ne pardonne rien.', 'Sous la glace, le temps se couche.', 'Fige-toi, Lac Immobile.'],
   menhirs: ['Les pierres étaient là avant nous.', 'Elles seront encore là après toi.', 'Lève-toi, Cercle des Menhirs.'],
   encre: ['Chaque mot que j’écris est un piège.', 'Chaque pas que tu fais, je l’ai déjà dessiné.', 'Déplie-toi, Toile d’Encre.'],
+  echos: ['Frappe une cloche, elle répond.', 'Frappe-moi, et c’est toi qui sonnes.', 'Résonne, Arène des Échos.'],
+  puits: ['Les étoiles ne courent jamais.', 'Elles attendent que tout tombe vers elles.', 'Creuse-toi, Puits des Étoiles.'],
+  miroirs: ['Un reflet ne ment pas.', 'Il arrive juste de l’autre côté.', 'Éclaire-toi, Palais des Miroirs.'],
 };
 export const TERRITOIRES = Object.fromEntries(SORCIERS.map((s) => [s.territoire.k, { ...s.territoire, sorcier: s.id, couleur: s.couleurs.accent, incantation: INCANTATIONS[s.territoire.k] }]));
 

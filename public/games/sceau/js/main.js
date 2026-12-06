@@ -52,6 +52,9 @@ const CHAPEAUX = {
   diademe: (c) => `<path d="M22 20 L25 13 L28 19 L32 9 L36 19 L39 13 L42 20 Z" fill="${c.accent}"/>`,
   large: (c) => `<ellipse cx="32" cy="22" rx="22" ry="4" fill="${c.robe}"/><rect x="23" y="12" width="18" height="10" rx="2" fill="${c.robe}"/><rect x="23" y="18" width="18" height="3" fill="${c.accent}"/>`,
   voile: (c) => `<path d="M32 4 L18 46 Q32 40 46 46 Z" fill="${c.robe}" opacity=".85"/><path d="M32 2 L30 9 L34 9Z" fill="${c.accent}"/>`,
+  bandeau: (c) => `<rect x="22" y="24" width="20" height="3.5" rx="1.5" fill="${c.accent}"/><circle cx="32" cy="25.8" r="2.6" fill="${c.accent}" stroke="#fff" stroke-width=".6"/><path d="M41 25 L48 31 L46 33 L40 27Z" fill="${c.accent}"/>`,
+  couronne: (c) => `<circle cx="20" cy="22" r="1.8" fill="${c.accent}"/><circle cx="25" cy="16" r="2.2" fill="${c.accent}"/><circle cx="32" cy="13" r="2.6" fill="${c.accent}"/><circle cx="39" cy="16" r="2.2" fill="${c.accent}"/><circle cx="44" cy="22" r="1.8" fill="${c.accent}"/>`,
+  prisme: (c) => `<path d="M26 22 L28 10 L30 21Z M30 21 L32 5 L34 21Z M34 21 L36 10 L38 22Z" fill="${c.accent}" opacity=".9"/><rect x="24" y="21" width="16" height="2" fill="#c9d4dc"/>`,
 };
 function portrait(s, taille = 56) {
   const c = s.couleurs;
@@ -68,7 +71,7 @@ function portraitBoss(b, taille = 56) {
 const portraitDe = (c) => (c.kind === 'boss' ? portraitBoss(BOSS[c.id]) : c.kind === 'mannequin' ? '<svg viewBox="0 0 64 64" width="56" height="56"><circle cx="32" cy="32" r="31" fill="#3a2a14"/><circle cx="32" cy="34" r="14" fill="#c9a45a"/><circle cx="32" cy="34" r="7" fill="#d63a2a"/><circle cx="32" cy="34" r="3" fill="#f4ead2"/></svg>' : portrait(SORCIER[c.id]));
 const nomDe = (c) => (c.kind === 'boss' ? BOSS[c.id].nom : c.kind === 'mannequin' ? 'Mannequin' : SORCIER[c.id].nom);
 const couleurDe = (c) => (c.kind === 'boss' ? BOSS[c.id].couleurs.rune : c.kind === 'mannequin' ? '#ffd27a' : SORCIER[c.id].couleurs.accent);
-const ELEMENTS = { feu: '🔥 Feu', foudre: '⚡ Foudre', givre: '❄️ Givre', pierre: '🪨 Pierre', encre: '🖋️ Encre' };
+const ELEMENTS = { feu: '🔥 Feu', foudre: '⚡ Foudre', givre: '❄️ Givre', pierre: '🪨 Pierre', encre: '🖋️ Encre', onde: '🔔 Onde', 'gravité': '🪐 Gravité', verre: '🔷 Verre' };
 
 /* ------------------------------------------------------------------ */
 /* Le choix des sorciers                                                */
@@ -323,6 +326,12 @@ function reagir(evs) {
         bandeau('FÊLURE', ev.n > 1 ? `En chaîne ×${ev.n} · ${ev.dg} dégâts` : `${SORCIER[m.c[ev.joueur].id].frappe} · ${ev.dg} dégâts`, couleurDe(m.c[ev.joueur]), 'felure');
         if (!P.o.enligne) P.ralenti = 0.45;
         break;
+      case 'gong': S.gong(); break;
+      case 'echo': S.coup(false); break;
+      case 'capture': S.bouclier(); if (moiOuLui(ev.joueur)) bandeau('En orbite !', ev.joueur === L ? 'Feu pour le relancer' : 'Ton sort tourne autour d’elle', couleurDe(m.c[ev.joueur])); break;
+      case 'relance': S.feu(true); break;
+      case 'teleport': S.dash(); break;
+      case 'ricochet': S.tape(); break;
       case 'eclair': S.eclair(); break;
       case 'feu-charge': if (ev.joueur === L) S.feuCharge(); break;
       case 'feu': S.feu(ev.texte === 'max'); break;
@@ -359,7 +368,7 @@ function reagir(evs) {
         c.className = 'cine mains';
         break;
       }
-      case 'territoire-actif': $('cine').classList.add('cache'); son.ambiance({ forge: 49, ciel: 73, lac: 82, menhirs: 41, encre: 46 }[ev.nom] || 55, 0.06); break;
+      case 'territoire-actif': $('cine').classList.add('cache'); son.ambiance({ forge: 49, ciel: 73, lac: 82, menhirs: 41, encre: 46, echos: 52, puits: 38, miroirs: 87 }[ev.nom] || 55, 0.06); break;
       case 'territoire-fin': son.ambiance(55, 0.035); if (m.phase === 'combat') bandeau('Le dôme se brise', '', '#ffffff'); break;
       case 'choc': S.choc(); alerte(''); $('choc').classList.remove('cache'); $('choc').style.setProperty('--c1', couleurDe(m.c[0])); $('choc').style.setProperty('--c2', couleurDe(m.c[1])); break;
       case 'choc-fin': $('choc').classList.add('cache'); bandeau(`${nomCourt(ev.joueur)} l’emporte`, `Choc des Territoires · ${ev.texte}`, couleurDe(m.c[ev.joueur])); break;

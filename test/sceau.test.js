@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 
 import { creerCombat, pas, empreinte, simuler, reparerDecor, T, SORTS, TERRITOIRE, MANCHE } from '../public/shared/sceau/combat.js';
 import { SORCIERS, SORCIER, TERRITOIRES, BOSS } from '../public/shared/sceau/sorciers.js';
-import { FELURE } from '../public/shared/sceau/regles.js';
+import { FELURE, PASSIFS } from '../public/shared/sceau/regles.js';
 import { creerSession } from '../public/shared/rollback.js';
 import * as serveur from '../server/sceau.js';
 
@@ -26,7 +26,7 @@ function face(ecart = 8, ids = ['ysolde', 'corentin']) {
 }
 const jouer = (m, n, a = 0, b = 0) => { const evs = []; for (let i = 0; i < n; i++) evs.push(...pas(m, [typeof a === 'function' ? a(i) : a, typeof b === 'function' ? b(i) : b])); return evs; };
 
-test('cinq sorciers inventés, chacun son Territoire', () => {
+test('huit sorciers inventés, chacun son Territoire', () => {
   assert.ok(SORCIERS.length >= 4);
   const noms = new Set(SORCIERS.map((s) => s.territoire.nom));
   assert.equal(noms.size, SORCIERS.length);
@@ -366,6 +366,78 @@ test('le serveur : la partie rapide réunit les deux premiers', () => {
   assert.ok(d.dernier('salle'), 'personne n’attend plus : D attend');
   assert.ok(!d.dernier('salon'));
   for (const x of [a, b, d]) x.dit({ t: 'quitter' });
+});
+
+/* ---------------- Bastien, Isaure, Aldric ---------------- */
+
+const ouvrir = (m, e, k) => { m.territoire = { e, k, phase: 'actif', t: 0, ticks: 0 }; };
+
+test('Bastien : la résonance monte à chaque coup qui touche, puis retombe', () => {
+  const m = face(2.2, ['bastien', 'tobias']);
+  const evs = jouer(m, 100, (i) => (i % 22 === 0 ? T.A : 0));
+  const n = Math.max(0, ...evs.filter((e) => e.type === 'resonance').map((e) => e.n));
+  assert.ok(n >= 3, `résonance ${n}`);
+  jouer(m, PASSIFS.resonance.tient + 5);
+  assert.equal(m.c[0].reso, 0);
+});
+
+test('L’Arène des Échos : le coup refrappe une demi-seconde plus tard', () => {
+  const m = face(2.2, ['bastien', 'tobias']);
+  ouvrir(m, 0, 'echos');
+  let evs = jouer(m, 12, (i) => (i === 0 ? T.A : 0));
+  assert.ok(evs.some((e) => e.type === 'touche' && e.joueur === 1));
+  const pv = m.c[1].pv;
+  evs = jouer(m, PASSIFS.echos.delai + 2);
+  assert.ok(evs.some((e) => e.type === 'echo'));
+  assert.ok(m.c[1].pv < pv, 'l’écho fait mal');
+});
+
+test('Isaure : le sort lancé sur elle se met en orbite, Feu le relance', () => {
+  const m = face(10, ['ysolde', 'isaure']);
+  jouer(m, 1, T.F);
+  let evs = jouer(m, 40);
+  assert.ok(evs.some((e) => e.type === 'capture'));
+  assert.ok(m.c[1].orbite);
+  assert.equal(m.c[1].pv, m.c[1].pvMax);
+  const pv = m.c[0].pv;
+  evs = jouer(m, 1, 0, T.F);
+  assert.ok(evs.some((e) => e.type === 'relance'));
+  assert.equal(m.c[1].orbite, null);
+  jouer(m, 40);
+  assert.ok(m.c[0].pv < pv, 'le sort relancé touche son lanceur');
+});
+
+test('Le Puits des Étoiles : l’adversaire flotte et glisse ; Isaure saute dans son dos', () => {
+  const m = face(10, ['ysolde', 'isaure']);
+  const normal = face(10, ['ysolde', 'isaure']);
+  ouvrir(m, 1, 'puits');
+  jouer(m, 1, T.J); jouer(normal, 1, T.J);
+  jouer(m, 40); jouer(normal, 40);
+  assert.ok(normal.c[0].sol && !m.c[0].sol, 'il flotte encore');
+  assert.ok(m.c[0].y > normal.c[0].y, 'il glisse vers elle');
+  const evs = jouer(m, 1, 0, T.D);
+  assert.ok(evs.some((e) => e.type === 'teleport'));
+  assert.ok(m.c[1].y < m.c[0].y, 'elle est passée dans son dos');
+});
+
+test('Aldric : son givre ricoche sur un pilier', () => {
+  const m = face(10, ['aldric', 'ysolde']);
+  m.decor = [{ id: 999, k: 'pilier', x: 0, y: 0, r: 0.8, h: 5, pv: 70, pvMax: 70, casse: 0 }];
+  jouer(m, 1, T.I);
+  const evs = jouer(m, 25);
+  assert.ok(evs.some((e) => e.type === 'ricochet'));
+  assert.ok(m.proj.length === 1 || evs.some((e) => e.type === 'touche'), 'il continue après le rebond');
+});
+
+test('Le Palais des Miroirs : chaque sort part deux fois, depuis un reflet', () => {
+  const m = face(10, ['aldric', 'ysolde']);
+  ouvrir(m, 0, 'miroirs');
+  let evs = jouer(m, 1, T.I);
+  assert.equal(evs.filter((e) => e.type === 'givre').length, 2);
+  assert.ok(m.proj.some((p) => p.reflet));
+  jouer(m, 30);
+  evs = jouer(m, 1, T.E);
+  assert.ok(evs.some((e) => e.type === 'eclair' && e.texte === 'reflet'));
 });
 
 /* ---------------- L'équilibre ---------------- */

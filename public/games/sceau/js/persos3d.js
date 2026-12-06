@@ -20,6 +20,9 @@ const SIGNES = {
   coupe: [[-0.85, 0.4], [-0.85, -0.4]],
   poings: [[-1.55, 0.5], [-1.05, -0.42]],
   croix: [[-1.5, 0.95], [-1.5, -0.95]],
+  gong: [[-1.7, 0.2], [-0.6, -0.9]],
+  orbite: [[-1.2, 1.35], [-1.2, -1.35]],
+  prisme: [[-2.0, 0.25], [-1.1, -0.25]],
 };
 
 function chapeau(type, c) {
@@ -57,6 +60,44 @@ function chapeau(type, c) {
     const bande = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.265, 0.07, 16), acc);
     bande.position.y = 0.05;
     g.add(bord, haut, bande);
+  } else if (type === 'bandeau') {
+    // Un bandeau de bronze, deux pans qui flottent derrière, et un petit gong frontal.
+    const tour = new THREE.Mesh(new THREE.TorusGeometry(0.215, 0.035, 8, 24), acc);
+    tour.rotation.x = Math.PI / 2; tour.position.y = -0.02;
+    const gong = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 18), new THREE.MeshStandardMaterial({ color: c.accent, emissive: c.accent, emissiveIntensity: 0.6, metalness: 0.8, roughness: 0.25 }));
+    gong.rotation.x = Math.PI / 2; gong.position.set(0, -0.02, 0.22);
+    g.add(tour, gong);
+    for (const s of [-1, 1]) {
+      const pan = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.32, 0.015), acc);
+      pan.position.set(s * 0.06, -0.16, -0.24); pan.rotation.set(0.5, 0, s * 0.25);
+      g.add(pan);
+    }
+  } else if (type === 'couronne') {
+    // Une couronne de petites pierres qui tournent seules autour de la tête.
+    const anneau = new THREE.Group();
+    anneau.name = 'orbite';
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * Math.PI * 2;
+      const p = new THREE.Mesh(new THREE.IcosahedronGeometry(0.045 + (i % 3) * 0.012, 0), new THREE.MeshStandardMaterial({ color: c.accent, emissive: c.accent, emissiveIntensity: 0.8, roughness: 0.4 }));
+      p.position.set(Math.cos(a) * 0.32, 0.08 + Math.sin(a * 2) * 0.04, Math.sin(a) * 0.32);
+      anneau.add(p);
+    }
+    const cheveux = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), mat(c.cheveux || c.robe));
+    cheveux.position.set(0, -0.06, -0.03);
+    g.add(cheveux, anneau);
+  } else if (type === 'prisme') {
+    // Une crête de cristaux, comme des éclats de vitrail.
+    const verre = new THREE.MeshStandardMaterial({ color: c.accent, emissive: c.accent, emissiveIntensity: 0.55, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.85 });
+    const base = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.018, 6, 24), mat('#c9d4dc', { metalness: 0.7, roughness: 0.3 }));
+    base.rotation.x = Math.PI / 2;
+    g.add(base);
+    for (let i = -3; i <= 3; i++) {
+      const cr = new THREE.Mesh(new THREE.OctahedronGeometry(0.06), verre);
+      cr.scale.set(0.6, 2.6 - Math.abs(i) * 0.45, 0.6);
+      cr.position.set(Math.sin(i * 0.3) * 0.05, 0.12 + (3 - Math.abs(i)) * 0.03, Math.cos(i * 0.3) * 0.05 - i * 0.07);
+      cr.rotation.x = i * 0.18;
+      g.add(cr);
+    }
   } else {
     const voile = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.9, 18, 1, true), new THREE.MeshStandardMaterial({ color: c.robe, transparent: true, opacity: 0.85, side: THREE.DoubleSide, roughness: 0.6 }));
     voile.position.y = -0.22;
@@ -104,6 +145,13 @@ export function creerSorcier3d(s) {
   }
   const ch = chapeau(s.chapeau, c);
   ch.position.y = 0.14;
+  const orbiteTete = ch.getObjectByName('orbite');
+  // Le sort capturé par Isaure, qui tourne autour d'elle (caché sinon).
+  const orbe = new THREE.Mesh(new THREE.IcosahedronGeometry(0.28, 1), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.95 }));
+  const orbeHalo = new THREE.Mesh(new THREE.SphereGeometry(0.5, 14, 10), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false }));
+  orbe.add(orbeHalo);
+  orbe.visible = false;
+  racine.add(orbe);
   tete.add(crane, cheveux, yeux, ch);
   corps.add(tete);
   // L'écharpe qui flotte derrière.
@@ -185,6 +233,16 @@ export function creerSorcier3d(s) {
           L = pose[0]; R = pose[1];
           lueur = 0.6 + Math.sin(t * 20) * 0.4;
         }
+      }
+      if (orbiteTete) orbiteTete.rotation.y = t * 1.4;
+      orbe.visible = !!p.orbite;
+      if (p.orbite) {
+        const coulOrbe = p.orbite.k === 'feu' ? '#ff8a2a' : p.orbite.k === 'givre' ? '#bff3ff' : '#c9b48a';
+        orbe.material.color.set(coulOrbe); orbeHalo.material.color.set(coulOrbe);
+        const a = t * 4.5;
+        orbe.position.set(Math.cos(a) * 1.05, 1.25 + Math.sin(t * 3) * 0.15, Math.sin(a) * 1.05);
+        orbe.rotation.set(t * 3, t * 2, 0);
+        orbe.scale.setScalar(p.orbite.t < 60 ? 0.6 + 0.4 * Math.abs(Math.sin(t * 14)) : 1);
       }
       // Pendant la cinématique du dôme, le lanceur garde son signe, les mains qui brûlent de lumière.
       const enDome = m.territoire && m.territoire.phase === 'dome' && m.territoire.e === p.e;

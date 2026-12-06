@@ -97,6 +97,8 @@ export function decider(m, c) {
     }
   }
 
+  // Isaure relance ce qui tourne autour d'elle dès qu'elle a les mains libres.
+  if (c.orbite && !a && c.orbite.t < 280 && (m.tj + c.e) % N.reflexion === 0) return k | presse(T.F);
   // 5) Les sorts, de temps en temps.
   if (!a && (m.tj + c.e * 3) % N.reflexion === 0 && hasard(m) < N.sorts) {
     const w = s.ia;

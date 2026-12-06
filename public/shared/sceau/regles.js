@@ -61,6 +61,22 @@ export const TERRITOIRE = { signe: 50, dome: 210, duree: 480, choc: 180, donne: 
 /** Les plans de la cinématique du dôme (en images depuis son début) : les mains, le regard, le dôme qui se ferme, le nom. */
 export const CINE = { regard: 70, dome: 115, ferme: 180, nom: 172, lignes: [8, 38, 74] };
 
+/**
+ * Les pouvoirs propres de certains sorciers (passifs) et de leurs Territoires.
+ * resonance : +pas par coup qui touche (au plus max), oublié après tient images sans toucher.
+ * orbite : un sort ennemi qui passe à moins de rayon est capturé (toutes les rec images), garde vie images, relancé ×mult.
+ * prisme : rebonds de ses projectiles. echos : le coup refrappe après delai images, ×part. puits : gravité de l'adversaire ×grav, attirance (m/s).
+ * miroirs : le reflet relance le sort à ×part, à distance derrière l'adversaire.
+ */
+export const PASSIFS = {
+  resonance: { pas: 0.12, max: 4, tient: 110 },
+  orbite: { rayon: 2.2, rec: 300, vie: 300, mult: 1.1 },
+  prisme: { rebonds: 1 },
+  echos: { delai: 30, part: 0.5 },
+  puits: { grav: 0.35, attire: 1.6 },
+  miroirs: { part: 0.6, distance: 2.5 },
+};
+
 export const MANCHE = { duree: 99 * 60, victoires: 2, fin: 170, intro: 110 };
 
 /** Le hasard du combat : un nombre dans [0, 1), tiré de l'état (le même sur les deux appareils). */

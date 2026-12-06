@@ -22,7 +22,7 @@
  * trigonométrique ici : seulement + − × ÷ et des racines carrées.
  */
 
-import { FPS, T, MASQUE, ARENE, CORPS, MOUV, DASH, FRAPPE, FELURE, SORTS, TERRITOIRE, MANCHE, hasard, clamp, dist2 } from './regles.js';
+import { FPS, T, MASQUE, ARENE, CORPS, MOUV, DASH, FRAPPE, FELURE, SORTS, TERRITOIRE, MANCHE, PASSIFS, hasard, clamp, dist2 } from './regles.js';
 import { SORCIER, BOSS, DIFFICULTES } from './sorciers.js';
 import { decider, deciderBoss } from './ia.js';
 
@@ -40,7 +40,7 @@ function creerSorcier(id, e, ctrl, niveau) {
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, fx: 0, fy: 1, sol: true, sauts: 0,
     pv, pvMax: pv, dash: DASH.charges + s.mult.dash, dashMax: DASH.charges + s.mult.dash, dashT: 0, iframe: 0,
     action: null, rec: rec0(), lent: 0, lentK: 0, etourdi: 0, jauge: 0, eveil: 0,
-    derImpact: -99, preFelure: -99, suite: 0, suiteFelure: false, chaine: 0,
+    derImpact: -99, preFelure: -99, suite: 0, suiteFelure: false, chaine: 0, reso: 0, resoT: 0, orbite: null, capture: 0,
     prec: 0, ia: { t: 0, vu: 0, plan: null, strafe: 1, feuT: 0, boucT: 0, saut: 0, vuAction: 0 },
     stats: { degats: 0, felures: 0, territoires: 0, parades: 0, sorts: 0 },
   };
@@ -99,7 +99,7 @@ export function creerCombat({ mode = 'duel', sorciers = ['ysolde', 'corentin'], 
   const m = {
     f: 0, tj: 0, alea: (graine >>> 0) || 1, id: 0, mode, phase: 'intro', t: 0,
     manche: 1, victoires: [0, 0], chrono: 0, duree: MANCHE.duree, gel: 0, R: ARENE[mode] || 15,
-    c: [], proj: [], murs: [], mines: [], runes: [], ondes: [], decor: [], territoire: null,
+    c: [], proj: [], murs: [], mines: [], runes: [], ondes: [], echos: [], decor: [], territoire: null,
     gagnant: -1, resultat: null, reparer: 0, evs: [],
   };
   m.c[0] = creerSorcier(sorciers[0], 0, controles[0], niveaux[0]);
@@ -117,9 +117,9 @@ function placer(m) {
   m.c.forEach((c, e) => {
     Object.assign(c, { x: 0, y: e === 0 ? -d : d, z: 0, vx: 0, vy: 0, vz: 0, fx: 0, fy: e === 0 ? 1 : -1, sol: true, action: null, etourdi: 0, lent: 0, iframe: 0, dashT: 0 });
     c.pv = c.pvMax;
-    if (c.kind === 'sorcier') { c.rec = rec0(); c.dash = c.dashMax; c.eveil = 0; c.suite = 0; c.suiteFelure = false; c.derImpact = -99; c.sauts = 0; }
+    if (c.kind === 'sorcier') { c.rec = rec0(); c.dash = c.dashMax; c.eveil = 0; c.suite = 0; c.suiteFelure = false; c.derImpact = -99; c.sauts = 0; c.reso = 0; c.resoT = 0; c.orbite = null; c.capture = 0; }
   });
-  m.proj = []; m.murs = []; m.mines = []; m.runes = []; m.ondes = [];
+  m.proj = []; m.murs = []; m.mines = []; m.runes = []; m.ondes = []; m.echos = [];
   m.territoire = null;
   m.chrono = 0;
   for (const o of m.decor) { o.pv = o.pvMax; o.casse = 0; }
@@ -209,6 +209,7 @@ export function pas(m, entrees = [0, 0]) {
   majMines(m);
   majBossObjets(m);
   majMurs(m);
+  majEchos(m);
   majTerritoire(m);
   for (const c of m.c) chronos(m, c);
   if (m.mode === 'bac') {
@@ -257,6 +258,24 @@ function controler(m, c, k) {
   if (n > 0) { dx /= n; dy /= n; }
 
   // L'esquive.
+  // Le Puits des Étoiles : l'esquive d'Isaure devient un saut d'étoile (vers sa plus vieille mine, sinon dans le dos de l'autre).
+  if (appui(T.D) && c.dash >= 1 && possede(m, c) === 'puits') {
+    const o = m.c[1 - c.e];
+    const mi = m.mines.find((x) => x.e === c.e);
+    let x, y;
+    if (mi) { x = mi.x; y = mi.y; } else {
+      const dx = o.x - c.x, dy = o.y - c.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+      x = o.x + (dx / d) * 2; y = o.y + (dy / d) * 2;
+    }
+    const d = Math.sqrt(x * x + y * y), lim = m.R - c.r - 0.2;
+    if (d > lim) { x *= lim / d; y *= lim / d; }
+    ev(m, 'teleport', { joueur: c.e, x: c.x, y: c.y, x2: x, y2: y });
+    c.dash -= 1;
+    c.x = x; c.y = y; c.vx = 0; c.vy = 0;
+    c.iframe = DASH.iframe;
+    if (c.action && c.action.k !== 'bouclier') c.action = null;
+    return;
+  }
   if (appui(T.D) && c.dash >= 1 && c.dashT <= 0 && victime !== 'lac') {
     c.dash -= 1;
     c.dashT = DASH.duree;
@@ -299,7 +318,8 @@ function controler(m, c, k) {
     }
   }
   if (appui(T.E) && c.rec.eclair <= 0 && libre) { c.action = null; eclair(m, c); c.rec.eclair = possede(m, c) === 'ciel' ? 12 : Math.round(SORTS.eclair.rec * (s.mult.recEclair || 1) * rapide); }
-  if (appui(T.F) && c.rec.feu <= 0 && libre) { c.action = { k: 'feu', t: 0 }; ev(m, 'feu-charge', { joueur: c.e }); }
+  if (appui(T.F) && c.orbite && libre) relancer(m, c);
+  else if (appui(T.F) && c.rec.feu <= 0 && libre) { c.action = { k: 'feu', t: 0 }; ev(m, 'feu-charge', { joueur: c.e }); }
   if (appui(T.B) && c.rec.bouclier <= 0 && (libre || (a && a.k === 'feu'))) { c.action = { k: 'bouclier', t: 0 }; ev(m, 'bouclier', { joueur: c.e }); }
   if (appui(T.M) && c.rec.mur <= 0 && libre) { mur(m, c); c.rec.mur = Math.round(SORTS.mur.rec * (s.mult.recMur || 1) * rapide); }
   if (appui(T.N) && c.rec.mine <= 0) { poserMine(m, c); c.rec.mine = Math.round(SORTS.mine.rec * rapide); }
@@ -374,6 +394,9 @@ function impactFrappe(m, c, a) {
   let dg = FRAPPE.dg[i] * s.mult.frappe;
   let recul = FRAPPE.recul[i] * (possede(m, c) === 'menhirs' ? 2 : 1);
   if (felure) { dg *= FELURE.mult; recul = FELURE.recul; }
+  // Bastien : chaque coup qui touche fait vibrer le suivant.
+  const resonance = s.passif === 'resonance';
+  if (resonance) dg *= 1 + PASSIFS.resonance.pas * c.reso;
   const r = toucher(m, c, o, dg, {
     type: 'frappe', kbx: c.fx * recul, kby: c.fy * recul, kbz: felure || i === 2 ? 4 : 0,
     etourdi: felure ? 34 : FRAPPE.etourdi[i], parable: true, interrompt: true, felure,
@@ -382,6 +405,13 @@ function impactFrappe(m, c, a) {
   if (r === 'touche') {
     a.touche = true;
     c.derImpact = m.tj;
+    if (resonance) {
+      c.reso = Math.min(PASSIFS.resonance.max, c.reso + 1);
+      c.resoT = PASSIFS.resonance.tient;
+      ev(m, 'resonance', { joueur: c.e, n: c.reso, x: o.x, y: o.y, z: o.z + 1.1 });
+      // Sa Fêlure fait sonner le gong : l'onde repousse et sonne autour de lui.
+      if (felure) ev(m, 'gong', { joueur: c.e, x: c.x, y: c.y });
+    }
     if (felure) {
       c.stats.felures += 1;
       c.chaine += 1;
@@ -394,6 +424,7 @@ function impactFrappe(m, c, a) {
     c.etourdi = 40;
     c.action = null;
     c.chaine = 0;
+    c.reso = 0;
   }
 }
 
@@ -436,6 +467,8 @@ function toucher(m, src, cible, dg, o = {}) {
   gagnerJauge(m, src, dg * TERRITOIRE.donne);
   gagnerJauge(m, cible, dg * TERRITOIRE.recu);
   if (possede(m, src) === 'encre') src.pv = Math.min(src.pvMax, src.pv + dg * 0.3);
+  // L'Arène des Échos : le coup refrappe un peu plus tard (un écho ne fait pas d'écho).
+  if (possede(m, src) === 'echos' && !o.echo && dg > 0) m.echos.push({ t: PASSIFS.echos.delai, src: src.e, cible: cible.e, dg: dg * PASSIFS.echos.part, type: o.type });
 
   const lourd = cible.kind === 'boss';
   if (!lourd) {
@@ -490,7 +523,18 @@ function finir(m, g) {
 /* ------------------------------------------------------------------ */
 
 /** L'éclair : instantané, arrêté par un mur ou un pilier, brise ce qui se prépare. */
+/** L'éclair, et son reflet dans le Palais des Miroirs. */
 function eclair(m, c) {
+  eclairDe(m, c);
+  if (possede(m, c) !== 'miroirs') return;
+  const o = m.c[1 - c.e];
+  if (!vivant(o)) return;
+  const [x, y] = pointReflet(m, c);
+  ev(m, 'eclair', { joueur: c.e, x, y, z: 1.35, x2: o.x, y2: o.y, z2: o.z + Math.min(o.h * 0.6, 3), texte: 'reflet' });
+  toucher(m, c, o, SORTS.eclair.dg * SORCIER[c.id].mult.eclair * PASSIFS.miroirs.part, { type: 'eclair', interrompt: true });
+}
+
+function eclairDe(m, c) {
   const o = m.c[1 - c.e];
   const s = SORCIER[c.id];
   c.stats.sorts += 1;
@@ -530,7 +574,7 @@ function eclair(m, c) {
 }
 
 /** Un projectile (boule de feu, givre, rocher du boss). */
-function tirer(m, c, k, charge) {
+function tirer(m, c, k, charge, reflet = false) {
   const o = m.c[1 - c.e];
   const s = sorcierDe(c);
   if (s) c.stats.sorts += 1;
@@ -544,12 +588,26 @@ function tirer(m, c, k, charge) {
     p = { k: 'rocher', dg: 20, r: 0.9, v: 15, guide: 0.025, ex: 2, vie: 160, charge: 1 };
   }
   const hauteur = c.kind === 'boss' ? 5 : 1.3;
-  const x = c.x + c.fx * (c.r + 0.4), y = c.y + c.fy * (c.r + 0.4), z = c.z + hauteur;
+  let x = c.x + c.fx * (c.r + 0.4), y = c.y + c.fy * (c.r + 0.4), z = c.z + hauteur;
+  if (s && s.passif === 'prisme') p.rebonds = PASSIFS.prisme.rebonds;
+  if (reflet) { [x, y] = pointReflet(m, c); z = 1.3; p.dg *= PASSIFS.miroirs.part; p.reflet = true; }
   const tx = o.x - x, ty = o.y - y, tz = o.z + Math.min(o.h * 0.55, 3) - z;
   const L = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1;
   Object.assign(p, { id: nouvelId(m), e: c.e, x, y, z, vx: (tx / L) * p.v, vy: (ty / L) * p.v, vz: (tz / L) * p.v, renvoye: false });
   m.proj.push(p);
-  ev(m, k === 'rocher' ? 'rocher' : k, { joueur: c.e, n: p.id, x, y, z, texte: charge > 0.95 ? 'max' : '' });
+  ev(m, k === 'rocher' ? 'rocher' : k, { joueur: c.e, n: p.id, x, y, z, texte: reflet ? 'reflet' : charge > 0.95 ? 'max' : '' });
+  // Le Palais des Miroirs : le reflet relance le même sort depuis le dos de l'adversaire.
+  if (!reflet && possede(m, c) === 'miroirs') tirer(m, c, k, charge, true);
+}
+
+/** Le point d'où part le reflet d'Aldric : derrière l'adversaire, dans l'arène. */
+function pointReflet(m, c) {
+  const o = m.c[1 - c.e];
+  const dx = o.x - c.x, dy = o.y - c.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
+  let x = o.x + (dx / d) * PASSIFS.miroirs.distance, y = o.y + (dy / d) * PASSIFS.miroirs.distance;
+  const L = Math.sqrt(x * x + y * y), lim = m.R - 0.8;
+  if (L > lim) { x *= lim / L; y *= lim / L; }
+  return [x, y];
 }
 
 function mur(m, c) {
@@ -594,9 +652,50 @@ function abimerMur(m, w, dg) {
   if (w.pv <= 0) { m.murs = m.murs.filter((x) => x !== w); ev(m, 'mur-brise', { n: w.id, x: w.x, y: w.y }); }
 }
 
+/** Isaure : un sort ennemi qui passe trop près d'elle se met en orbite. Rend vrai s'il est capturé. */
+function capturer(m, p) {
+  const c = m.c[1 - p.e];
+  if (!c || c.kind !== 'sorcier' || SORCIER[c.id].passif !== 'orbite' || !vivant(c)) return false;
+  if (c.orbite || c.capture > 0 || c.etourdi > 0) return false;
+  if (dist2(p.x, p.y, c.x, c.y) > PASSIFS.orbite.rayon || Math.abs(p.z - (c.z + 1.2)) > 2.5) return false;
+  c.orbite = { k: p.k, dg: p.dg, charge: p.charge, r: Math.min(p.r, 0.6), t: PASSIFS.orbite.vie };
+  c.capture = PASSIFS.orbite.rec;
+  ev(m, 'capture', { joueur: c.e, n: p.id, nom: p.k, x: p.x, y: p.y, z: p.z });
+  return true;
+}
+
+/** Isaure relance ce qui tourne autour d'elle, plus vite et plus fort. */
+function relancer(m, c) {
+  const ob = c.orbite;
+  c.orbite = null;
+  const o = m.c[1 - c.e];
+  const x = c.x + c.fx * (c.r + 0.5), y = c.y + c.fy * (c.r + 0.5), z = c.z + 1.4;
+  const tx = o.x - x, ty = o.y - y, tz = o.z + Math.min(o.h * 0.55, 3) - z;
+  const L = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1;
+  const v = 22;
+  const p = { k: ob.k === 'rocher' ? 'rocher' : ob.k, dg: ob.dg * PASSIFS.orbite.mult, r: Math.max(0.35, ob.r), v, guide: 0.05, ex: ob.k === 'givre' ? 0 : 2, vie: 150, charge: ob.charge,
+    id: nouvelId(m), e: c.e, x, y, z, vx: (tx / L) * v, vy: (ty / L) * v, vz: (tz / L) * v, renvoye: false, orbite: true };
+  m.proj.push(p);
+  c.action = { k: 'lance', t: 0, fin: 10 };
+  c.stats.sorts += 1;
+  ev(m, 'relance', { joueur: c.e, n: p.id, nom: p.k, x, y, z });
+}
+
+/** Aldric : le projectile rebondit sur la normale (nx, ny, nz), poussé de « sortir » mètres hors de l'obstacle, et repart un peu vers sa cible. */
+function ricocher(m, p, nx, ny, nz, sortir) {
+  const dot = p.vx * nx + p.vy * ny + p.vz * nz;
+  if (dot < 0) { p.vx -= 2 * dot * nx; p.vy -= 2 * dot * ny; p.vz -= 2 * dot * nz; }
+  if (sortir > 0) { p.x += nx * sortir; p.y += ny * sortir; p.z += nz * sortir; }
+  p.rebonds -= 1;
+  p.guide = Math.max(p.guide, 0.08);
+  p.vie = Math.max(p.vie, 70);
+  ev(m, 'ricochet', { joueur: p.e, n: p.id, nom: p.k, x: p.x, y: p.y, z: p.z });
+}
+
 function majProjectiles(m) {
   const garder = [];
   for (const p of m.proj) {
+    if (capturer(m, p)) continue;
     let fini = false;
     const cible = m.c[1 - p.e];
     const sienne = possede(m, m.c[p.e]);
@@ -620,14 +719,26 @@ function majProjectiles(m) {
         }
       }
       if (fini) break;
+      let rebond = false;
       for (const ob of m.decor) {
-        if (ob.pv > 0 && p.z < ob.h && dist2(p.x, p.y, ob.x, ob.y) < ob.r + p.r) { abimerDecor(m, ob, p.dg, p.e); exploser(m, p, null); fini = true; break; }
+        if (ob.pv > 0 && p.z < ob.h && dist2(p.x, p.y, ob.x, ob.y) < ob.r + p.r) {
+          if (p.rebonds > 0) { abimerDecor(m, ob, p.dg * 0.5, p.e); const d = dist2(p.x, p.y, ob.x, ob.y) || 1; ricocher(m, p, (p.x - ob.x) / d, (p.y - ob.y) / d, 0, ob.r + p.r + 0.05 - d); rebond = true; break; }
+          abimerDecor(m, ob, p.dg, p.e); exploser(m, p, null); fini = true; break;
+        }
       }
       if (fini) break;
-      for (const w of m.murs) {
-        if (p.z < w.h * Math.min(1, w.t / SORTS.mur.monte) && distMur(w, p.x, p.y) < w.ep + p.r) { abimerMur(m, w, p.dg); exploser(m, p, null); fini = true; break; }
+      if (!rebond) for (const w of m.murs) {
+        if (p.z < w.h * Math.min(1, w.t / SORTS.mur.monte) && distMur(w, p.x, p.y) < w.ep + p.r) {
+          if (p.rebonds > 0) { abimerMur(m, w, p.dg * 0.5); const cote = ((p.x - w.x) * -w.uy + (p.y - w.y) * w.ux) >= 0 ? 1 : -1; ricocher(m, p, -w.uy * cote, w.ux * cote, 0, w.ep + p.r + 0.05 - distMur(w, p.x, p.y)); rebond = true; break; }
+          abimerMur(m, w, p.dg); exploser(m, p, null); fini = true; break;
+        }
       }
       if (fini) break;
+      if (!rebond && p.rebonds > 0) {
+        const d = dist2(p.x, p.y, 0, 0);
+        if (p.z <= 0) { p.z = 0.05; ricocher(m, p, 0, 0, 1, 0); }
+        else if (d > m.R - 0.3) ricocher(m, p, -p.x / d, -p.y / d, 0, d - (m.R - 0.35));
+      }
       if (p.z <= 0) { exploser(m, p, null); fini = true; }
     }
     p.vie -= 1;
@@ -707,6 +818,20 @@ function majMines(m) {
   m.mines = garder;
 }
 
+/** Les échos en attente (Arène des Échos) : chacun refrappe sa cible, sans parade possible. */
+function majEchos(m) {
+  if (!m.echos.length) return;
+  const garder = [];
+  for (const x of m.echos) {
+    if (--x.t > 0) { garder.push(x); continue; }
+    const src = m.c[x.src], cible = m.c[x.cible];
+    if (!vivant(cible) || m.phase !== 'combat') continue;
+    ev(m, 'echo', { joueur: x.src, x: cible.x, y: cible.y, z: cible.z + cible.h * 0.6 });
+    toucher(m, src, cible, x.dg, { type: 'echo', echo: true, imparable: true, etourdi: 8 });
+  }
+  m.echos = garder;
+}
+
 function majMurs(m) {
   for (const w of m.murs) { w.t += 1; w.vie -= 1; }
   const fins = m.murs.filter((w) => w.vie <= 0);
@@ -726,7 +851,7 @@ function physique(m, c, actif) {
   } else if (c.kind !== 'sorcier' || c.etourdi > 0 || !actif || c.pv <= 0) {
     if (c.sol) { c.vx *= 0.86; c.vy *= 0.86; }
   }
-  if (!c.sol && c.dashT <= 0) c.vz -= MOUV.gravite * (victime === 'menhirs' ? 2.5 : 1) / FPS;
+  if (!c.sol && c.dashT <= 0) c.vz -= MOUV.gravite * (victime === 'menhirs' ? 2.5 : victime === 'puits' ? PASSIFS.puits.grav : 1) / FPS;
   c.x += c.vx / FPS;
   c.y += c.vy / FPS;
   c.z += c.vz / FPS;
@@ -782,6 +907,9 @@ function chronos(m, c) {
   for (const k in c.rec) if (c.rec[k] > 0) c.rec[k] = Math.max(0, c.rec[k] - vite);
   if (c.dash < c.dashMax) c.dash = Math.min(c.dashMax, c.dash + (vite * (m.mode === 'bac' ? 3 : 1)) / DASH.recharge);
   if (c.eveil > 0) { c.eveil -= 1; if (c.eveil === 0) ev(m, 'eveil-fin', { joueur: c.e }); }
+  if (c.resoT > 0 && --c.resoT === 0) c.reso = 0;
+  if (c.capture > 0) c.capture -= 1;
+  if (c.orbite && --c.orbite.t <= 0) { c.orbite = null; ev(m, 'orbite-fin', { joueur: c.e, x: c.x, y: c.y }); }
 }
 
 /* ------------------------------------------------------------------ */
@@ -865,6 +993,11 @@ function majTerritoire(m) {
       c.stats.degats += 1.5;
       ev(m, 'brule', { joueur: v.e, x: v.x, y: v.y });
       if (v.pv <= 0) ko(m, v, c);
+    }
+    if (tr.k === 'puits') {
+      // L'adversaire glisse vers Isaure, comme vers un astre.
+      const dx = c.x - v.x, dy = c.y - v.y, d = Math.sqrt(dx * dx + dy * dy);
+      if (d > 1.6) { v.x += (dx / d) * PASSIFS.puits.attire / FPS; v.y += (dy / d) * PASSIFS.puits.attire / FPS; }
     }
     if (tr.k === 'encre' && tr.t % 80 === 40) {
       const mi = { id: nouvelId(m), e: c.e, x: v.x + (hasard(m) - 0.5) * 1.2, y: v.y + (hasard(m) - 0.5) * 1.2, arme: 30, vie: 400, dg: 10 };
