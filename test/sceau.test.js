@@ -15,6 +15,7 @@ import { SORTS_PERSO } from '../public/shared/sceau/sorts.js';
 import { FELURE, PASSIFS } from '../public/shared/sceau/regles.js';
 import { creerSession } from '../public/shared/rollback.js';
 import * as serveur from '../server/sceau.js';
+import { creerChemin, TENUES, FINS, tenueDe } from '../public/games/sceau/js/arcade.js';
 
 /** Un duel en plein combat, les deux sorciers placés à la main. */
 function face(ecart = 8, ids = ['ysolde', 'corentin']) {
@@ -588,4 +589,25 @@ test('équilibre des sorciers (IA contre IA)', () => {
     const p = gagnes[i] / joues[i];
     assert.ok(p > 0.25 && p < 0.75, `${i} : ${Math.round(p * 100)} %`);
   }
+});
+
+test('Chemin des Sceaux : quatre adversaires différents, jamais soi-même, puis le boss ; une tenue et une fin pour chacun', () => {
+  for (const s of SORCIERS) {
+    assert.ok(TENUES[s.id] && FINS[s.id], s.id);
+    const t = tenueDe(s, true);
+    assert.equal(t.id, s.id);
+    assert.equal(t.couleurs.peau, s.couleurs.peau);
+    assert.notEqual(t.couleurs.accent, s.couleurs.accent);
+    for (let d = 0; d < 3; d++) {
+      let g = 7 + d; const alea = () => ((g = (g * 16807) % 2147483647) / 2147483647);
+      const ch = creerChemin(s.id, d, alea);
+      assert.equal(ch.etapes.length, 5);
+      const ids = ch.etapes.slice(0, 4).map((e) => e.id);
+      assert.equal(new Set(ids).size, 4);
+      assert.ok(!ids.includes(s.id));
+      assert.deepEqual(ch.etapes[4], { k: 'boss', id: 'megalithe', diff: d });
+      for (const e of ch.etapes.slice(0, 4)) assert.ok(e.niveau >= 0 && e.niveau <= 2);
+    }
+  }
+  assert.equal(tenueDe(SORCIERS[0], false), SORCIERS[0]);
 });

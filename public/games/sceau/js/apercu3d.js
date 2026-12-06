@@ -7,6 +7,7 @@
 import * as THREE from '../../../vendor/three/three.module.min.js';
 import { SORCIER } from '../../../shared/sceau/sorciers.js';
 import { creerSorcier3d } from './sorcier3d.js';
+import { tenueDe } from './arcade.js';
 
 const CYCLE = 9; // garde, signe, victoire : 3 s chacun
 
@@ -28,13 +29,14 @@ export function creerApercu(canvas) {
   const deja = new Map();
   let perso = null, t = 0, avant = performance.now(), depuis = 0;
 
-  function montrer(id) {
-    const s = SORCIER[id];
-    if (!s) return;
+  function montrer(id, alt = false) {
+    const s = tenueDe(SORCIER[id] || {}, alt);
+    if (!SORCIER[id]) return;
+    const cle = id + (alt ? '+' : '');
     if (perso) scene.remove(perso.racine);
-    if (!deja.has(id)) deja.set(id, creerSorcier3d(s));
-    perso = deja.get(id);
-    perso.s = s;
+    if (!deja.has(cle)) deja.set(cle, creerSorcier3d(s));
+    perso = deja.get(cle);
+    perso.s = SORCIER[id];
     scene.add(perso.racine);
     contre.color.set(s.couleurs.accent);
     socle.material.color.set(s.couleurs.accent);

@@ -12,6 +12,7 @@ import * as THREE from '../../../vendor/three/three.module.min.js';
 import { SORCIER, BOSS, TERRITOIRES } from '../../../shared/sceau/sorciers.js';
 import { TERRITOIRE, SORTS, CINE, dureeIntro } from '../../../shared/sceau/regles.js';
 import { creerSorcier3d, creerBoss3d, creerMannequin3d } from './persos3d.js';
+import { tenueDe } from './arcade.js';
 import { creerEffets, vers3d, LUEUR } from './effets3d.js';
 import { sortDe } from '../../../shared/sceau/combat.js';
 import { creerTerritoires } from './territoires3d.js';
@@ -110,7 +111,7 @@ function textureSceau() {
 
 /* ---------------- La scène ---------------- */
 
-export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
+export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: qualite !== 'basse', powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, qualite === 'haute' ? 2 : qualite === 'moyenne' ? 1.5 : 1));
   renderer.setSize(hote.clientWidth || innerWidth, hote.clientHeight || innerHeight);
@@ -265,8 +266,8 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute' } = {}) {
   }
 
   /* ---------------- Les combattants ---------------- */
-  const persos = m.c.map((c) => {
-    const p = c.kind === 'boss' ? creerBoss3d(BOSS[c.id]) : c.kind === 'mannequin' ? creerMannequin3d() : creerSorcier3d(SORCIER[c.id]);
+  const persos = m.c.map((c, e) => {
+    const p = c.kind === 'boss' ? creerBoss3d(BOSS[c.id]) : c.kind === 'mannequin' ? creerMannequin3d() : creerSorcier3d(tenueDe(SORCIER[c.id], tenues[e]));
     p.racine.traverse((o) => { if (o.isMesh && o.material && !o.material.transparent) o.castShadow = qualite === 'haute'; });
     scene.add(p.racine);
     // La boule de feu qu'on charge, et le bouclier.

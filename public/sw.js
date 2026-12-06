@@ -220,6 +220,7 @@ const SHELL = [
   '/games/sceau/js/sorcier3d.js',
   '/games/sceau/js/choregraphies.js',
   '/games/sceau/js/apercu3d.js',
+  '/games/sceau/js/arcade.js',
   '/games/sceau/js/effets3d.js',
   '/games/sceau/js/sons.js',
   '/games/sceau/js/touches.js',

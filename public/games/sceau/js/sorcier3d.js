@@ -341,7 +341,7 @@ function auraFlammes(couleur) {
 
 export function creerSorcier3d(s) {
   const c = s.couleurs;
-  const D = { ...DESSIN_DEFAUT, ...(DESSINS[s.id] || {}) };
+  const D = { ...DESSIN_DEFAUT, ...(DESSINS[s.id] || {}), ...(s.dessin || {}) };
   const w = D.carrure, ep = D.f ? 0.86 * w : w; // largeur des épaules
   const racine = new THREE.Group();
   const corps = new THREE.Group();

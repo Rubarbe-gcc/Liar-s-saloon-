@@ -17,6 +17,7 @@ import * as son from './sons.js';
 import * as touches from './touches.js';
 import * as net from './enligne.js';
 import { creerApercu } from './apercu3d.js';
+import { TENUES, FINS, tenueDe, tenuesDebloquees, cheminsAccomplis, accomplir, creerChemin } from './arcade.js';
 import * as succes from '../../../shared/succes.js';
 
 const S = son.S;
@@ -34,10 +35,13 @@ function aller(nom) {
 /* ------------------------------------------------------------------ */
 
 const CLE = 'sceau.config';
-const conf = { moi: 'ysolde', lui: 'corentin', niveau: 1, diff: 1, adv: 'mannequin', qualite: matchMedia('(pointer: coarse)').matches ? 'moyenne' : 'haute' };
+const conf = { moi: 'ysolde', lui: 'corentin', niveau: 1, diff: 1, adv: 'mannequin', tenue: {}, qualite: matchMedia('(pointer: coarse)').matches ? 'moyenne' : 'haute' };
 try { Object.assign(conf, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch { /* ignore */ }
 if (!SORCIER[conf.moi]) conf.moi = 'ysolde';
 if (!SORCIER[conf.lui]) conf.lui = 'corentin';
+if (!conf.tenue || typeof conf.tenue !== 'object') conf.tenue = {};
+/** La tenue portée : la seconde seulement si elle est débloquée et choisie. */
+const altDe = (id) => !!(conf.tenue[id] && tenuesDebloquees()[id]);
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(conf)); } catch { /* ignore */ } };
 const CLE_REC = 'sceau.records';
 let records = {};
@@ -98,17 +102,18 @@ const ELEMENTS = { feu: '🔥 Feu', foudre: '⚡ Foudre', givre: '❄️ Givre',
 
 const choix = { mode: 'duel', pour: 'moi', vu: null };
 
-function carteDuel(el, id, role) {
-  const s = SORCIER[id];
+function carteDuel(el, id, role, alt = false) {
+  const s = tenueDe(SORCIER[id], alt);
   el.style.setProperty('--c1', s.couleurs.accent);
   el.innerHTML = `${portrait(s, 52)}<span><span class="role">${role}</span><span class="nom">${s.nom}</span><small>« ${s.surnom} » · ${ELEMENTS[s.element]}</small></span>`;
 }
 
 let apercu = null;
 function fiche(id) {
-  const s = SORCIER[id];
+  const alt = id === conf.moi && altDe(id);
+  const s = tenueDe(SORCIER[id], alt);
   if (!apercu) apercu = creerApercu($('apercu'));
-  apercu.montrer(id);
+  apercu.montrer(id, alt);
   $('fiche').style.setProperty('--c1', s.couleurs.accent);
   $('fiche').innerHTML = `<div class="tete">${portrait(s, 46)}<span><b>${s.nom} · « ${s.surnom} »</b><br><small>${ELEMENTS[s.element]} · Frappe : ${s.frappe}</small></span></div>
     <p>${s.style}</p><ul class="kit">${sortsDe(s).map((sp, i) => `<li><kbd>${touches.nomTouche(touches.toucheDe(TOUCHES_SORTS[i]))}</kbd> ${sp.icone} ${sp.nom}</li>`).join('')}</ul><div class="terr"><strong>Territoire : ${s.territoire.nom}</strong><p>${s.territoire.effet} Et ses coups y touchent forcément.</p><p class="signe">✋ Signe : <b>${SIGNES_NOMS[s.territoire.signe]?.[0] ?? ""}</b> — ${SIGNES_NOMS[s.territoire.signe]?.[1] ?? ""}</p></div><p class="devise">« ${s.devise} »</p>`;
@@ -120,8 +125,8 @@ function rendreChoix() {
   const mode = choix.mode;
   const deux = mode === 'duel' || (mode === 'bac' && conf.adv === 'sorcier');
   if (!deux) choix.pour = 'moi';
-  $('choix-titre').textContent = { duel: 'Duel', boss: 'Boss : Mégalithe', bac: 'Bac à sable' }[mode];
-  carteDuel($('duel-moi'), conf.moi, 'Toi');
+  $('choix-titre').textContent = { duel: 'Duel', boss: 'Boss : Mégalithe', bac: 'Bac à sable', arcade: 'Le Chemin des Sceaux' }[mode];
+  carteDuel($('duel-moi'), conf.moi, 'Toi', altDe(conf.moi));
   $('duel-moi').classList.toggle('choisi', choix.pour === 'moi' && deux);
   $('duel-lui').classList.toggle('cache', !deux && mode !== 'boss');
   $('vs').classList.toggle('cache', !deux && mode !== 'boss');
@@ -134,10 +139,11 @@ function rendreChoix() {
     carteDuel($('duel-lui'), conf.lui, 'Adversaire');
     $('duel-lui').classList.toggle('choisi', choix.pour === 'lui');
   }
-  $('choix-consigne').textContent = mode === 'boss' ? BOSS.megalithe.texte : deux ? (choix.pour === 'moi' ? 'Choisis ton sorcier (touche une carte du haut pour choisir l’adversaire).' : 'Choisis le sorcier de l’adversaire.') : 'Choisis ton sorcier : rien ici ne compte, tout se casse.';
+  $('choix-consigne').textContent = mode === 'arcade' ? 'Quatre sorciers tirés au sort, de plus en plus forts, puis le Mégalithe. Au bout : la fin de ton sorcier et sa seconde tenue.' : mode === 'boss' ? BOSS.megalithe.texte : deux ? (choix.pour === 'moi' ? 'Choisis ton sorcier (touche une carte du haut pour choisir l’adversaire).' : 'Choisis le sorcier de l’adversaire.') : 'Choisis ton sorcier : rien ici ne compte, tout se casse.';
   $('grille').innerHTML = SORCIERS.map((s) => {
     const a = conf.moi === s.id, b = deux && conf.lui === s.id;
-    return `<button class="sorcier${a ? ' moi' : ''}${b ? ' lui' : ''}" data-id="${s.id}" style="--c1:${s.couleurs.accent}">${a ? '<span class="marque">TOI</span>' : b ? '<span class="marque">LUI</span>' : ''}${portrait(s, 72)}<span class="nom">${s.nom}</span><span class="el">${ELEMENTS[s.element]}</span></button>`;
+    const fait = cheminsAccomplis()[s.id] != null;
+    return `<button class="sorcier${a ? ' moi' : ''}${b ? ' lui' : ''}" data-id="${s.id}" style="--c1:${s.couleurs.accent}">${a ? '<span class="marque">TOI</span>' : b ? '<span class="marque">LUI</span>' : ''}${fait ? '<span class="sceau-fait" title="Chemin des Sceaux accompli">✦</span>' : ''}${portrait(tenueDe(s, a && altDe(s.id)), 72)}<span class="nom">${s.nom}</span><span class="el">${ELEMENTS[s.element]}</span></button>`;
   }).join('');
   fiche(choix.vu || (choix.pour === 'lui' ? conf.lui : conf.moi));
   let opts = '';
@@ -146,9 +152,19 @@ function rendreChoix() {
     opts += `<div class="option"><span>Difficulté</span>${segments('seg-diff', DIFFICULTES.map((d, i) => [i, d.nom]), conf.diff)}</div>`;
     opts += `<div class="option"><span>Meilleurs temps</span><span class="record">${DIFFICULTES.map((d, i) => `${d.nom} : ${recordDe('megalithe', i) ? tempsTexte(recordDe('megalithe', i)) : '—'}`).join(' · ')}</span></div>`;
   }
+  if (mode === 'arcade') {
+    opts += `<div class="option"><span>Difficulté</span>${segments('seg-diff', DIFFICULTES.map((d, i) => [i, d.nom]), conf.diff)}</div>`;
+    const ch = cheminsAccomplis();
+    opts += `<div class="option"><span>Chemins accomplis</span><span class="record">${Object.keys(ch).length} / ${SORCIERS.length}${ch[conf.moi] != null ? ` · ${SORCIER[conf.moi].nom.split(' ')[0]} : ${DIFFICULTES[ch[conf.moi]].nom}` : ''}</span></div>`;
+  }
+  {
+    const t = TENUES[conf.moi];
+    if (t && tenuesDebloquees()[conf.moi]) opts += `<div class="option"><span>Tenue</span>${segments('seg-tenue', [[0, 'Classique'], [1, t.nom]], conf.tenue[conf.moi] ? 1 : 0)}</div>`;
+    else if (t) opts += `<div class="option"><span>Tenue</span><span class="record">🔒 « ${t.nom} » : accomplis le Chemin des Sceaux avec ce sorcier</span></div>`;
+  }
   if (mode === 'bac') opts += `<div class="option"><span>En face</span>${segments('seg-adv', [['mannequin', 'Un mannequin'], ['sorcier', 'Un sorcier (ordinateur)']], conf.adv)}</div>`;
   $('options').innerHTML = opts;
-  $('b-lancer').querySelector('b').textContent = { duel: 'Au combat', boss: 'Réveiller le géant', bac: 'Entrer dans l’arène' }[mode];
+  $('b-lancer').querySelector('b').textContent = { duel: 'Au combat', boss: 'Réveiller le géant', bac: 'Entrer dans l’arène', arcade: 'Prendre le Chemin' }[mode];
 }
 
 function ouvrirChoix(mode) {
@@ -181,6 +197,7 @@ function brancherChoix() {
     if (seg === 'seg-niveau') conf.niveau = +b.dataset.v;
     if (seg === 'seg-diff') conf.diff = +b.dataset.v;
     if (seg === 'seg-adv') conf.adv = b.dataset.v;
+    if (seg === 'seg-tenue') conf.tenue[conf.moi] = b.dataset.v === '1';
     garder();
     rendreChoix();
   });
@@ -190,9 +207,27 @@ function brancherChoix() {
 
 function lancerDepuisChoix() {
   const mode = choix.mode;
+  if (mode === 'arcade') { chemin = creerChemin(conf.moi, conf.diff); lancerEtape(); return; }
   if (mode === 'duel') lancerCombat({ mode, sorciers: [conf.moi, conf.lui], controles: ['humain', 'ia'], niveaux: [1, conf.niveau] });
   else if (mode === 'boss') lancerCombat({ mode, sorciers: [conf.moi], controles: ['humain'], difficulte: conf.diff });
   else lancerCombat({ mode, sorciers: [conf.moi, conf.lui], controles: ['humain', 'ia'], niveaux: [1, conf.niveau], adversaire: conf.adv });
+}
+
+/* ---------------- Le Chemin des Sceaux ---------------- */
+
+let chemin = null;
+function lancerEtape() {
+  const e = chemin.etapes[chemin.etape];
+  if (e.k === 'boss') lancerCombat({ mode: 'boss', sorciers: [chemin.moi], controles: ['humain'], difficulte: e.diff, arcade: true });
+  else lancerCombat({ mode: 'duel', sorciers: [chemin.moi, e.id], controles: ['humain', 'ia'], niveaux: [1, e.niveau], arcade: true });
+}
+/** L'échelle du Chemin : les adversaires, ceux qui sont tombés, celui qui attend. */
+function echelleHTML() {
+  return chemin.etapes.map((e, i) => {
+    const etat = i < chemin.etape ? 'fait' : i === chemin.etape ? 'ici' : '';
+    const p = e.k === 'boss' ? portraitBoss(BOSS.megalithe, 44) : portrait(SORCIER[e.id], 44);
+    return `<span class="marche ${etat}" title="${e.k === 'boss' ? BOSS.megalithe.nom : SORCIER[e.id].nom}">${p}${etat === 'fait' ? '<i>✓</i>' : ''}</span>`;
+  }).join('<b class="fleche">›</b>');
 }
 
 /* ------------------------------------------------------------------ */
@@ -214,14 +249,15 @@ function lancerCombat(o) {
   const local = o.local ?? 0;
   aller('match');
   let scene;
-  try { scene = creerScene($('scene'), m, { local, qualite: conf.qualite }); } catch (err) { console.error(err); aller('menu'); alert('La 3D n’a pas pu démarrer sur cet appareil (WebGL).'); return; }
+  const tenues = o.enligne ? [] : m.c.map((c, e) => e === local && c.kind === 'sorcier' && altDe(c.id));
+  try { scene = creerScene($('scene'), m, { local, qualite: conf.qualite, tenues }); } catch (err) { console.error(err); aller('menu'); alert('La 3D n’a pas pu démarrer sur cet appareil (WebGL).'); return; }
   P = { o, m, scene, local, acc: 0, avant: m.c.map((c) => ({ x: c.x, y: c.y, z: c.z })), dernier: performance.now(), ralenti: 0, finT: 0, finie: false, recMax: {} };
   // Le tableau.
   const hautBoss = m.mode === 'boss';
   document.querySelector('.hud-haut').classList.toggle('boss', hautBoss);
   $('boss-barre').classList.toggle('cache', !hautBoss);
   m.c.forEach((c, e) => {
-    $(`hud-portrait${e}`).innerHTML = portraitDe(c);
+    $(`hud-portrait${e}`).innerHTML = tenues[e] ? portrait(tenueDe(SORCIER[c.id], true)) : portraitDe(c);
     $(`hud-nom${e}`).textContent = o.noms?.[e] ? `${o.noms[e]} · ${nomDe(c).split(' ')[0]}` : nomDe(c);
     document.querySelector(`.plaque.p${e}`).style.setProperty('--c1', couleurDe(c));
     $(`hud-manches${e}`).innerHTML = m.mode === 'duel' ? '<i></i><i></i>' : '';
@@ -528,7 +564,36 @@ function finDuCombat() {
   $('fin-attente').textContent = '';
   $('fin-actions').innerHTML = '';
   const bouton = (txt, cls, fn) => { const b = document.createElement('button'); b.className = `btn ${cls}`; b.textContent = txt; b.addEventListener('click', () => { S.bip(); fn(b); }); $('fin-actions').appendChild(b); return b; };
-  if (m.mode === 'boss') {
+  $('fin-chemin').innerHTML = '';
+  if (o.arcade && chemin) {
+    const n = chemin.etapes.length, e = chemin.etapes[chemin.etape];
+    const qui = e.k === 'boss' ? BOSS.megalithe.nom : SORCIER[e.id].nom;
+    if (gagne && chemin.etape === n - 1) {
+      const neuve = accomplir(chemin.moi, chemin.diff);
+      chemin.etape = n;
+      titre.style.setProperty('--c1', SORCIER[chemin.moi].couleurs.accent);
+      titre.textContent = 'Le Chemin des Sceaux est accompli !';
+      sous.textContent = FINS[chemin.moi] || '';
+      $('fin-chemin').innerHTML = `<div class="echelle">${echelleHTML()}</div><p class="tenue-gagnee">${neuve ? `✨ Seconde tenue débloquée : <b>« ${TENUES[chemin.moi].nom} »</b> (à choisir sur l’écran du sorcier)` : `Tenue « ${TENUES[chemin.moi].nom} » déjà débloquée`} · ${DIFFICULTES[chemin.diff].nom} · ${chemin.reprises} reprise${chemin.reprises > 1 ? 's' : ''}</p>`;
+      if (neuve) { conf.tenue[chemin.moi] = true; garder(); }
+      bouton('Un autre Chemin', 'violet', () => { arreterCombat(); ouvrirChoix('arcade'); });
+      bouton('Menu', '', () => { arreterCombat(); aller('menu'); });
+    } else if (gagne) {
+      chemin.etape++;
+      const suite = chemin.etapes[chemin.etape];
+      titre.textContent = `Étape ${chemin.etape} / ${n} franchie`;
+      sous.textContent = `${qui} est tombé${e.k === 'duel' && SORCIER[e.id] && ['maelle', 'selene', 'isaure', 'ysolde', 'vesna'].includes(e.id) ? 'e' : ''}. Prochain : ${suite.k === 'boss' ? `${BOSS.megalithe.nom}, ${BOSS.megalithe.titre}` : `${SORCIER[suite.id].nom} (ordinateur ${NIVEAUX[suite.niveau].nom.toLowerCase()})`}.`;
+      $('fin-chemin').innerHTML = `<div class="echelle">${echelleHTML()}</div>`;
+      bouton(suite.k === 'boss' ? 'Affronter le géant' : 'Combat suivant', 'violet', () => lancerEtape());
+      bouton('Abandonner le Chemin', '', () => { arreterCombat(); chemin = null; aller('menu'); });
+    } else {
+      titre.textContent = 'Le Chemin s’arrête ici…';
+      sous.textContent = `Étape ${chemin.etape + 1} / ${n} : ${qui} l’emporte. Tu peux reprendre ce combat.`;
+      $('fin-chemin').innerHTML = `<div class="echelle">${echelleHTML()}</div>`;
+      bouton('Reprendre ce combat', 'violet', () => { chemin.reprises++; lancerEtape(); });
+      bouton('Abandonner le Chemin', '', () => { arreterCombat(); chemin = null; aller('menu'); });
+    }
+  } else if (m.mode === 'boss') {
     const d = m.c[1].diff;
     if (gagne) {
       const t = m.resultat.temps;
@@ -760,12 +825,15 @@ function brancherEnLigne() {
 function majMenu() {
   const r = DIFFICULTES.map((d, i) => recordDe('megalithe', i)).map((t, i) => (t ? `${DIFFICULTES[i].nom[0]} ${tempsTexte(t)}` : null)).filter(Boolean);
   $('boss-info').textContent = r.length ? `Mégalithe · records : ${r.join(' · ')}` : 'Mégalithe, le Géant des Runes · trois difficultés';
+  const ch = Object.keys(cheminsAccomplis()).length;
+  $('arcade-info').textContent = ch ? `${ch} / ${SORCIERS.length} chemins accomplis · secondes tenues à débloquer` : 'Quatre duels puis le géant : une fin et une seconde tenue pour chaque sorcier';
   $('b-son').textContent = son.estActif() ? '🔊 Son' : '🔇 Muet';
   $('b-qualite').value = conf.qualite;
 }
 
 $('b-duel').addEventListener('click', () => { son.reveiller(); ouvrirChoix('duel'); });
 $('b-boss').addEventListener('click', () => { son.reveiller(); ouvrirChoix('boss'); });
+$('b-arcade').addEventListener('click', () => { son.reveiller(); ouvrirChoix('arcade'); });
 $('b-bac').addEventListener('click', () => { son.reveiller(); ouvrirChoix('bac'); });
 $('b-son').addEventListener('click', () => { son.reveiller(); son.basculer(); majMenu(); });
 $('b-qualite').addEventListener('change', (e) => { conf.qualite = e.target.value; garder(); });

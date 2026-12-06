@@ -263,3 +263,16 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .astuce { color: var(--doux); font-size: .88em; margin: 4px 0; }
 body.en-pause .hud { filter: blur(2px); }
 @media (prefers-reduced-motion: reduce) { .fond-cercle, .logo .sigle { animation: none; } }
+
+/* Le Chemin des Sceaux */
+.btn.rouge { box-shadow: 0 4px 0 #3a0a10, 0 8px 22px rgba(192, 48, 60, .3); }
+.btn.rouge small { color: rgba(255, 255, 255, .78); }
+.sorcier .sceau-fait { position: absolute; top: 6px; left: 8px; color: #ffd27a; font-size: .9em; text-shadow: 0 0 6px #ffb347; }
+#fin-chemin .echelle { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 14px auto 4px; flex-wrap: wrap; }
+#fin-chemin .marche { position: relative; display: inline-flex; border-radius: 50%; opacity: .45; filter: grayscale(.6); transition: transform .3s; }
+#fin-chemin .marche.fait { opacity: .9; filter: none; }
+#fin-chemin .marche.ici { opacity: 1; filter: none; transform: scale(1.25); box-shadow: 0 0 0 2px #ffd27a, 0 0 18px #ffb347; }
+#fin-chemin .marche i { position: absolute; right: -4px; bottom: -4px; background: #2fa070; color: #fff; border-radius: 50%; width: 18px; height: 18px; font-size: 12px; font-style: normal; display: grid; place-items: center; }
+#fin-chemin .fleche { color: var(--doux); }
+#fin-chemin .tenue-gagnee { color: #ffd27a; margin: 10px auto; max-width: 560px; }
+.fin-sous { max-width: 620px; margin-left: auto; margin-right: auto; }
