@@ -9,7 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { creerCombat, pas, empreinte, simuler, reparerDecor, T, SORTS, TERRITOIRE, MANCHE } from '../public/shared/sceau/combat.js';
+import { creerCombat, pas, empreinte, simuler, reparerDecor, ouvrirBataille, T, SORTS, TERRITOIRE, BATAILLE, MANCHE } from '../public/shared/sceau/combat.js';
 import { SORCIERS, SORCIER, TERRITOIRES, BOSS } from '../public/shared/sceau/sorciers.js';
 import { SORTS_PERSO, SECRETS, eveiller, sortsDe } from '../public/shared/sceau/sorts.js';
 import { FELURE, PASSIFS, REGLES_T, COMBO } from '../public/shared/sceau/regles.js';
@@ -215,8 +215,29 @@ test('deux Territoires : le Choc, le plus rapide gagne', () => {
   const fin = jouer(m, TERRITOIRE.choc + 2, (i) => (i % 4 === 0 ? T.J : 0), (i) => (i % 2 === 0 ? T.J : 0));
   const r = fin.find((e) => e.type === 'choc-fin');
   assert.equal(r.joueur, 1);
+  // Puis la bataille de Territoires : les deux restent ouverts, Sélène part devant.
+  assert.equal(m.territoire.phase, 'bataille');
+  assert.ok(m.territoire.em < 0.5);
   assert.equal(m.territoire.k, 'encre');
   assert.equal(m.c[0].jauge, 0);
+  // Tobias pousse son Territoire (touche Territoire) et finit par l'emporter.
+  const evs2 = jouer(m, BATAILLE.duree + 5, (i) => (i % 2 === 0 ? T.U : 0), 0);
+  const b = evs2.find((e) => e.type === 'bataille-fin');
+  assert.ok(b, 'la bataille doit finir');
+  assert.equal(b.joueur, 0);
+  assert.equal(m.territoire.phase, 'actif');
+  assert.equal(m.territoire.k, 'menhirs');
+});
+
+test('bataille de Territoires : les coups gagnent du terrain, et les sorts sont éveillés', () => {
+  const m = face(1.6, ['ysolde', 'corentin']);
+  m.phase = 'combat';
+  ouvrirBataille(m, 0, 0.5);
+  assert.equal(m.territoire.phase, 'bataille');
+  const em0 = m.territoire.em;
+  // Le joueur 1 frappe : la part du joueur 0 baisse.
+  jouer(m, 40, 0, (i) => (i % 12 === 0 ? T.A : 0));
+  assert.ok(m.territoire.em < em0, 'les coups du joueur 1 font reculer le Territoire du joueur 0');
 });
 
 test('le boss : des phases, il accélère ; on garde le temps', () => {
@@ -631,7 +652,7 @@ test('Chemin des Sceaux : quatre adversaires différents, jamais soi-même, puis
     assert.notEqual(t.couleurs.accent, s.couleurs.accent);
     for (let d = 0; d < 3; d++) {
       let g = 7 + d; const alea = () => ((g = (g * 16807) % 2147483647) / 2147483647);
-      const ch = creerChemin(s.id, d, alea);
+      const ch = creerChemin(s.id, d, alea, () => true);
       assert.equal(ch.etapes.length, 5);
       const ids = ch.etapes.slice(0, 4).map((e) => e.id);
       assert.equal(new Set(ids).size, 4);
@@ -646,9 +667,9 @@ test('Chemin des Sceaux : quatre adversaires différents, jamais soi-même, puis
   assert.equal(tenueDe(SORCIERS[0], false), SORCIERS[0]);
 });
 
-test('les dix arènes : obstacles dans le cercle, symétriques, loin des départs ; un combat va au bout', async () => {
+test('les arènes : obstacles dans le cercle, symétriques, loin des départs ; un combat va au bout', async () => {
   const { ARENES, ARENES_IDS } = await import('../public/shared/sceau/arenes.js');
-  assert.equal(ARENES_IDS.length, 10);
+  assert.equal(ARENES_IDS.length, 20);
   for (const id of ARENES_IDS) {
     const m = creerCombat({ mode: 'duel', sorciers: ['ysolde', 'corentin'], graine: 3, controles: ['ia', 'ia'], arene: id });
     assert.equal(m.arene, id);
@@ -666,8 +687,8 @@ test('les dix arènes : obstacles dans le cercle, symétriques, loin des départ
   assert.equal(m.phase, 'fin');
 });
 
-test('les seize Territoires à règles (REGLES_T) : chacun agit et le combat reste sain', () => {
-  assert.equal(SORCIERS.length, 30);
+test('les Territoires à règles (REGLES_T) : chacun agit et le combat reste sain', () => {
+  assert.equal(SORCIERS.length, 35);
   for (const s of SORCIERS) {
     const k = s.territoire.cle ?? s.territoire.k ?? s.territoire.id;
     if (!REGLES_T[k]) continue;
@@ -763,4 +784,66 @@ test('bac à sable : un sorcier KO se relève', () => {
   assert.ok(tombe, 'le joueur doit tomber');
   assert.ok(releve, 'le joueur doit se relever');
   assert.equal(m.c[0].pv, m.c[0].pvMax);
+});
+
+test('la Chronique : dix chapitres valides, des scènes cohérentes, cinq sorciers à débloquer', async () => {
+  const { CHAPITRES, CHAPITRE, chapitreOuvert, debloqueAu, combatDe } = await import('../public/shared/sceau/histoire.js');
+  const { ARENES } = await import('../public/shared/sceau/arenes.js');
+  const CAMS = /^(titre|large|ciel|deux|face[01]|dos[01]|contre[01]|approche[01])$/;
+  const POSES = ['garde', 'entree', 'victoire', 'signe', 'ko', 'sonne', 'cache'];
+  const FX = /^(fissure|vide|secousse|flash|bataille|territoire[01])$/;
+  assert.equal(CHAPITRES.length, 10);
+  CHAPITRES.forEach((ch, i) => {
+    assert.equal(ch.n, i + 1);
+    assert.ok(ARENES[ch.arene], `arène de ${ch.n}`);
+    assert.ok(SORCIER[ch.heros], `héros de ${ch.n}`);
+    assert.ok(ch.boss ? BOSS[ch.boss] : SORCIER[ch.adversaire], `adversaire de ${ch.n}`);
+    for (const k of ['avant', 'apres']) {
+      assert.ok(ch[k]?.length, `${ch.n} ${k}`);
+      for (const sc of ch[k]) {
+        for (const id of sc.acteurs) assert.ok(SORCIER[id], `${ch.n} ${k} : ${id}`);
+        if (sc.boss) assert.ok(BOSS[sc.boss]);
+        if (sc.arene) assert.ok(ARENES[sc.arene]);
+        for (const p of sc.plans) {
+          assert.match(p.cam, CAMS, `${ch.n} ${k} : caméra ${p.cam}`);
+          assert.ok(p.d > 0);
+          for (const po of Object.values(p.pose || {})) assert.ok(POSES.includes(po), `${ch.n} ${k} : pose ${po}`);
+          if (p.fx) assert.match(p.fx, FX, `${ch.n} ${k} : effet ${p.fx}`);
+          if (p.q !== undefined) assert.ok(p.q === 0 || p.q === 1);
+        }
+      }
+    }
+  });
+  // Les cinq sorciers de l'histoire, chacun débloqué par un chapitre.
+  const caches = SORCIERS.filter((s) => s.histoire).map((s) => s.id);
+  assert.equal(caches.length, 5);
+  for (const id of caches) assert.ok(debloqueAu(id), id);
+  assert.ok(chapitreOuvert(1, []));
+  assert.ok(!chapitreOuvert(2, []));
+  assert.ok(chapitreOuvert(3, [1, 2]));
+  // Chaque combat va au bout, et les chapitres à Choc ont leur bataille de Territoires.
+  for (const ch of CHAPITRES) {
+    const o = { ...combatDe(ch), controles: ['ia', 'ia'], graine: 7 };
+    const m = creerCombat(o);
+    let chocs = 0, g = 0;
+    while (m.phase !== 'fin' && g++ < 200000) { const evs = pas(m, [0, 0]); chocs += evs.filter((e) => e.type === 'choc').length; }
+    assert.equal(m.phase, 'fin', `chapitre ${ch.n}`);
+    if (ch.regles?.choc) assert.ok(chocs >= 1, `chapitre ${ch.n} : un Choc`);
+  }
+  assert.equal(CHAPITRE[10].regles.victoires, 2);
+});
+
+test('la Chronique : finir un chapitre débloque son sorcier', async () => {
+  const store = {};
+  globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
+  const { histoire, finirChapitre, estLibre, sorciersLibres } = await import('../public/games/sceau/js/arcade.js');
+  assert.ok(!estLibre('ninon'));
+  assert.ok(estLibre('ysolde'));
+  const avant = sorciersLibres().length;
+  assert.equal(finirChapitre(2, 'ninon'), true);
+  assert.equal(finirChapitre(2, 'ninon'), false);
+  assert.ok(estLibre('ninon'));
+  assert.equal(sorciersLibres().length, avant + 1);
+  assert.deepEqual(histoire().faits, [2]);
+  delete globalThis.localStorage;
 });

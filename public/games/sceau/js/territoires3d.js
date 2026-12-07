@@ -13,7 +13,8 @@ import { LUEUR } from './effets3d.js';
 const R = Math.random;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const MODES = { forge: 0, ciel: 1, lac: 2, menhirs: 3, encre: 4, echos: 5, puits: 6, miroirs: 7, epees: 8, horizon: 9, atelier: 10, jardin: 11, clepsydre: 12, meute: 13,
-  zenith: 14, tempete: 15, marais: 16, maree: 17, eclipse: 18, pole: 19, reverie: 20, ruche: 21, nuee: 22, origami: 23, geole: 24, sporee: 25, grandjeu: 26, limbes: 27, brouillard: 28, concert: 29 };
+  zenith: 14, tempete: 15, marais: 16, maree: 17, eclipse: 18, pole: 19, reverie: 20, ruche: 21, nuee: 22, origami: 23, geole: 24, sporee: 25, grandjeu: 26, limbes: 27, brouillard: 28, concert: 29,
+  grandetoile: 30, mecanique: 31, saline: 32, creuset: 33, blanc: 34 };
 
 /* ---------------- Les shaders ---------------- */
 
@@ -304,6 +305,42 @@ void main(){
     col = vec3(0.25, 0.13, 0.07) * (0.7 + 0.4 * idp) * (0.85 + 0.15 * fbm(vec2(q.x * 2.0, q.y * 0.3) * 4.0)) * (1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.04, planche)));
     float portee = 0.0; for (int i = 0; i < 5; i++) portee += 1.0 - smoothstep(0.0, 0.03, abs(r - 10.0 - float(i) * 0.35));
     col += vec3(1.0, 0.75, 0.6) * portee * 0.4 * (dehors < 0.5 ? 1.0 : 0.0);
+  } else if (mode == 30) {
+    // La Grande Toile : une pierre sombre, une toile d'argent tendue du centre au bord.
+    float ang = atan(p.y, p.x);
+    col = mix(vec3(0.06, 0.04, 0.08), vec3(0.16, 0.12, 0.2), fbm(p * 0.4));
+    float rayons = 1.0 - smoothstep(0.0, 0.05, abs(fract(ang * 16.0 / 6.2832 + 0.5) - 0.5) * r * 0.4);
+    float cercles = 1.0 - smoothstep(0.0, 0.06, abs(fract(r * 0.45 + sin(ang * 16.0) * 0.04) - 0.5));
+    col += vec3(0.9, 0.8, 1.0) * max(rayons, cercles) * 0.5 * (0.7 + 0.3 * sin(temps * 2.0 + r));
+  } else if (mode == 31) {
+    // La Grande Mécanique : des plaques de fonte rivetées, des engrenages qui tournent sous le sol.
+    vec2 q = p * (dehors > 0.5 ? 0.15 : 0.35);
+    vec2 c = fract(q) - 0.5; vec2 id = floor(q);
+    col = mix(vec3(0.16, 0.12, 0.08), vec3(0.3, 0.22, 0.14), h21(id)) * (0.8 + 0.3 * fbm(q * 3.0));
+    float rivet = 1.0 - smoothstep(0.03, 0.05, length(abs(c) - 0.42));
+    col += vec3(0.9, 0.7, 0.4) * rivet * 0.4;
+    float a = atan(c.y, c.x) + temps * (mod(id.x + id.y, 2.0) < 1.0 ? 1.0 : -1.0);
+    float dent = step(0.0, sin(a * 10.0)) * 0.04;
+    float roue = (1.0 - smoothstep(0.0, 0.02, abs(length(c) - 0.3 - dent))) * step(0.5, h21(id + 7.0));
+    col += vec3(1.0, 0.65, 0.25) * roue * 0.5;
+  } else if (mode == 32) {
+    // Les Salines Blanches : une croûte de sel en hexagones, qui scintille.
+    vec3 v = voro(p * (dehors > 0.5 ? 0.25 : 0.7));
+    float bord = 1.0 - smoothstep(0.0, 0.06, v.y);
+    col = mix(vec3(0.82, 0.86, 0.9), vec3(0.98, 0.99, 1.0), fbm(p * 0.5)) * (1.0 - bord * 0.25);
+    col += vec3(1.0) * pow(h21(floor(p * 6.0) + floor(temps * 3.0)), 40.0) * 0.8;
+    col = mix(col, vec3(0.6, 0.8, 0.9), (1.0 - smoothstep(0.0, 0.15, v.x)) * 0.2);
+  } else if (mode == 33) {
+    // Le Creuset d'Argent : un miroir de vif-argent qui ondule, des cercles qui s'en vont.
+    float onde = sin(r * 2.5 - temps * 3.0) * 0.5 + 0.5;
+    float n = fbm(p * 0.3 + vec2(temps * 0.05));
+    col = mix(vec3(0.3, 0.33, 0.38), vec3(0.85, 0.9, 0.98), pow(onde * 0.6 + n * 0.4, 2.0));
+    col += vec3(1.0) * pow(onde, 30.0) * 0.4;
+  } else if (mode == 34) {
+    // Le Monde Blanc : rien. Un blanc parfait, où seules des fêlures noires apparaissent.
+    vec3 v = voro(p * (dehors > 0.5 ? 0.12 : 0.3));
+    float fele = 1.0 - smoothstep(0.0, 0.015, v.y);
+    col = vec3(0.97, 0.97, 0.98) - vec3(0.97) * fele * smoothstep(0.3, 0.9, h21(floor(v.zz * 50.0)) + sin(temps * 0.5) * 0.2);
   } else if (mode == 7) {
     // Le Palais des Miroirs : des dalles de verre, chacune de sa couleur, qui scintillent.
     vec3 v = voro(p * (dehors > 0.5 ? 0.2 : 0.45));
@@ -505,6 +542,29 @@ void main(){
     float x = atan(d.z, d.x);
     col = mix(vec3(0.12, 0.05, 0.1), vec3(0.01, 0.0, 0.02), smoothstep(0.0, 0.6, y));
     col += vec3(1.0, 0.8, 0.7) * pow(max(0.0, sin(x * 5.0 + temps * 0.4)), 40.0) * smoothstep(0.0, 0.7, y) * 0.4 + vec3(etoiles) * 0.3;
+  } else if (mode == 30) {
+    // Une nuit violette, des fils d'argent qui tombent du ciel.
+    float x = atan(d.z, d.x);
+    col = mix(vec3(0.12, 0.08, 0.16), vec3(0.02, 0.01, 0.04), smoothstep(0.0, 0.6, y));
+    col += vec3(0.85, 0.75, 1.0) * pow(max(0.0, sin(x * 40.0)), 200.0) * smoothstep(0.0, 0.5, y) * 0.8 + vec3(etoiles) * 0.4;
+  } else if (mode == 31) {
+    // Une fumée d'usine dorée, une grande roue dans le ciel.
+    float x = atan(d.z, d.x);
+    col = mix(vec3(0.3, 0.18, 0.08), vec3(0.05, 0.03, 0.02), smoothstep(0.0, 0.6, y)) * (0.7 + 0.5 * fbm(uv * 2.0 + vec2(temps * 0.03, 0.0)));
+    float dents = step(0.0, sin(x * 24.0 + temps * 0.2));
+    col += vec3(1.0, 0.65, 0.25) * (1.0 - smoothstep(0.0, 0.015, abs(y - 0.55 - dents * 0.02))) * 0.5;
+  } else if (mode == 32) {
+    // Un ciel blanc et bleu pâle, aveuglant.
+    col = mix(vec3(0.95, 0.97, 1.0), vec3(0.6, 0.78, 0.92), smoothstep(0.0, 0.8, y)) + vec3(1.0) * pow(fbm(uv * 2.0 + temps * 0.01), 3.0) * 0.2;
+  } else if (mode == 33) {
+    // Un ciel de plomb, des reflets d'argent qui coulent.
+    col = mix(vec3(0.35, 0.38, 0.45), vec3(0.06, 0.07, 0.09), smoothstep(0.0, 0.6, y)) + vec3(0.9, 0.95, 1.0) * pow(fbm(uv * 3.0 - vec2(0.0, temps * 0.05)), 5.0) * 0.5;
+  } else if (mode == 34) {
+    // Rien : un blanc sans fin, et une seule fissure noire qui traverse le ciel.
+    float x = atan(d.z, d.x);
+    col = vec3(0.98, 0.98, 0.99) - vec3(0.06) * smoothstep(0.0, 0.8, y);
+    float fis = 1.0 - smoothstep(0.0, 0.006 + 0.004 * sin(temps), abs(y - 0.35 - 0.12 * sin(x * 3.0) - 0.04 * sin(x * 17.0)));
+    col *= 1.0 - fis;
   } else {
     // Un ciel prismatique : des voiles de couleur qui glissent.
     float x = atan(d.z, d.x);
@@ -1749,6 +1809,132 @@ export function creerTerritoires(scene, { Rar, qualite = 'haute', fx }) {
           portees.forEach((p, k) => { p.position.y = 6 + k * 0.4 + Math.sin(t * 2 + k * 0.6) * 0.3; });
           lustre.rotation.y += dt * 0.2;
           if (R() < 0.8 * f) { const a = R() * Math.PI * 2; fx.emettre({ p: autour(a, Rar + 1, 6 + R() * 2), v: V(-Math.sin(a) * 2, 0.3, Math.cos(a) * 2), couleur: ['#ffb0a0', '#ffd06a', '#9ad0ff'][(R() * 3) | 0], taille: 0.2, vie: 2, frein: 0 }); }
+        },
+      };
+    },
+    grandetoile() {
+      // La Grande Toile : des piliers de pierre, une toile immense tendue au-dessus, des cocons qui pendent.
+      const g = new THREE.Group();
+      const pierre = new THREE.MeshStandardMaterial({ color: '#2a2230', roughness: 0.9 });
+      const fil = new THREE.LineBasicMaterial({ color: '#e8d8ff', transparent: true, opacity: 0.7 });
+      const pts = [];
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2, h = 14 + R() * 6;
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.4, h, 7), pierre); c.position.copy(autour(a, Rar + 8, h / 2)); g.add(c);
+        pts.push(autour(a, Rar + 8, h - 1));
+      }
+      const lignes = [];
+      for (const q of pts) lignes.push(V(0, 18, 0), q);
+      for (let k = 1; k <= 5; k++) for (let i = 0; i < 8; i++) { const a = pts[i], b = pts[(i + 1) % 8]; const t = k / 6; lignes.push(V(0, 18, 0).lerp(a, t), V(0, 18, 0).lerp(b, t)); }
+      g.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(lignes), fil));
+      const soie = new THREE.MeshStandardMaterial({ color: '#f4eefa', roughness: 0.6, emissive: '#5a4a7a', emissiveIntensity: 0.4 });
+      const cocons = [];
+      for (let i = 0; i < 10; i++) { const co = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), soie); co.scale.y = 2; co.position.copy(autour(R() * Math.PI * 2, Rar + 2 + R() * 6, 9 + R() * 5)); g.add(co); cocons.push(co); }
+      return {
+        g,
+        lampes: [[V(0, 16, 0), '#e8d0ff', 20, 0], [autour(1, Rar, 3), '#b08aff', 12, 0.3], [autour(4, Rar, 3), '#ffd0f0', 10, 0.3]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          cocons.forEach((c, i) => { c.rotation.z = Math.sin(t * 0.8 + i) * 0.15; });
+          if (R() < 0.6 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 4), 12), v: V(0, -2, 0), couleur: '#f4eeff', taille: 0.05, fin: 0.05, vie: 5, frein: 0 });
+        },
+      };
+    },
+    mecanique() {
+      // La Grande Mécanique : des roues dentées géantes debout tout autour, qui tournent, et des pistons.
+      const g = new THREE.Group();
+      const cuivre = new THREE.MeshStandardMaterial({ color: '#b8864a', roughness: 0.35, metalness: 0.85 });
+      const fonte = new THREE.MeshStandardMaterial({ color: '#2a221a', roughness: 0.6, metalness: 0.6 });
+      const roues = [];
+      for (let i = 0; i < 9; i++) {
+        const a = (i / 9) * Math.PI * 2, rr = 3 + R() * 4;
+        const roue = new THREE.Group();
+        roue.add(new THREE.Mesh(new THREE.TorusGeometry(rr, 0.35, 8, 32), i % 2 ? cuivre : fonte));
+        for (let k = 0; k < 16; k++) { const d = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.8, 0.6), i % 2 ? cuivre : fonte); const b = (k / 16) * Math.PI * 2; d.position.set(Math.cos(b) * (rr + 0.5), Math.sin(b) * (rr + 0.5), 0); d.rotation.z = b; roue.add(d); }
+        for (let k = 0; k < 3; k++) { const rayon = new THREE.Mesh(new THREE.BoxGeometry(rr * 2, 0.3, 0.3), fonte); rayon.rotation.z = (k / 3) * Math.PI; roue.add(rayon); }
+        roue.position.copy(autour(a, Rar + 7 + R() * 4, rr + 0.5)); roue.lookAt(0, roue.position.y, 0);
+        roue.userData.v = (i % 2 ? 1 : -1) * (0.3 + R() * 0.4);
+        g.add(roue); roues.push(roue);
+      }
+      const pistons = [];
+      for (let i = 0; i < 6; i++) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 6, 12), cuivre); p.position.copy(autour((i / 6) * Math.PI * 2 + 0.3, Rar + 3, 3)); g.add(p); pistons.push(p); }
+      return {
+        g,
+        lampes: [[V(0, 14, 0), '#ffb84a', 22, 0], [autour(1, Rar, 2), '#ff7a2a', 12, 0.4], [autour(4, Rar, 2), '#ffd07a', 12, 0.4]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const r of roues) r.rotateZ(r.userData.v * dt);
+          pistons.forEach((p, i) => { p.position.y = 3 + Math.max(0, Math.sin(t * 4 + i)) * 2.5; });
+          if (R() < 0.5 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Rar + 3, 6), v: V((R() - 0.5) * 2, 3, (R() - 0.5) * 2), couleur: '#ffb84a', taille: 0.08, vie: 1.2, frein: 0 });
+          if (R() < 0.3 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Rar + 6, 10), v: V(0, 1.5, 0), couleur: '#5a4a3a', taille: 1.4, fin: 3, vie: 3, frein: 0.2, alpha: 0.3 });
+        },
+      };
+    },
+    saline() {
+      // Les Salines Blanches : des pyramides de sel, des bassins d'eau claire, des cristaux géants.
+      const g = new THREE.Group();
+      const sel = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.35, emissive: '#a8c8d8', emissiveIntensity: 0.25, flatShading: true });
+      for (let i = 0; i < 14; i++) { const h = 3 + R() * 7; const tas = new THREE.Mesh(new THREE.ConeGeometry(h * 0.8, h, 6), sel); tas.position.copy(autour(R() * Math.PI * 2, Rar + 6 + R() * 14, h / 2)); tas.rotation.y = R(); g.add(tas); }
+      const cristaux = [];
+      for (let i = 0; i < 10; i++) { const c = new THREE.Mesh(new THREE.OctahedronGeometry(1 + R() * 1.5), sel); c.scale.y = 2.5; c.position.copy(autour((i / 10) * Math.PI * 2, Rar + 3 + R() * 2, 2.5)); c.rotation.set(R() * 0.4, R() * 3, R() * 0.4); g.add(c); cristaux.push(c); }
+      const eau = new THREE.MeshStandardMaterial({ color: '#7ad8ff', roughness: 0.05, metalness: 0.3, transparent: true, opacity: 0.7 });
+      for (let i = 0; i < 6; i++) { const b = new THREE.Mesh(new THREE.CircleGeometry(2 + R() * 2, 6), eau); b.rotation.x = -Math.PI / 2; b.position.copy(autour(R() * Math.PI * 2, Rar + 10 + R() * 8, 0.05)); g.add(b); }
+      return {
+        g,
+        lampes: [[V(0, 18, 0), '#ffffff', 26, 0], [autour(1, Rar, 3), '#bfe8ff', 12, 0], [autour(4, Rar, 3), '#ffffff', 12, 0]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          cristaux.forEach((c, i) => { c.position.y = 2.5 + Math.sin(t + i) * 0.2; });
+          if (R() < f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 6), 0.2 + R() * 4), v: V(0.6, 0.2, 0), couleur: '#ffffff', taille: 0.06, vie: 2, frein: 0 });
+        },
+      };
+    },
+    creuset() {
+      // Le Creuset d'Argent : des alambics et des cornues géants, des gouttes d'argent qui flottent.
+      const g = new THREE.Group();
+      const verre = new THREE.MeshStandardMaterial({ color: '#c8e0ff', roughness: 0.05, metalness: 0.1, transparent: true, opacity: 0.35 });
+      const argent = new THREE.MeshStandardMaterial({ color: '#e8eef8', metalness: 1, roughness: 0.05 });
+      const laiton = new THREE.MeshStandardMaterial({ color: '#a8884a', roughness: 0.3, metalness: 0.9 });
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2, o2 = autour(a, Rar + 8, 0), h = 2.5 + R() * 2;
+        const boule = new THREE.Mesh(new THREE.SphereGeometry(h, 16, 12), verre); boule.position.copy(o2).setY(h + 1); g.add(boule);
+        const metal = new THREE.Mesh(new THREE.SphereGeometry(h * 0.8, 16, 8, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), argent); metal.position.copy(boule.position); g.add(metal);
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.5, 6, 8), verre); col.position.copy(o2).setY(h * 2 + 3.5); col.rotation.z = 0.4; g.add(col);
+        const pied = new THREE.Mesh(new THREE.TorusGeometry(h * 0.7, 0.2, 6, 20), laiton); pied.rotation.x = Math.PI / 2; pied.position.copy(o2).setY(1); g.add(pied);
+      }
+      const gouttes = [];
+      for (let i = 0; i < 18; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.2 + R() * 0.5, 12, 8), argent); b.position.copy(autour(R() * Math.PI * 2, Rar + 1 + R() * 6, 2 + R() * 8)); b.userData.y = b.position.y; g.add(b); gouttes.push(b); }
+      return {
+        g,
+        lampes: [[V(0, 16, 0), '#d8e8ff', 24, 0], [autour(1, Rar, 3), '#8ab8ff', 12, 0.3], [autour(4, Rar, 3), '#ffffff', 12, 0.3]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          gouttes.forEach((b, i) => { b.position.y = b.userData.y + Math.sin(t * 1.3 + i) * 0.6; });
+          if (R() < 0.6 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * Rar, 0.2), v: V(0, 1.5 + R(), 0), couleur: '#e8f0ff', taille: 0.08, vie: 1, frein: 0 });
+        },
+      };
+    },
+    blanc() {
+      // Le Monde Blanc : rien autour. Quelques fragments d'arènes passées qui flottent et s'effacent.
+      const g = new THREE.Group();
+      const noir = new THREE.MeshBasicMaterial({ color: '#000000' });
+      const blancM = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 });
+      const morceaux = [];
+      for (let i = 0; i < 16; i++) {
+        const m = new THREE.Mesh(i % 3 ? new THREE.BoxGeometry(1 + R() * 3, 0.4 + R() * 2, 1 + R() * 3) : new THREE.CylinderGeometry(0.4, 0.5, 3 + R() * 5, 6), i % 4 ? blancM : noir);
+        m.position.copy(autour(R() * Math.PI * 2, Rar + 6 + R() * 20, 1 + R() * 14)); m.rotation.set(R(), R(), R());
+        m.userData.v = V((R() - 0.5) * 0.3, (R() - 0.5) * 0.3, (R() - 0.5) * 0.3);
+        g.add(m); morceaux.push(m);
+      }
+      const anneau = new THREE.Mesh(new THREE.TorusGeometry(10, 0.25, 8, 64), noir); anneau.position.y = 24; anneau.rotation.x = Math.PI / 2; g.add(anneau);
+      return {
+        g,
+        lampes: [[V(0, 20, 0), '#ffffff', 30, 0], [autour(1, Rar, 3), '#ffffff', 10, 0], [autour(4, Rar, 3), '#f0f0ff', 10, 0]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const m of morceaux) { m.rotation.x += m.userData.v.x * dt; m.rotation.y += m.userData.v.y * dt; m.position.y += Math.sin(t + m.position.x) * 0.002; }
+          anneau.scale.setScalar(1 + Math.sin(t * 0.5) * 0.05);
+          if (R() < 0.8 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 6), 0.3 + R() * 6), v: V(0, 0.6, 0), couleur: '#000000', taille: 0.12, fin: 0, vie: 2.5, frein: 0 });
         },
       };
     },

@@ -23,12 +23,12 @@
  */
 
 import { ARENES, areneValide } from './arenes.js';
-import { FPS, T, MASQUE, ARENE, CORPS, MOUV, DASH, FRAPPE, FELURE, SORTS, TERRITOIRE, MANCHE, PASSIFS, REGLES_T, COMBO, dureeIntro, hasard, clamp, dist2 } from './regles.js';
+import { FPS, T, MASQUE, ARENE, CORPS, MOUV, DASH, FRAPPE, FELURE, SORTS, TERRITOIRE, BATAILLE, MANCHE, PASSIFS, REGLES_T, COMBO, dureeIntro, hasard, clamp, dist2 } from './regles.js';
 import { SORCIER, BOSS, DIFFICULTES } from './sorciers.js';
 import { sortsDe, eveiller, SECRETS, ROCHER_BOSS, PERLE_BOSS } from './sorts.js';
 import { decider, deciderBoss } from './ia.js';
 
-export { FPS, T, SORTS, TERRITOIRE, MANCHE };
+export { FPS, T, SORTS, TERRITOIRE, BATAILLE, MANCHE };
 
 /** Les touches des quatre sorts propres à chaque sorcier (Sort 1 à Sort 4). */
 export const SLOTS = [T.E, T.F, T.I, T.M];
@@ -49,7 +49,7 @@ function creerSorcier(id, e, ctrl, niveau) {
     kind: 'sorcier', id, e, ctrl, niveau, r: CORPS.r, h: CORPS.h,
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, fx: 0, fy: 1, sol: true, sauts: 0,
     pv, pvMax: pv, dash: DASH.charges + s.mult.dash, dashMax: DASH.charges + s.mult.dash, dashT: 0, iframe: 0,
-    action: null, rec: rec0(), lent: 0, lentK: 0, etourdi: 0, jauge: 0, eveil: 0,
+    action: null, rec: rec0(), lent: 0, lentK: 0, etourdi: 0, jauge: 0, eveil: 0, bataT: 0,
     derImpact: -99, preFelure: -99, suite: 0, suiteFelure: false, chaine: 0, combo: 0, comboT: -999, comboK: '', reso: 0, resoT: 0, orbite: null, capture: 0,
     prec: 0, ia: { t: 0, vu: 0, plan: null, strafe: 1, feuT: 0, boucT: 0, saut: 0, vuAction: 0 },
     stats: { degats: 0, felures: 0, territoires: 0, parades: 0, sorts: 0 },
@@ -106,18 +106,21 @@ function decorDe(m) {
  * @param {'mannequin'|'sorcier'} [o.adversaire]  au bac à sable
  * @param {string} [o.arene]               l'arène (arenes.js) ; ses obstacles en duel, son décor partout
  */
-export function creerCombat({ mode = 'duel', sorciers = ['ysolde', 'corentin'], graine = 1, controles = ['humain', 'ia'], niveaux = [1, 1], boss = 'megalithe', difficulte = 1, adversaire = 'mannequin', arene = 'cirque' } = {}) {
+export function creerCombat({ mode = 'duel', sorciers = ['ysolde', 'corentin'], graine = 1, controles = ['humain', 'ia'], niveaux = [1, 1], boss = 'megalithe', difficulte = 1, adversaire = 'mannequin', arene = 'cirque', regles = null } = {}) {
   const m = {
     f: 0, tj: 0, alea: (graine >>> 0) || 1, id: 0, mode, arene: areneValide(arene), phase: 'intro', t: 0,
     manche: 1, victoires: [0, 0], chrono: 0, duree: MANCHE.duree, gel: 0, R: ARENE[mode] || 15,
     c: [], proj: [], murs: [], mines: [], runes: [], ondes: [], echos: [], zones: [], decor: [], territoire: null,
     gagnant: -1, resultat: null, reparer: 0, evs: [],
+    // Les règles d'un chapitre de l'histoire : victoires (manches à gagner), choc (images de combat avant le Choc des Territoires forcé), jauges [j0, j1] au début de chaque manche, pv [×j0, ×j1].
+    regles: regles || {},
   };
   m.c[0] = creerSorcier(sorciers[0], 0, controles[0], niveaux[0]);
   if (mode === 'boss') m.c[1] = creerBoss(boss, clamp(difficulte | 0, 0, 2));
   else if (mode === 'bac' && adversaire !== 'sorcier') m.c[1] = creerMannequin();
   else m.c[1] = creerSorcier(sorciers[1], 1, controles[1], niveaux[1]);
   m.decor = decorDe(m);
+  if (m.regles.pv) m.c.forEach((c, e) => { c.pvMax = Math.round(c.pvMax * (m.regles.pv[e] ?? 1)); });
   placer(m);
   return m;
 }
@@ -128,11 +131,12 @@ function placer(m) {
   m.c.forEach((c, e) => {
     Object.assign(c, { x: 0, y: e === 0 ? -d : d, z: 0, vx: 0, vy: 0, vz: 0, fx: 0, fy: e === 0 ? 1 : -1, sol: true, action: null, etourdi: 0, lent: 0, iframe: 0, dashT: 0, saigne: null });
     c.pv = c.pvMax;
-    if (c.kind === 'sorcier') { c.rec = rec0(); c.dash = c.dashMax; c.eveil = 0; c.suite = 0; c.suiteFelure = false; c.derImpact = -99; c.combo = 0; c.comboT = -999; c.comboK = ''; c.salve = null; c.sauts = 0; c.reso = 0; c.resoT = 0; c.orbite = null; c.capture = 0; }
+    if (c.kind === 'sorcier') { c.rec = rec0(); c.dash = c.dashMax; c.eveil = 0; c.suite = 0; c.suiteFelure = false; c.derImpact = -99; c.combo = 0; c.comboT = -999; c.comboK = ''; c.salve = null; c.sauts = 0; c.reso = 0; c.resoT = 0; c.orbite = null; c.capture = 0; c.bataT = 0; }
   });
   m.proj = []; m.murs = []; m.mines = []; m.runes = []; m.ondes = []; m.echos = []; m.zones = [];
   m.territoire = null;
-  m.chrono = 0;
+  m.chrono = 0; m.chocFait = false;
+  if (m.regles?.jauges) m.c.forEach((c, e) => { if (c.kind === 'sorcier') c.jauge = m.regles.jauges[e] ?? 0; });
   for (const o of m.decor) { o.pv = o.pvMax; o.casse = 0; }
 }
 
@@ -150,6 +154,7 @@ const multDe = (c, k, defaut = 1) => (c.kind === 'sorcier' ? SORCIER[c.id].mult[
 const terrActif = (m) => (m.territoire && m.territoire.phase === 'actif' ? m.territoire : null);
 /** Le Territoire de l'autre (on en est la victime) : sa clé, sinon null. */
 const subit = (m, c) => { const t = terrActif(m); return t && t.e !== c.e ? t.k : null; };
+const enBataille = (m) => !!(m.territoire && m.territoire.phase === 'bataille');
 const possede = (m, c) => { const t = terrActif(m); return t && t.e === c.e ? t.k : null; };
 /** La règle commune du Territoire que ce sorcier a ouvert (sorciers 15 à 30), sinon un objet vide. */
 const regleDe = (m, c) => REGLES_T[possede(m, c)] || VIDE;
@@ -199,7 +204,8 @@ export function pas(m, entrees = [0, 0]) {
     for (const c of m.c) physique(m, c, 0);
     majProjectiles(m);
     if (m.t >= MANCHE.fin) {
-      if (m.victoires[0] >= MANCHE.victoires || m.victoires[1] >= MANCHE.victoires) finir(m, m.victoires[0] > m.victoires[1] ? 0 : 1);
+      const V = m.regles.victoires ?? MANCHE.victoires;
+      if (m.victoires[0] >= V || m.victoires[1] >= V) finir(m, m.victoires[0] > m.victoires[1] ? 0 : 1);
       else { m.manche += 1; placer(m); m.phase = 'intro'; m.t = 0; }
     }
     finImage(m, k);
@@ -209,6 +215,7 @@ export function pas(m, entrees = [0, 0]) {
   // Le combat.
   m.tj += 1;
   m.chrono += 1;
+  if (m.regles.choc && !m.chocFait && m.chrono >= m.regles.choc && !m.territoire) forcerChoc(m);
   if (m.mode === 'duel' && m.chrono >= m.duree) { finTemps(m); finImage(m, k); return m.evs; }
 
   for (const c of m.c) viser(m, c);
@@ -270,6 +277,13 @@ function controler(m, c, k) {
   { const tr = m.territoire;
     if (appui(T.U) && tr && tr.e === c.e && tr.phase === 'actif' && !tr.secret && c.etourdi <= 0) { lancerSecret(m, c); return; } }
 
+  // La bataille de Territoires : la touche Territoire pousse le sien.
+  { const tr = m.territoire;
+    if (tr && tr.phase === 'bataille' && appui(T.U) && c.bataT <= 0 && c.etourdi <= 0) {
+      c.bataT = BATAILLE.recharge;
+      tr.em = clamp(tr.em + (c.e === 0 ? 1 : -1) * BATAILLE.appui, 0, 1);
+      ev(m, 'pousse', { joueur: c.e, x: c.x, y: c.y });
+    } }
   // Le Territoire : lancer le sien, ou répondre à celui de l'autre (le Choc).
   if (appui(T.U) && c.jauge >= 100 && c.etourdi <= 0) {
     const tr = m.territoire;
@@ -364,7 +378,7 @@ function controler(m, c, k) {
 
 /** Le sort n° i part (charge : de 0 à 1, pour ceux qui se chargent). */
 function lancerSort(m, c, i, charge) {
-  const sp = possede(m, c) ? sortEveille(c, i) : sortDe(c, i);
+  const sp = possede(m, c) || enBataille(m) ? sortEveille(c, i) : sortDe(c, i);
   c.stats.sorts += 1;
   executer(m, c, sp, charge, i);
   const rapide = m.mode === 'bac' ? 0.3 : 1;
@@ -562,8 +576,8 @@ function toucher(m, src, cible, dg, o = {}) {
   dg = Math.round(dg * 10) / 10;
   cible.pv = Math.max(0, cible.pv - dg);
   src.stats.degats += dg;
-  gagnerJauge(m, src, dg * TERRITOIRE.donne);
-  gagnerJauge(m, cible, dg * TERRITOIRE.recu);
+  if (enBataille(m)) { const tr = m.territoire; tr.em = clamp(tr.em + (src.e === 0 ? 1 : -1) * dg * BATAILLE.degat, 0, 1); }
+  else { gagnerJauge(m, src, dg * TERRITOIRE.donne); gagnerJauge(m, cible, dg * TERRITOIRE.recu); }
   if (possede(m, src) === 'encre') src.pv = Math.min(src.pvMax, src.pv + dg * 0.3);
   { const vol = regleDe(m, src).vol; if (vol) src.pv = Math.min(src.pvMax, src.pv + dg * vol); }
   // Lysandre : l'entaille saigne (ses frappes et ses lames ; tous ses coups dans son Champ).
@@ -1164,6 +1178,7 @@ function separer(m) {
 
 function chronos(m, c) {
   if (c.iframe > 0) c.iframe -= 1;
+  if (c.bataT > 0) c.bataT -= 1;
   if (c.etourdi > 0) c.etourdi -= 1;
   if (c.lent > 0) c.lent -= 1;
   if (c.saigne) {
@@ -1197,6 +1212,8 @@ function signe(m, c) {
   c.vx = 0; c.vy = 0;
   m.territoire = { e: c.e, k: s.territoire.k, phase: 'signe', t: 0, ticks: 0 };
   ev(m, 'signe', { joueur: c.e, nom: s.territoire.k });
+  // L'histoire : le premier Territoire de la manche rencontre toujours celui de l'autre.
+  if (m.regles.choc && !m.chocFait && m.c.every((x) => x.kind === 'sorcier' && x.pv > 0)) { m.chocFait = true; lancerChoc(m, c.e, 1 - c.e); }
 }
 
 function briserSigne(m, c) {
@@ -1216,6 +1233,13 @@ function lancerChoc(m, a, b) {
   ev(m, 'choc', { joueur: a, nom: tr.k, texte: m.territoire.kb });
 }
 
+/** L'histoire : les deux sorciers ouvrent leur Territoire au même instant, le Choc commence. */
+export function forcerChoc(m) {
+  if (m.c.some((c) => c.kind !== 'sorcier' || c.pv <= 0)) return; m.chocFait = true;
+  m.territoire = { k: SORCIER[m.c[1].id].territoire.k };
+  lancerChoc(m, 1, 0);
+}
+
 /** Le Choc des Territoires : chacun tape (n'importe quel sort) ; le plus rapide gagne. */
 function choc(m, k) {
   const tr = m.territoire;
@@ -1228,23 +1252,43 @@ function choc(m, k) {
   let g;
   if (tr.appuis[0] !== tr.appuis[1]) g = tr.appuis[0] > tr.appuis[1] ? 0 : 1;
   else g = m.c[0].pv / m.c[0].pvMax >= m.c[1].pv / m.c[1].pvMax ? tr.a : tr.b;
-  const perdant = m.c[1 - g];
-  perdant.jauge = 0;
-  perdant.etourdi = 60;
-  perdant.action = null;
-  const gagnant = m.c[g];
-  gagnant.jauge = 0;
-  gagnant.action = null;
-  gagnant.stats.territoires += 1;
-  const kg = SORCIER[gagnant.id].territoire.k;
+  for (const c of m.c) { c.jauge = 0; c.action = null; c.bataT = 0; }
+  const kg = SORCIER[m.c[g].id].territoire.k;
   ev(m, 'choc-fin', { joueur: g, nom: kg, n: tr.appuis[g], texte: `${tr.appuis[0]}-${tr.appuis[1]}` });
-  m.territoire = { e: g, k: kg, phase: 'dome', t: 0, ticks: 0 };
-  ev(m, 'territoire', { joueur: g, nom: kg });
+  ouvrirBataille(m, g);
+}
+
+/** La bataille de Territoires : les deux restent ouverts ; g (le vainqueur du Choc) part avec un peu d'avance. */
+export function ouvrirBataille(m, g = 0, em = null) {
+  const ka = SORCIER[m.c[0].id]?.territoire.k, kb = SORCIER[m.c[1].id]?.territoire.k;
+  m.territoire = { phase: 'bataille', t: 0, e: g, k: g === 0 ? ka : kb, ka, kb, em: em ?? 0.5 + (g === 0 ? 1 : -1) * BATAILLE.depart, ticks: 0 };
+  m.proj = [];
+  ev(m, 'bataille', { joueur: g, nom: ka, texte: kb });
+}
+
+function majBataille(m, tr) {
+  tr.t += 1;
+  tr.e = tr.em >= 0.5 ? 0 : 1;
+  tr.k = tr.e === 0 ? tr.ka : tr.kb;
+  let g = -1;
+  if (tr.em >= 1) g = 0;
+  else if (tr.em <= 0) g = 1;
+  else if (tr.t >= BATAILLE.duree) g = tr.em !== 0.5 ? (tr.em > 0.5 ? 0 : 1) : (m.c[0].pv / m.c[0].pvMax >= m.c[1].pv / m.c[1].pvMax ? 0 : 1);
+  if (g < 0) return;
+  const gagnant = m.c[g], perdant = m.c[1 - g];
+  const kg = g === 0 ? tr.ka : tr.kb, kp = g === 0 ? tr.kb : tr.ka;
+  for (const c of m.c) { c.jauge = 0; c.action = null; }
+  perdant.etourdi = Math.max(perdant.etourdi, BATAILLE.etourdi);
+  gagnant.stats.territoires += 1;
+  m.territoire = { e: g, k: kg, phase: 'actif', t: 0, ticks: 0, gagnee: true };
+  ev(m, 'bataille-fin', { joueur: g, nom: kg, texte: kp, x: perdant.x, y: perdant.y });
+  ev(m, 'territoire-actif', { joueur: g, nom: kg });
 }
 
 function majTerritoire(m) {
   const tr = m.territoire;
   if (!tr) return;
+  if (tr.phase === 'bataille') { majBataille(m, tr); return; }
   const c = m.c[tr.e];
   if (tr.phase === 'signe') {
     tr.t += 1;

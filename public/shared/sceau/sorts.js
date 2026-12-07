@@ -201,6 +201,35 @@ export const SORTS_PERSO = {
   crescendo: { nom: 'Crescendo', icone: '🎺', genre: 'projectile', rec: 150, charge: { duree: 66, max: 100, dgMin: 7, dgMax: 26, rMin: 0.3, rMax: 0.75 }, v: 21, guide: 0.03, ex: 1.5, exMax: 2.8, vie: 140, look: 'note', ia: { poids: 0.45, dMin: 5, dMax: 20 } },
   accord: { nom: 'Accord', icone: '🎼', genre: 'onde', rec: 230, dg: 8, v: 16, portee: 13, kbz: 2, etourdi: 22, look: 'note', ia: { poids: 0.3, dMin: 2, dMax: 11 } },
   soupir: { nom: 'Soupir', icone: '🎶', genre: 'garde', rec: 230, duree: 50, contre: 12, etourdi: 30, ia: { poids: 0, dMin: 0, dMax: 3 } },
+  /* ---- Ninon, la soie (histoire) ---- */
+  'fil-soie': { nom: 'Fils de soie', icone: '🧵', genre: 'projectile', rec: 72, dg: 4, v: 24, r: 0.2, nombre: 3, ecart: 0.12, guide: 0.03, vie: 70, lent: 30, lentK: 0.25, look: 'soie', ia: { poids: 0.45, dMin: 3, dMax: 16 } },
+  toile: { nom: 'Toile', icone: '🕸️', genre: 'zone', rec: 260, ou: 'cible', rayon: 3, vie: 160, lent: 0.55, dg: 1, look: 'soie', ia: { poids: 0.3, dMin: 4, dMax: 18 } },
+  'fil-tire': { nom: 'Fil tiré', icone: '🪡', genre: 'attire', rec: 230, portee: 13, dg: 5, etourdi: 24, look: 'soie', ia: { poids: 0.35, dMin: 5, dMax: 13 } },
+  cocon: { nom: 'Cocon', icone: '🐛', genre: 'garde', rec: 230, duree: 50, contre: 12, etourdi: 30, ia: { poids: 0, dMin: 0, dMax: 3 } },
+
+  /* ---- Barnabé, les rouages (histoire) ---- */
+  engrenage: { nom: 'Engrenage', icone: '⚙️', genre: 'projectile', rec: 80, dg: 7, v: 22, r: 0.38, guide: 0.02, vie: 80, kb: 5, look: 'rouage', ia: { poids: 0.45, dMin: 3, dMax: 16 } },
+  piston: { nom: 'Piston', icone: '🔩', genre: 'souffle', rec: 75, dg: 8, portee: 4, angle: 0.35, kb: 10, etourdi: 12, look: 'rouage', ia: { poids: 0.5, dMin: 0, dMax: 3.8 } },
+  ressort: { nom: 'Ressort', icone: '🌀', genre: 'bond', rec: 170, vers: 'ruee', distance: 7, dg: 8, kb: 7, kbz: 3, etourdi: 14, iframe: 8, ia: { poids: 0.35, dMin: 4, dMax: 8 } },
+  boulon: { nom: 'Boulon piégé', icone: '🔧', genre: 'mine', rec: 210, dg: 8, rayon: 1.9, etourdi: 28, kbz: 3, max: 2, look: 'rouage', ia: { poids: 0.15, dMin: 0, dMax: 6 } },
+
+  /* ---- Salomé, le sel (histoire) ---- */
+  'cristal-sel': { nom: 'Cristaux de sel', icone: '🧂', genre: 'projectile', rec: 74, dg: 5, v: 28, r: 0.22, nombre: 2, ecart: 0.08, guide: 0.02, vie: 60, etourdi: 6, look: 'sel', ia: { poids: 0.45, dMin: 3, dMax: 16 } },
+  'poignee-sel': { nom: 'Poignée de sel', icone: '✋', genre: 'souffle', rec: 200, dg: 5, portee: 4.2, angle: 0.6, kb: 4, etourdi: 34, look: 'sel', ia: { poids: 0.4, dMin: 0, dMax: 4 } },
+  'pilier-sel': { nom: 'Pilier de sel', icone: '🗿', genre: 'mur', rec: 280, pv: 70, vie: 400, look: 'sel', ia: { poids: 0.12, dMin: 5, dMax: 16 } },
+  saumure: { nom: 'Saumure', icone: '🫧', genre: 'zone', rec: 260, ou: 'cible', rayon: 2.8, vie: 150, lent: 0.3, dg: 4, look: 'sel', ia: { poids: 0.3, dMin: 4, dMax: 18 } },
+
+  /* ---- Philémon, le vif-argent (histoire) ---- */
+  'perles-mercure': { nom: 'Perles d’argent', icone: '🪩', genre: 'projectile', rec: 78, dg: 4, v: 20, r: 0.24, nombre: 3, ecart: 0.2, guide: 0.06, vie: 100, look: 'mercure', ia: { poids: 0.45, dMin: 3, dMax: 18 } },
+  'miroir-liquide': { nom: 'Miroir liquide', icone: '🪞', genre: 'garde', rec: 220, duree: 50, contre: 12, etourdi: 30, ia: { poids: 0, dMin: 0, dMax: 3 } },
+  coulee: { nom: 'Coulée', icone: '💧', genre: 'bond', rec: 140, vers: 'mouvement', distance: 6, iframe: 14, ia: { poids: 0.12, dMin: 0, dMax: 5 } },
+  'flaque-argent': { nom: 'Flaque d’argent', icone: '🥈', genre: 'mine', rec: 200, dg: 7, rayon: 2, etourdi: 30, kbz: 2, max: 2, look: 'mercure', ia: { poids: 0.15, dMin: 0, dMax: 6 } },
+
+  /* ---- Aurèle Nihil, le néant (histoire) ---- */
+  'eclat-vide': { nom: 'Éclat de vide', icone: '⚫', genre: 'projectile', rec: 140, charge: { duree: 64, max: 100, dgMin: 7, dgMax: 25, rMin: 0.3, rMax: 0.75 }, v: 22, guide: 0.03, ex: 1.4, exMax: 2.7, vie: 130, look: 'vide', ia: { poids: 0.45, dMin: 5, dMax: 20 } },
+  effacement: { nom: 'Effacement', icone: '➖', genre: 'rayon', rec: 150, dg: 6, etourdi: 14, portee: 22, traverse: true, look: 'vide', ia: { poids: 0.45, dMin: 0, dMax: 21 } },
+  absence: { nom: 'Absence', icone: '🫥', genre: 'bond', rec: 200, vers: 'dos', distance: 1.8, iframe: 12, ia: { poids: 0.25, dMin: 3, dMax: 12 } },
+  gouffre: { nom: 'Gouffre', icone: '🕳️', genre: 'zone', rec: 280, ou: 'cible', rayon: 3, vie: 150, lent: 0.3, attire: 1.4, dg: 2, look: 'vide', ia: { poids: 0.3, dMin: 4, dMax: 18 } },
 };
 
 /** Le rocher du boss (même moteur que les projectiles des sorciers). */
@@ -272,6 +301,11 @@ export const SECRETS = {
   wilhelmine: { nom: 'Glas des Âmes', texte: 'Trois coups de glas qui traversent les murs.', genre: 'rayon', dg: 11, etourdi: 30, portee: 40, traverse: true, salves: [3, 14], look: 'follet' },
   silas: { nom: 'Fournaise Cachée', texte: 'La fumée s’embrase d’un coup tout autour.', genre: 'souffle', angle: -1, portee: 6.5, dg: 40, kbz: 6, kb: 8, etourdi: 30, look: 'braise' },
   octave: { nom: 'Symphonie Finale', texte: 'Trois ondes de musique, de plus en plus fortes.', genre: 'onde', dg: 12, v: 12, portee: 18, etourdi: 20, kbz: 4, salves: [3, 18], look: 'note' },
+  ninon: { nom: 'Cocon Éternel', texte: 'Un fil immense qui ramène l’autre et l’enferme dans un cocon.', genre: 'attire', portee: 30, dg: 16, etourdi: 65, look: 'soie' },
+  barnabe: { nom: 'Grand Rouage', texte: 'Trois roues dentées géantes qui roulent sur l’arène.', genre: 'onde', dg: 15, v: 13, portee: 18, etourdi: 22, kbz: 5, salves: [3, 16], look: 'rouage' },
+  salome: { nom: 'Statue de Sel', texte: 'Un nuage de sel qui pétrifie l’autre sur place.', genre: 'rayon', dg: 12, etourdi: 100, portee: 40, traverse: true, look: 'sel' },
+  philemon: { nom: 'Transmutation', texte: 'Sept gouttes d’argent qui suivent leur cible.', genre: 'projectile', dg: 5.5, v: 18, r: 0.35, nombre: 7, ecart: 0.18, guide: 0.07, vie: 180, look: 'mercure' },
+  nihil: { nom: 'Page Blanche', texte: 'Un trait de néant qui efface tout sur son passage.', genre: 'rayon', dg: 38, etourdi: 30, portee: 40, traverse: true, look: 'vide' },
 };
 
 /** Les sorts d'un sorcier, dans l'ordre des touches. */

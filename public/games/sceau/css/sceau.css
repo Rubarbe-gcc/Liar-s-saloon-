@@ -223,6 +223,13 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .choc small { display: block; margin-top: 6px; color: var(--or); font-weight: 700; letter-spacing: .1em; animation: pulse .25s infinite alternate; }
 .choc-barre { position: relative; height: 18px; margin-top: 10px; border-radius: 9px; background: var(--c2, #c00); overflow: hidden; border: 2px solid #fff; }
 .choc-barre i { position: absolute; left: 0; top: 0; bottom: 0; width: 50%; background: var(--c1, #0cf); transition: width .08s; }
+.bataille { position: absolute; top: 11%; left: 50%; transform: translateX(-50%); text-align: center; width: min(620px, 92%); pointer-events: none; }
+.bataille b { font-family: var(--titre); font-size: clamp(1rem, 3vw, 1.6rem); letter-spacing: .16em; text-shadow: 0 0 14px #fff, 0 0 30px var(--c1, #0cf); }
+.bataille small { display: block; margin-top: 4px; color: var(--or); font-weight: 700; font-size: .8rem; letter-spacing: .06em; text-shadow: 0 1px 3px #000; }
+.bat-noms { display: flex; justify-content: space-between; font-size: .8rem; font-weight: 700; margin-top: 4px; text-shadow: 0 1px 3px #000; }
+.bat-noms span:first-child { color: var(--c1, #0cf); } .bat-noms span:last-child { color: var(--c2, #c00); }
+.bat-barre { height: 14px; margin-top: 4px; box-shadow: 0 0 18px var(--c1, #0cf), 0 0 18px var(--c2, #c00); }
+.bat-barre u { position: absolute; top: -4px; bottom: -4px; width: 6px; margin-left: -3px; left: 50%; background: #fff; box-shadow: 0 0 10px #fff, 0 0 22px #fff; border-radius: 3px; transition: left .08s; }
 
 .flash { position: absolute; inset: 0; background: var(--c1, #fff); opacity: 0; mix-blend-mode: screen; }
 .flash.go { animation: flash .5s ease-out; }
@@ -307,3 +314,75 @@ body.en-pause .hud { filter: blur(2px); }
 select.arenes { font: inherit; color: #fff; background: rgba(20, 16, 54, .9); border: 2px solid rgba(160, 140, 255, .5); border-radius: 10px; padding: 6px 10px; cursor: pointer; }
 select.arenes:focus { outline: 2px solid #b9a8ff; }
 .salon-arene { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; color: var(--doux); }
+
+/* L'aperçu de l'arène (écran de choix). */
+.arene-vue { position: relative; height: 200px; margin: 8px 0 4px; border-radius: 12px; overflow: hidden; border: 1px solid rgba(255, 255, 255, .18); background: #07061a; box-shadow: 0 6px 24px rgba(0, 0, 0, .4); }
+.arene-vue canvas { display: block; width: 100% !important; height: 100% !important; }
+.arene-nom { position: absolute; left: 10px; bottom: 8px; z-index: 1; font-family: var(--titre); font-size: 1rem; letter-spacing: .06em; text-shadow: 0 1px 4px #000, 0 0 12px #000; pointer-events: none; }
+@media (max-width: 640px) { .arene-vue { height: 150px; } }
+
+/* ---------------- L'histoire : la Chronique des Dix Sceaux ---------------- */
+.btn.histoire { background: linear-gradient(135deg, #3a1a0a, #1a0a2a 60%, #0a0a14); border-color: #ffd27a; box-shadow: 0 0 22px rgba(255, 190, 90, .35), inset 0 0 30px rgba(255, 200, 120, .12); }
+.btn.histoire b { color: #ffe0a0; text-shadow: 0 0 12px rgba(255, 190, 90, .7); }
+.chapitres { display: grid; gap: 10px; max-width: 860px; margin: 0 auto; }
+.chapitre { display: grid; grid-template-columns: 54px auto 1fr 40px; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .12); color: inherit; font: inherit; text-align: left; cursor: pointer;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--c1) 22%, #0b0920), #0b0920 45%, color-mix(in srgb, var(--c2) 22%, #0b0920)); transition: transform .15s, box-shadow .15s; }
+.chapitre:hover:not(:disabled) { transform: translateX(4px); box-shadow: 0 0 18px color-mix(in srgb, var(--c1) 45%, transparent); }
+.chapitre.ferme { opacity: .45; cursor: default; filter: grayscale(.8); }
+.chapitre.fait { border-color: color-mix(in srgb, var(--c1) 60%, transparent); }
+.ch-num { font-family: Georgia, serif; font-size: 26px; font-weight: 700; color: #ffd27a; text-align: center; text-shadow: 0 0 10px rgba(255, 200, 100, .5); }
+.ch-face { display: flex; align-items: center; gap: 6px; }
+.ch-face i { font-style: normal; font-size: 11px; opacity: .6; }
+.ch-face .vide svg { filter: grayscale(1) brightness(1.6) contrast(.8); }
+.ch-cache { display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #111; font-size: 22px; }
+.ch-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ch-txt b { font-size: 17px; }
+.ch-txt small { opacity: .7; font-size: 12px; }
+.ch-txt .gain { font-size: 12px; color: #ffd27a; }
+.ch-txt .gain.eu { color: #8affc0; }
+.ch-etat { font-size: 22px; text-align: center; }
+.chapitre.fait .ch-etat { color: #8affc0; }
+.sorcier.verrou { filter: grayscale(1); opacity: .7; }
+.sorcier.verrou .ombre-portrait svg { filter: brightness(0) drop-shadow(0 0 4px rgba(255, 255, 255, .5)); }
+.sorcier.verrou .cadenas { position: absolute; top: 6px; right: 8px; font-size: 18px; z-index: 2; }
+
+/* Les cinématiques : la 3D plein écran, deux bandes noires, le texte en bas. */
+.cine-h { position: fixed; inset: 0; z-index: 60; background: #000; cursor: pointer; user-select: none; }
+.cine-scene { position: absolute; inset: 0; }
+.cine-scene canvas { display: block; width: 100% !important; height: 100% !important; }
+.cine-bande { position: absolute; left: 0; right: 0; height: 11vh; background: #000; z-index: 2; }
+.cine-bande.haut { top: 0; } .cine-bande.bas { bottom: 0; }
+.cine-noir { position: absolute; inset: 0; background: #000; z-index: 5; pointer-events: none; opacity: 1; }
+.cine-titre { position: absolute; left: 0; right: 0; top: 30%; z-index: 4; text-align: center; pointer-events: none; }
+.cine-titre small { display: block; font-family: Georgia, serif; letter-spacing: .5em; text-transform: uppercase; color: #ffd27a; font-size: clamp(13px, 2vw, 18px); text-shadow: 0 0 12px #000; }
+.cine-titre b { display: block; font-family: Georgia, serif; font-size: clamp(30px, 6vw, 68px); color: #fff; text-shadow: 0 0 30px rgba(255, 200, 120, .8), 0 2px 8px #000; letter-spacing: .04em; }
+.cine-titre.vient { animation: titre-vient 3.2s ease-out forwards; }
+.cine-titre.part { animation: titre-part .6s ease-in forwards; }
+@keyframes titre-vient { 0% { opacity: 0; transform: scale(1.25); letter-spacing: .3em; filter: blur(8px); } 25% { opacity: 1; filter: blur(0); } 100% { opacity: 1; transform: scale(1); letter-spacing: .04em; } }
+@keyframes titre-part { to { opacity: 0; transform: translateY(-20px); } }
+.cine-texte { position: absolute; left: 50%; bottom: calc(11vh + 18px); transform: translateX(-50%); z-index: 3; width: min(880px, 92vw); padding: 14px 22px 16px; border-radius: 12px;
+  background: linear-gradient(180deg, rgba(8, 6, 20, .55), rgba(8, 6, 20, .85)); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent); box-shadow: 0 0 24px color-mix(in srgb, var(--c) 25%, transparent); }
+.cine-texte .qui { display: block; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--c); font-size: 14px; margin-bottom: 4px; text-shadow: 0 0 10px var(--c); }
+.cine-texte p { margin: 0; font-size: clamp(16px, 2.2vw, 21px); line-height: 1.45; color: #f4f0ff; min-height: 1.45em; }
+.cine-texte.recit { background: transparent; border-color: transparent; box-shadow: none; text-align: center; }
+.cine-texte.recit p { font-family: Georgia, serif; font-style: italic; color: #fff4dc; text-shadow: 0 2px 10px #000, 0 0 20px rgba(0, 0, 0, .8); }
+.cine-texte .suite { position: absolute; right: 14px; bottom: 8px; font-style: normal; font-size: 12px; color: var(--c); animation: pulse .6s infinite alternate; }
+.cine-passer { position: absolute; top: calc(11vh + 12px); right: 16px; z-index: 6; background: rgba(0, 0, 0, .5); color: #fff; border: 1px solid rgba(255, 255, 255, .3); border-radius: 20px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+.cine-passer:hover { background: rgba(255, 255, 255, .15); }
+
+/* Le sorcier débloqué. */
+.revele { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; background: radial-gradient(circle, color-mix(in srgb, var(--c1, #ffd27a) 30%, #05040c) 0%, #05040c 70%); animation: rev-fond .5s ease-out; overflow: hidden; }
+.revele .rayons { position: absolute; width: 200vmax; height: 200vmax; background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--c1, #ffd27a) 30%, transparent) 0 6deg, transparent 6deg 18deg); animation: rev-tourne 30s linear infinite; opacity: .5; }
+.carte-rev { position: relative; text-align: center; padding: 26px 34px; max-width: 560px; animation: rev-carte .8s cubic-bezier(.2, 1.6, .4, 1); }
+.carte-rev svg { filter: drop-shadow(0 0 24px var(--c1, #ffd27a)); animation: rev-flotte 3s ease-in-out infinite; }
+.carte-rev .r-haut { letter-spacing: .4em; text-transform: uppercase; color: #ffd27a; font-weight: 800; margin: 0 0 10px; }
+.carte-rev h2 { font-family: Georgia, serif; font-size: clamp(30px, 5vw, 48px); margin: 10px 0 4px; color: #fff; text-shadow: 0 0 20px var(--c1, #ffd27a); }
+.carte-rev .r-surnom { margin: 0; color: var(--c1, #ffd27a); font-weight: 700; }
+.carte-rev .r-devise { font-family: Georgia, serif; font-style: italic; font-size: 18px; color: #f0e8ff; margin: 14px 0; }
+.carte-rev .r-terr { color: #d8d0ff; margin: 6px 0; }
+.carte-rev .r-ou { font-size: 13px; opacity: .7; margin: 8px 0 18px; }
+@keyframes rev-fond { from { opacity: 0; } }
+@keyframes rev-tourne { to { transform: rotate(360deg); } }
+@keyframes rev-carte { from { opacity: 0; transform: scale(.4); } }
+@keyframes rev-flotte { 50% { transform: translateY(-8px); } }
+@media (max-width: 600px) { .chapitre { grid-template-columns: 36px 1fr 28px; } .ch-face { display: none; } .ch-num { font-size: 20px; } }

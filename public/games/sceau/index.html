@@ -21,6 +21,7 @@
     <h1 class="logo"><span class="sigle" aria-hidden="true"></span>SCEAU</h1>
     <p class="slogan">Duels de sorciers · 3D</p>
     <div class="boutons-menu">
+      <button class="btn grand histoire" id="b-histoire"><b>📜 La Chronique des Dix Sceaux</b><small id="histoire-menu">Le mode histoire</small></button>
       <button class="btn grand violet" id="b-duel"><b>⚔️ Duel</b><small>Contre l’ordinateur, au meilleur des trois manches</small></button>
       <button class="btn grand rouge" id="b-arcade"><b>🏯 Le Chemin des Sceaux</b><small id="arcade-info">Trois duels, ton rival, puis le géant</small></button>
       <button class="btn grand bleu" id="b-enligne"><b>🌐 En ligne</b><small>Partie rapide, ou une salle avec un code</small></button>
@@ -50,7 +51,17 @@
     <div class="grille" id="grille"></div>
     <div class="fiche-zone"><canvas class="apercu" id="apercu" aria-label="Le sorcier en 3D"></canvas><div class="fiche" id="fiche"></div></div>
     <div class="options" id="options"></div>
+    <div class="arene-vue cache" id="arene-vue"><span class="arene-nom" id="arene-nom"></span></div>
     <button class="btn grand violet lancer" id="b-lancer"><b>Au combat</b></button>
+  </div>
+</section>
+
+<!-- ============================ L'HISTOIRE ============================ -->
+<section class="ecran" id="s-histoire">
+  <header class="barre-haut"><button class="rond" id="histoire-retour" aria-label="Retour">‹</button><h2>La Chronique des Dix Sceaux</h2></header>
+  <div class="page">
+    <p class="consigne" id="histoire-info"></p>
+    <div class="chapitres" id="chapitres"></div>
   </div>
 </section>
 
@@ -95,6 +106,7 @@
     <div class="coup-sur cache" id="coup-sur"><b id="coup-sur-titre">COUP SÛR</b><small id="coup-sur-texte"></small><div class="coup-sur-barre"><i id="coup-sur-jauge"></i></div></div>
     <div class="cine cache" id="cine"><div class="vignette"></div><div class="bande haut"></div><div class="bande bas"></div><div class="incant" id="incant"></div><div class="nom-terr" id="nom-terr"><small id="terr-lanceur"></small><b id="terr-nom"></b><i id="terr-ja"></i><em id="terr-effet"></em></div></div>
     <div class="choc cache" id="choc"><b>CHOC DES TERRITOIRES</b><div class="choc-barre"><i id="choc-jauge"></i></div><small>Martèle la barre Espace ! (A à la manette)</small></div>
+    <div class="bataille cache" id="bataille"><b>BATAILLE DE TERRITOIRES</b><div class="bat-noms"><span id="bat-a"></span><span id="bat-b"></span></div><div class="choc-barre bat-barre"><i id="bat-jauge"></i><u id="bat-front"></u></div><small>Touche Territoire : pousse le tien · chaque coup gagne du terrain</small></div>
     <div class="flash" id="flash"></div>
     <svg class="fissure" id="fissure" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
     <button class="rond pause" id="b-pause" aria-label="Pause">❚❚</button>

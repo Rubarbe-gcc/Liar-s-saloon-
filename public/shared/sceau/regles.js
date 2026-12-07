@@ -58,6 +58,13 @@ export const NOMS_SORTS = { eclair: 'Éclair', feu: 'Boule de feu', bouclier: 'B
 
 /** Le Territoire : le signe (interruptible), la cinématique (le monde attend), puis les règles changent. */
 export const TERRITOIRE = { signe: 50, dome: 210, duree: 840, choc: 180, donne: 1, recu: 0.6, parade: 8, brise: 50 };
+/**
+ * La bataille de Territoires (après le Choc) : les deux Territoires restent ouverts et se poussent.
+ * em = la part du joueur 0 (0 à 1) ; depart : l'avance du vainqueur du Choc ; degat : ce que gagne un coup
+ * par point de dégât ; appui : ce que gagne un appui sur la touche Territoire (une fois toutes les
+ * recharge images) ; duree : au bout, celui qui a le plus de terrain gagne ; etourdi : le perdant, sonné.
+ */
+export const BATAILLE = { duree: 600, depart: 0.1, degat: 0.008, appui: 0.012, recharge: 9, etourdi: 50 };
 /** Les plans de la cinématique du dôme (en images depuis son début) : les mains, le regard, le dôme qui se ferme, le nom. */
 export const CINE = { regard: 70, dome: 115, ferme: 180, nom: 172, lignes: [8, 38, 74] };
 
@@ -118,6 +125,11 @@ export const REGLES_T = {
   limbes: { vol: 0.25, lentK: 0.2 },
   brouillard: { recu: 0.7, piege: { toutes: 70, dg: 8, look: 'braise' } },
   concert: { vitesse: 1.15, rec: 0.6, pluie: { toutes: 65, dg: 4, look: 'note', bord: true, v: 20, guide: 0.05, r: 0.3 } },
+  grandetoile: { lentK: 0.35, pluie: { toutes: 55, dg: 4, look: 'soie', v: 18, r: 0.35, lent: 50, lentK: 0.4 } },
+  mecanique: { recu: 0.75, pluie: { toutes: 60, dg: 5, look: 'rouage', bord: true, v: 20, guide: 0.04, r: 0.4, kb: 5 } },
+  saline: { brule: { toutes: 30, dg: 1.4 }, piege: { toutes: 80, dg: 7, look: 'sel' } },
+  creuset: { vitesse: 1.15, vol: 0.15, pluie: { toutes: 60, dg: 4, look: 'mercure', v: 22, r: 0.3, guide: 0.05 } },
+  blanc: { dg: 1.2, lentK: 0.25, attire: 0.9 },
 };
 
 export const MANCHE = { duree: 99 * 60, victoires: 2, fin: 170, intro: 110, entree: 210 };

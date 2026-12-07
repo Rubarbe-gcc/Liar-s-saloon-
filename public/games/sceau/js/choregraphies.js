@@ -194,6 +194,34 @@ const ENTREES = {
     const s = suite(u, [[0, DEBOUT], [0.2, leve], [0.5, leve], [0.58, temps], [0.78, temps], [0.92, GARDE]]);
     return { ...s, mains: ['ouverte', 'pince'], regardHaut: -0.2 * seg(u, 0.2, 0.3) * (1 - seg(u, 0.55, 0.6)), tordre: -0.2 * seg(u, 0.55, 0.6) * (1 - seg(u, 0.8, 0.9)), lueur: u > 0.55 && u < 0.78 ? 1 : 0, eclat: u > 0.56 };
   },
+  ninon(u) { // descend du ciel au bout d'un fil, les mains au-dessus de la tête, se pose et tisse
+    const fil = { L: [-2.8, 0.2, -0.2], R: [-2.8, -0.2, -0.2], J: [[0.1, 0.3], [-0.1, 0.4]] };
+    const tisse = { L: [-1.3, 0.6, -1.4], R: [-1.3, -0.6, -1.4], J: DEBOUT.J };
+    const s = suite(u, [[0, fil], [0.45, fil], [0.6, tisse], [0.78, tisse], [0.92, GARDE]]);
+    return { ...s, mains: u < 0.5 ? ['pince', 'pince'] : ['ouverte', 'ouverte'], monte: 3.2 * (1 - seg(u, 0.05, 0.5)), tordre: Math.sin(u * 12) * 0.2 * (1 - seg(u, 0.4, 0.5)), lueur: seg(u, 0.55, 0.65) * (1 - seg(u, 0.78, 0.9)), eclat: u > 0.6 };
+  },
+  barnabe(u) { // remonte la clé dans son dos, se met en marche d'un coup, poings levés
+    const cle = { L: MAIN_HANCHE_L, R: [0.4, 0.4, -1.4], J: DEBOUT.J };
+    const marche = { L: [-1.5, 0.4, -1.2], R: [-1.6, -0.6, -1.0], J: [[-0.15, 0.25], [0.15, 0.25]] };
+    const s = suite(u, [[0, DEBOUT], [0.15, cle], [0.5, cle], [0.58, marche], [0.78, marche], [0.92, GARDE]]);
+    return { ...s, mains: ['poing', 'poing'], p: [[0, 0, 0], [u < 0.5 ? u * 30 : 0, 0, 0]], echelle: 1, tordre: u < 0.55 ? Math.sin(u * 30) * 0.04 : 0, lueur: seg(u, 0.55, 0.62) * (1 - seg(u, 0.8, 0.9)), eclat: u > 0.57 };
+  },
+  salome(u) { // ramasse une poignée de sel, la lève devant ses yeux et la jette au vent
+    const pince = { L: [-1.6, 0.2, -1.8], R: [-0.4, -0.2, -0.4], J: DEBOUT.J };
+    const jette = { L: [-2.6, -0.6, -0.4], R: [-0.4, -0.2, -0.4], J: DEBOUT.J };
+    const s = suite(u, [[0, { L: [-0.5, 0.2, -0.5], R: [-0.3, -0.2, -0.5], J: ACCROUPI }], [0.25, { L: [-0.5, 0.2, -0.5], R: [-0.3, -0.2, -0.5], J: ACCROUPI }], [0.45, pince], [0.62, pince], [0.7, jette], [0.8, jette], [0.94, GARDE]]);
+    return { ...s, mains: [u < 0.68 ? 'pince' : 'ouverte', 'repos'], regardHaut: -0.25 * seg(u, 0.6, 0.7) * (1 - seg(u, 0.82, 0.92)), lueur: u > 0.66 && u < 0.82 ? 1 : 0, eclat: u > 0.68 };
+  },
+  philemon(u) { // monte d'une flaque d'argent, les paumes en coupe, puis secoue les gouttes de ses mains
+    const coupe = { L: [-0.9, 0.6, -1.6], R: [-0.9, -0.6, -1.6], J: DEBOUT.J };
+    const s = suite(u, [[0, coupe], [0.55, coupe], [0.68, { L: [-1.2, -0.9, -0.3], R: [-1.2, 0.9, -0.3], J: DEBOUT.J }], [0.92, GARDE]]);
+    return { ...s, mains: ['coupe', 'coupe'], p: [[-0.8, 3.14, 0], [-0.8, 3.14, 0]], echelle: 0.05 + 0.95 * seg(u, 0.05, 0.5), regardHaut: 0.2 * (1 - seg(u, 0.5, 0.65)), lueur: seg(u, 0.4, 0.6) * (1 - seg(u, 0.75, 0.88)), eclat: u > 0.62 };
+  },
+  nihil(u) { // n'est pas là, puis il est là : les bras ouverts, il regarde le ciel s'éteindre
+    const ouvert = { L: [-2.0, -1.1, 0.1], R: [-2.0, 1.1, 0.1], J: DEBOUT.J };
+    const s = suite(u, [[0, ouvert], [0.7, ouvert], [0.92, GARDE]]);
+    return { ...s, mains: ['ouverte', 'ouverte'], p: [[-0.6, 3.14, 0], [-0.6, 3.14, 0]], echelle: u < 0.35 ? 0.01 : 1, regardHaut: -0.4 * seg(u, 0.35, 0.5) * (1 - seg(u, 0.7, 0.85)), lueur: seg(u, 0.34, 0.4) * (1 - seg(u, 0.6, 0.8)), eclat: u > 0.35 };
+  },
 };
 
 const VICTOIRES = {
@@ -226,6 +254,11 @@ const VICTOIRES = {
   wilhelmine: (t) => ({ L: [-2.4, -0.2, -0.4], R: [-1.0, -0.6, -1.8], J: [[0.15, 0.35], [0.05, 0.3]], mains: ['pince', 'ouverte'], monte: 0.4 + Math.sin(t * 1.6) * 0.12, lueur: 0.6 + Math.sin(t * 3) * 0.2 }),
   silas: (t) => ({ L: MAIN_HANCHE_L, R: [-1.4, -0.6, -2.1], J: [[0, 0.05], [0.12, 0.12]], mains: ['repos', 'pince'], regardHaut: -0.15, lueur: Math.sin(t * 1.5) > 0.5 ? 1 : 0.3 }),
   octave: (t) => ({ L: [-1.0, 0.8, -0.6], R: [-2.4 + Math.sin(t * 5) * 0.3, -0.1, -0.6], J: [[0, 0.05], [0.05, 0.05]], mains: ['ouverte', 'pince'], tordre: Math.sin(t * 2.5) * 0.12, lueur: 0.4 + Math.sin(t * 5) * 0.2 }),
+  ninon: (t) => ({ L: [-1.3, 0.6, -1.4], R: [-1.3, -0.6, -1.4], J: [[0, 0.05], [0.05, 0.05]], mains: ['ouverte', 'ouverte'], p: [[0.3, 1.2, 0], [0.3, -1.2, 0]], anim: 'fil', monte: 0.25 + Math.sin(t * 1.5) * 0.08, lueur: 0.4 + Math.sin(t * 3) * 0.2 }),
+  barnabe: (t) => ({ L: [-2.75, -0.45, -0.35], R: [-0.4, 0.75, -1.9], J: [[-0.2, 0.3], [0.2, 0.3]], mains: ['poing', 'poing'], regardHaut: -0.2, lueur: Math.sin(t * 6) > 0 ? 0.7 : 0.3 }),
+  salome: (t) => ({ L: [-1.6, 0.2, -1.8], R: [-0.4, -0.2, -0.4], J: [[0, 0.05], [0.12, 0.1]], mains: ['pince', 'repos'], tordre: 0.15, regardHaut: 0.05, lueur: 0.5 + Math.sin(t * 2) * 0.2 }),
+  philemon: (t) => ({ L: [-0.9, 0.6, -1.6], R: [-0.9, -0.6, -1.6], J: [[0, 0.05], [0.05, 0.05]], mains: ['coupe', 'coupe'], p: [[-0.8, 3.14, 0], [-0.8, 3.14, 0]], anim: 'petrir', regardHaut: 0.2, lueur: 0.6 + Math.sin(t * 4) * 0.3 }),
+  nihil: (t) => ({ L: [-2.0, -1.1, 0.1], R: [-2.0, 1.1, 0.1], J: [[0, 0.05], [0.05, 0.05]], mains: ['ouverte', 'ouverte'], p: [[-0.6, 3.14, 0], [-0.6, 3.14, 0]], regardHaut: -0.35, monte: 0.2 + Math.sin(t * 0.8) * 0.05, lueur: 0.3 }),
   vesna: (t) => ({ L: [-0.4, 0, -1.6], R: [-0.4, 0, -1.6], J: [[0, 0.05], [0.05, 0.05]], mains: ['griffe', 'griffe'], p: [[0.4, 0.9, 0], [0.4, -0.9, 0]], anim: 'petrir', regardHaut: -0.1, lueur: 0.5 + Math.sin(t * 4) * 0.2 }),
 };
 

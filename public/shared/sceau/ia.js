@@ -24,6 +24,14 @@ export const NIVEAUX = [
 
 /** Les touches de l'ordinateur pour le sorcier c, cette image. */
 export function decider(m, c) {
+  const k = deciderBase(m, c);
+  // Pendant la bataille de Territoires, il pousse le sien de temps en temps.
+  const tr = m.territoire;
+  if (tr && tr.phase === 'bataille' && c.pv > 0 && !(c.prec & T.U) && hasard(m) < (NIVEAUX[c.niveau ?? 1] || NIVEAUX[1]).choc * 0.6) return k | T.U;
+  return k;
+}
+
+function deciderBase(m, c) {
   const N = NIVEAUX[c.niveau ?? 1] || NIVEAUX[1];
   const ia = c.ia;
   const tr = m.territoire;

@@ -33,6 +33,7 @@ const LOOKS = {
   fer: ['#d0d0d8', '#ff4a3a'], reve: ['#fff0ff', '#ff9ae0'], abeille: ['#ffe060', '#ffa418'], miel: ['#ffd070', '#ff9a10'], plume: ['#2a2030', '#c04aff'],
   corbeau: ['#141018', '#c04aff'], papier: ['#fffaf0', '#ff5a4a'], chaine: ['#e8c880', '#ffb030'], spore: ['#e0ffe8', '#5affb0'], carte: ['#fff8f0', '#ff3a8a'],
   follet: ['#e8ffff', '#6af0ff'], fumee: ['#9a9494', '#ff8a3a'], note: ['#fff4f0', '#ffb0a0'],
+  soie: ['#fbf6ff', '#d8b0ff'], rouage: ['#e8c890', '#ffb84a'], sel: ['#ffffff', '#9ae0ff'], mercure: ['#f4f8ff', '#b8c8e0'], vide: ['#050508', '#ffffff'],
   sable: ['#fff0c0', '#ffd06a'], horloge: ['#fff6dc', '#ffc040'], loup: ['#eef6ff', '#a8d8ff'], lune: ['#ffffff', '#a8d8ff'],
 };
 const look = (k) => LOOKS[k] || ['#ffffff', '#ffb347'];
@@ -100,7 +101,9 @@ function textureSceau() {
 
 /* ---------------- La scène ---------------- */
 
-export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] } = {}) {
+export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [], regie = null } = {}) {
+  // regie(mm, temps, P, Rar) → { voulu, vise, fov, vif } : une caméra pilotée de l'extérieur (aperçu, cinématiques).
+  let regieF = regie;
   const renderer = new THREE.WebGLRenderer({ antialias: qualite !== 'basse', powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(devicePixelRatio, qualite === 'haute' ? 2 : qualite === 'moyenne' ? 1.5 : 1));
   renderer.setSize(hote.clientWidth || innerWidth, hote.clientHeight || innerHeight);
@@ -284,6 +287,29 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
         float base = 0.06 + 0.12 * (1.0 - h);
         gl_FragColor = vec4(couleur * (base + lignes * 0.35 + glyphes + bord * 2.5) * force, (base + lignes * 0.3 + bord) * force); }`,
   });
+  // La bataille de Territoires : un front d'énergie entre les deux sorciers, aux couleurs des deux Territoires.
+  const frontMat = new THREE.ShaderMaterial({
+    uniforms: { c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, temps: { value: 0 }, force: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform vec3 c0; uniform vec3 c1; uniform float temps; uniform float force; varying vec2 vUv;
+      float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      void main() {
+        vec2 p = vUv * vec2(8.0, 5.0);
+        float a = n(p + vec2(temps * 1.3, -temps * 2.0)) + 0.5 * n(p * 2.3 - vec2(temps * 2.1, temps));
+        float bande = smoothstep(0.62, 0.0, abs(a - 0.75));
+        float eclair = pow(1.0 - abs(fract(vUv.y * 3.0 + n(vec2(vUv.x * 20.0, temps * 6.0)) * 0.6 + temps * 0.4) - 0.5) * 2.0, 18.0);
+        vec3 col = mix(c0, c1, smoothstep(0.35, 0.65, a * 0.6 + vUv.y * 0.2 + 0.1 * sin(temps * 3.0 + vUv.x * 9.0)));
+        col = col * (0.6 + bande * 1.6) + vec3(1.0) * eclair * 0.9;
+        float bord = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x) * smoothstep(1.0, 0.7, vUv.y) * smoothstep(0.0, 0.04, vUv.y);
+        gl_FragColor = vec4(col, (0.35 + bande * 0.45 + eclair * 0.4) * bord * force);
+      }`,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  });
+  const front = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), frontMat);
+  front.visible = false;
+  scene.add(front);
+  let frontK = 0, batCle = null;
   const dome = new THREE.Mesh(new THREE.SphereGeometry(Rar + 1.2, 64, 32, 0, Math.PI * 2, 0, Math.PI / 2), domeMat);
   dome.visible = false;
   scene.add(dome);
@@ -329,7 +355,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
     scene.add(g);
     return g;
   }
-  const FAMILLE = { perle: 'boule', feu: 'boule', etincelle: 'boule', encre: 'boule', givre: 'pointe', aiguille: 'pointe', eclat: 'pointe', pierre: 'roc', rocher: 'roc', meteore: 'roc', glaise: 'roc', lame: 'croissant', epee: 'epee', portail: 'anneau', epine: 'pointe', sable: 'boule', horloge: 'anneau', loup: 'boule', vent: 'croissant', ombre: 'pointe', fer: 'pointe', plume: 'pointe', papier: 'pointe', carte: 'pointe', chaine: 'anneau', corbeau: 'boule' };
+  const FAMILLE = { perle: 'boule', feu: 'boule', etincelle: 'boule', encre: 'boule', givre: 'pointe', aiguille: 'pointe', eclat: 'pointe', pierre: 'roc', rocher: 'roc', meteore: 'roc', glaise: 'roc', lame: 'croissant', epee: 'epee', portail: 'anneau', epine: 'pointe', sable: 'boule', horloge: 'anneau', loup: 'boule', vent: 'croissant', ombre: 'pointe', fer: 'pointe', plume: 'pointe', papier: 'pointe', carte: 'pointe', chaine: 'anneau', corbeau: 'boule', soie: 'pointe', rouage: 'anneau', sel: 'pointe', mercure: 'boule', vide: 'boule' };
   function nouveauProj(p) {
     const g = new THREE.Group();
     const lk = look(p.k);
@@ -531,7 +557,10 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
     mm.c.forEach((c, i) => {
       const p = persos[i];
       p.racine.position.copy(P[i]);
+      p.racine.visible = !c.cache;
       p.maj(c, mm, dt, temps);
+      // « Vidé » par Nihil : une brume pâle et des éclats noirs montent de lui.
+      if (c.vide && !c.cache && R() < 0.5) fx.emettre({ p: P[i].clone().add(new THREE.Vector3((R() - 0.5) * 1, R() * 1.8, (R() - 0.5) * 1)), v: new THREE.Vector3(0, 0.8, 0), couleur: R() < 0.5 ? '#f4f4f8' : '#16161c', taille: 0.35, fin: 0.6, vie: 1, frein: 0.5, alpha: 0.45 });
       const coul = p.couleur;
       // Le moment fort de l'entrée en scène : un éclat de sa couleur dans ses mains (ou un portail, au sol).
       if (p.eclat) {
@@ -680,7 +709,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
     cielMat.uniforms.eclat.value = flashCiel * 0.25;
 
     // La caméra.
-    const plan = cameraCine(mm, P) || camera3e(mm, dt, P);
+    const plan = (regieF && regieF(mm, temps, P, Rar)) || cameraCine(mm, P) || camera3e(mm, dt, P);
     const k = plan.vif ? 1 : 1 - Math.exp(-dt * (mm.territoire && mm.territoire.phase !== 'actif' ? 5 : 7));
     cam.pos.lerp(plan.voulu, k);
     cam.vise.lerp(plan.vise, plan.vif ? 1 : 1 - Math.exp(-dt * 9));
@@ -710,8 +739,9 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
     if (postfx) {
       // Le Territoire pousse la lumière : bloom, rayons qui tombent du sommet du dôme, teinte, vignette.
       const T = terrCle ? TERRITOIRES[terrCle] : null;
-      const k = terrK, choc = mm.territoire && mm.territoire.phase === 'choc' ? 1 : 0;
+      const k = terrK, choc = mm.territoire && mm.territoire.phase === 'choc' ? 1 : mm.territoire && mm.territoire.phase === 'bataille' ? 0.5 : 0;
       couleurPost.copy(T ? couleurPost.set(T.lumiere) : blanc);
+      if (mm.territoire && mm.territoire.phase === 'bataille') couleurPost.set(TERRITOIRES[mm.territoire.ka].lumiere).lerp(new THREE.Color(TERRITOIRES[mm.territoire.kb].lumiere), 1 - mm.territoire.em);
       const v = sommetDome.set(0, Rar * 0.85, 0).project(camera);
       const centre = v.z < 1 && Math.abs(v.x) < 1.6 ? [v.x * 0.5 + 0.5, Math.min(1.2, v.y * 0.5 + 0.5)] : [0.5, 1.1];
       postfx.regler({
@@ -727,11 +757,15 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
   function majTerritoire(mm, dt, P) {
     const tr = mm.territoire;
     const actif = tr && (tr.phase === 'actif' || (tr.phase === 'dome' && tr.t > CINE.dome));
-    if (tr && (tr.phase === 'dome' || tr.phase === 'actif')) terrCle = tr.k;
-    terrK += ((actif ? 1 : 0) - terrK) * Math.min(1, dt * (actif ? 2.5 : 1.5));
+    const bat = tr && tr.phase === 'bataille';
+    if (tr && (tr.phase === 'dome' || tr.phase === 'actif' || bat)) terrCle = tr.k;
+    if (bat && batCle && batCle !== tr.k) { flashCiel = Math.max(flashCiel, 0.7); secouer(0.35); }
+    batCle = bat ? tr.k : null;
+    const visee = bat ? 0.72 + Math.abs(tr.em - 0.5) * 0.56 : actif ? 1 : 0;
+    terrK += (visee - terrK) * Math.min(1, dt * (actif || bat ? 2.5 : 1.5));
     if (terrK < 0.01 && !tr) terrCle = null;
     // Le dôme : il monte du sol et se referme en haut.
-    const montee = tr && tr.phase === 'dome' ? lisse(clamp((tr.t - CINE.dome) / (CINE.ferme - CINE.dome), 0, 1)) : tr && tr.phase === 'actif' ? 1 : domeProg;
+    const montee = tr && tr.phase === 'dome' ? lisse(clamp((tr.t - CINE.dome) / (CINE.ferme - CINE.dome), 0, 1)) : tr && (tr.phase === 'actif' || bat) ? 1 : domeProg;
     domeProg = montee;
     // Le dôme se ferme : un coup sourd, une onde qui court au sol, la lumière qui éclate au sommet.
     const fermeNow = !!(tr && tr.phase === 'dome' && tr.t >= CINE.ferme);
@@ -743,11 +777,12 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
       fx.eclat(new THREE.Vector3(0, Rar * 0.9, 0), T.lumiere, 60, 0.7, 50);
     }
     domeFerme = fermeNow;
-    domeForce += ((tr && (tr.phase === 'actif' || tr.phase === 'dome') ? 1 : 0) - domeForce) * Math.min(1, dt * 3);
+    domeForce += ((tr && (tr.phase === 'actif' || tr.phase === 'dome' || bat) ? 1 : 0) - domeForce) * Math.min(1, dt * 3);
     dome.visible = domeForce > 0.01 && !!terrCle;
     const T = terrCle ? TERRITOIRES[terrCle] : null;
     if (T) {
       domeMat.uniforms.couleur.value.set(T.lumiere);
+      if (bat) domeMat.uniforms.couleur.value.set(TERRITOIRES[tr.ka].lumiere).lerp(new THREE.Color(TERRITOIRES[tr.kb].lumiere), 1 - tr.em);
       domeMat.uniforms.prog.value = domeProg * 1.001;
       domeMat.uniforms.temps.value = temps;
       domeMat.uniforms.force.value = domeForce * (tr && tr.phase === 'actif' && tr.t > TERRITOIRE.duree - 60 ? 0.5 + 0.5 * Math.sin(temps * 20) : 1);
@@ -769,6 +804,33 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
     const victime = tr && mm.c[1 - tr.e] ? vers3d(mm.c[1 - tr.e].x, mm.c[1 - tr.e].y, 1.2) : null;
     terr3d.maj(terrCle, terrK, temps, dt, { brume: brume.color, eclat: flashCiel, victime, flash: (v) => { flashCiel = Math.max(flashCiel, v); } });
     pics.position.y = ['ciel', 'puits', 'encre', 'horizon', 'atelier'].includes(terrCle) ? -terrK * 40 : 0;
+    // La bataille : le front, entre les deux, là où les Territoires se touchent.
+    frontK += ((bat ? 1 : 0) - frontK) * Math.min(1, dt * 4);
+    front.visible = frontK > 0.01;
+    if (front.visible && bat) {
+      const a = P[0], b = P[1];
+      const ab = b.clone().sub(a).setY(0);
+      const d = Math.max(0.5, ab.length());
+      ab.divideScalar(d);
+      // em = 1 : le Territoire du joueur 0 a tout pris, le front est collé au joueur 1.
+      const u = clamp(tr.em, 0.04, 0.96);
+      const mil = a.clone().lerp(b, u).setY(0);
+      // Le front s'étend jusqu'au bord du dôme, de part et d'autre.
+      const larg = Rar * 2.2, haut = Rar * 0.95;
+      front.scale.set(larg, haut, 1);
+      front.position.set(mil.x, haut * 0.5 - 0.2, mil.z);
+      front.lookAt(mil.x + ab.x, haut * 0.5 - 0.2, mil.z + ab.z);
+      frontMat.uniforms.c0.value.set(TERRITOIRES[tr.ka].lumiere);
+      frontMat.uniforms.c1.value.set(TERRITOIRES[tr.kb].lumiere);
+      frontMat.uniforms.temps.value = temps;
+      frontMat.uniforms.force.value = frontK * (0.9 + Math.sin(temps * 13) * 0.1);
+      // Des étincelles le long du front.
+      const cote = new THREE.Vector3(-ab.z, 0, ab.x);
+      for (let i = 0; i < 3; i++) {
+        const q = mil.clone().addScaledVector(cote, (R() - 0.5) * Rar * 1.6).setY(0.3 + R() * 4);
+        fx.gerbe(q, 2, { vitesse: 5, couleurs: [new THREE.Color(TERRITOIRES[tr.ka].lumiere), new THREE.Color(TERRITOIRES[tr.kb].lumiere), new THREE.Color('#ffffff')], taille: 0.25, vie: 0.35 });
+      }
+    }
     // Le Choc : deux faisceaux qui se poussent.
     const enChoc = !!(tr && tr.phase === 'choc');
     choc.coeur.visible = enChoc;
@@ -794,6 +856,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
     }
   }
 
+  const P0 = (mm, i) => vers3d(mm.c[i].x, mm.c[i].y, 0);
   /* ---------------- Les événements ---------------- */
   function evenements(evs, mm) {
     for (const e of evs) {
@@ -942,6 +1005,21 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
         case 'territoire': secouer(0.3); fx.anneau(vers3d(mm.c[e.joueur].x, mm.c[e.joueur].y, 0.1), { couleur: coul, rayon: Rar, duree: 1.6, opacite: 1 }); break;
         case 'territoire-actif': secouer(0.8); fx.eclat(new THREE.Vector3(0, 8, 0), TERRITOIRES[e.nom].lumiere, 80, 0.6, 40); break;
         case 'territoire-fin': fx.anneau(new THREE.Vector3(0, 0.2, 0), { couleur: '#ffffff', rayon: Rar, duree: 0.8, depart: Rar * 0.2 }); break;
+        case 'bataille': {
+          secouer(1); flashCiel = 1;
+          for (const i of [0, 1]) { fx.anneau(P0(mm, i).setY(0.15), { couleur: persos[i].couleur, rayon: Rar, duree: 0.9, opacite: 1 }); fx.eclat(P0(mm, i).setY(1.4), persos[i].couleur, 80, 0.6, 30); }
+          break;
+        }
+        case 'pousse': fx.anneau(vers3d(e.x, e.y, 1.2), { couleur: coul, rayon: 1.4, duree: 0.25, plat: false, face: camera.position, opacite: 0.8 }); break;
+        case 'bataille-fin': {
+          secouer(1.3); flashCiel = 1;
+          const ici3 = vers3d(e.x, e.y, 1.4);
+          const perdu = persos[1 - e.joueur]?.couleur || new THREE.Color('#ffffff');
+          fx.eclat(ici3, perdu, 160, 0.8, 50);
+          fx.gerbe(ici3, 120, { vitesse: 14, couleurs: [perdu, new THREE.Color('#ffffff')], taille: 0.45, vie: 0.9 });
+          fx.anneau(new THREE.Vector3(0, 0.2, 0), { couleur: coul, rayon: Rar * 1.2, duree: 1, depart: 0.5, opacite: 1 });
+          break;
+        }
         case 'choc-fin': secouer(1); fx.eclat(new THREE.Vector3(0, 4, 0), '#ffffff', 120, 0.5, 40); flashCiel = 1; break;
         case 'ronce':
           if (e.texte === 'pousse') fx.anneau(ici.clone().setY(0.06), { couleur: '#ff5a9a', rayon: 1.4, duree: 0.45 });
@@ -998,5 +1076,5 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
     renderer.domElement.remove();
   }
 
-  return { maj, evenements, secouer, ecranDe, redimensionner, detruire };
+  return { maj, evenements, secouer, ecranDe, redimensionner, detruire, Rar, regie: (f) => { regieF = f; }, flash: (v) => { flashCiel = Math.max(flashCiel, v); } };
 }

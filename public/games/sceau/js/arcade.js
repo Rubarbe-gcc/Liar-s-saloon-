@@ -4,10 +4,11 @@
  * à chaque sorcier et débloque sa seconde tenue (affichage seulement : couleurs).
  */
 
-import { SORCIERS } from '../../../shared/sceau/sorciers.js';
+import { SORCIERS, SORCIER } from '../../../shared/sceau/sorciers.js';
 
 const CLE_TENUES = 'sceau.tenues'; // { id: true } : secondes tenues débloquées
 const CLE_CHEMIN = 'sceau.chemin'; // { id: meilleure difficulté accomplie (0-2) }
+const CLE_HISTOIRE = 'sceau.histoire'; // { faits: [n…], sorciers: { id: true } } : le mode histoire
 
 const lire = (cle) => { try { return JSON.parse(localStorage.getItem(cle) || '{}') || {}; } catch { return {}; } };
 const ecrire = (cle, v) => { try { localStorage.setItem(cle, JSON.stringify(v)); } catch { /* ignore */ } };
@@ -43,6 +44,11 @@ export const TENUES = {
   wilhelmine: { nom: 'Feu de la Saint-Elme', couleurs: { robe: '#1a3a1a', accent: '#aaff4a', cheveux: '#d8ffd8' }, dessin: { manteau: '#143014', chemise: '#c8f0c8', pantalon: '#0e200e', bottes: '#081408' } },
   silas: { nom: 'Volcan', couleurs: { robe: '#3a0e06', accent: '#ffd04a', cheveux: '#1a1414' }, dessin: { manteau: '#300a04', chemise: '#1a0806', pantalon: '#200806', bottes: '#100402' } },
   octave: { nom: 'Grand soir', couleurs: { robe: '#f0e8e0', accent: '#8a5aff', cheveux: '#2a2020' }, dessin: { manteau: '#e8e0d8', chemise: '#1a1424', pantalon: '#141018', bottes: '#0a080c' } },
+  ninon: { nom: 'Veuve noire', couleurs: { robe: '#0e0a0e', accent: '#ff2a3a', cheveux: '#0a0608' }, dessin: { manteau: '#0a080a', chemise: '#3a0a10', pantalon: '#080608', bottes: '#040304' } },
+  barnabe: { nom: 'Chrome', couleurs: { robe: '#5a6470', accent: '#4ae8ff', cheveux: '#c8d0d8' }, dessin: { manteau: '#4a5460', chemise: '#2a3038', pantalon: '#22282e', bottes: '#101418' } },
+  salome: { nom: 'Mer Morte', couleurs: { robe: '#3a2a1a', accent: '#ffcc6a', cheveux: '#e8d8c0' }, dessin: { manteau: '#34241a', chemise: '#ffcc6a', pantalon: '#2a1e14', bottes: '#140e08' } },
+  philemon: { nom: 'Pierre philosophale', couleurs: { robe: '#4a0a0e', accent: '#ffd23a', cheveux: '#e8c870' }, dessin: { manteau: '#3a080c', chemise: '#ffd23a', pantalon: '#24060a', bottes: '#120304' } },
+  nihil: { nom: 'Page Noire', couleurs: { robe: '#0a0a0c', accent: '#ffffff', cheveux: '#050506' }, dessin: { manteau: '#08080a', chemise: '#f0f0f2', pantalon: '#060608', bottes: '#030304' } },
   vesna: { nom: 'Porcelaine', couleurs: { robe: '#dfe4ec', accent: '#4a8cff', cheveux: '#2a2a34' }, dessin: { manteau: '#e4e8ee', chemise: '#2a3a5a', pantalon: '#3a4660', bottes: '#1e2430' } },
 };
 
@@ -78,6 +84,11 @@ export const FINS = {
   wilhelmine: 'Wilhelmine glisse le dernier sceau dans sa lanterne. Sa flamme est devenue d’or, et les âmes perdues la suivent jusqu’au matin.',
   silas: 'Silas souffle le dernier sceau en un anneau de fumée. L’anneau flotte toujours au-dessus des toits, et ne se défait pas.',
   octave: 'Octave écrit le dernier sceau en une partition. Il ne la joue qu’une fois par an, et toute la ville se tait pour l’écouter.',
+  ninon: 'Ninon tisse le dernier sceau au cœur d’une toile immense, tendue entre deux montagnes. Les oiseaux la contournent ; le vent, lui, y chante.',
+  barnabe: 'Barnabé monte le dernier sceau au centre d’une horloge géante. Elle ne donne pas l’heure : elle donne le temps qu’il reste avant le prochain combat.',
+  salome: 'Salomé enfouit le dernier sceau sous une montagne de sel. Rien n’y pourrit jamais, pas même les souvenirs.',
+  philemon: 'Philémon fond le dernier sceau dans son creuset. Il en sort de l’or, puis de l’argent, puis plus rien : il cherche encore ce que c’était.',
+  nihil: 'Aurèle efface le dernier sceau. Puis il hésite, et pour la première fois, il dessine quelque chose sur la page blanche.',
 };
 
 /**
@@ -115,6 +126,11 @@ export const RIVAUX = {
   wilhelmine: { id: 'cyprien', moi: 'Tu suis les morts comme un charognard.', lui: 'Et toi, tu les promènes en lanterne. On est quittes.', chute: 'Ma flamme… s’envole avec tes corbeaux.' },
   pernelle: { id: 'baptiste', moi: 'Tes cartes ne sont que du papier, Baptiste.', lui: 'Et ton papier n’est qu’une carte qu’on n’a pas encore jouée.', chute: 'Déchirée… en deux.' },
   baptiste: { id: 'pernelle', moi: 'Une feuille contre un jeu entier ? Je mise sur moi.', lui: 'Je plie ton jeu en quatre, et je le jette.', chute: 'J’avais… l’atout. Je le jure.' },
+  ninon: { id: 'barnabe', moi: 'Tes rouages ? Un seul fil dedans et tout s’arrête.', lui: 'Mes machines coupent la soie comme du beurre, Ninon.', chute: 'Le fil… a cédé.' },
+  barnabe: { id: 'ninon', moi: 'Tes toiles encrassent mes engrenages depuis des années.', lui: 'Alors cesse de marcher dedans, Barnabé.', chute: 'Coincé… pour de bon.' },
+  salome: { id: 'philemon', moi: 'Ton argent vif ne vaut rien sans mon sel, alchimiste.', lui: 'Le sel n’est qu’une étape, Salomé. Moi, je suis la fin.', chute: 'Dissoute… comme du sel dans l’eau.' },
+  philemon: { id: 'salome', moi: 'Tout se transforme. Même toi, statue de sel.', lui: 'Le sel ne se transforme pas. Il garde.', chute: 'Figé… dans le sel.' },
+  nihil: { id: 'ysolde', moi: 'Ton feu a allumé le premier sceau. Je vais l’éteindre.', lui: 'Tant qu’il reste une braise, Aurèle, il reste un monde.', chute: 'Une braise… dans le blanc.' },
 };
 
 /** Le sorcier avec sa seconde tenue (portrait et 3D). */
@@ -125,9 +141,24 @@ export function tenueDe(s, alt) {
 }
 
 export const tenuesDebloquees = () => lire(CLE_TENUES);
+
+/* ---------------- L'histoire : chapitres faits, sorciers débloqués ---------------- */
+export function histoire() { const h = lire(CLE_HISTOIRE); return { faits: Array.isArray(h.faits) ? h.faits : [], sorciers: h.sorciers && typeof h.sorciers === 'object' ? h.sorciers : {} }; }
+/** Le chapitre n est fait ; débloque le sorcier gagné. Rend true si le sorcier est nouveau. */
+export function finirChapitre(n, gagne = null) {
+  const h = histoire();
+  if (!h.faits.includes(n)) h.faits.push(n);
+  const neuf = !!gagne && !h.sorciers[gagne];
+  if (gagne) h.sorciers[gagne] = true;
+  ecrire(CLE_HISTOIRE, h);
+  return neuf;
+}
+/** Un sorcier de l'histoire n'est jouable qu'une fois débloqué. */
+export const estLibre = (id) => !SORCIER[id]?.histoire || !!histoire().sorciers[id];
+export const sorciersLibres = () => SORCIERS.filter((s) => estLibre(s.id));
 export const cheminsAccomplis = () => lire(CLE_CHEMIN);
 /** Le Chemin accompli avec chacun des sorciers ? */
-export const tousAccomplis = () => { const ch = lire(CLE_CHEMIN); return SORCIERS.every((s) => ch[s.id] >= 0); };
+export const tousAccomplis = () => { const ch = lire(CLE_CHEMIN); return sorciersLibres().every((s) => ch[s.id] >= 0); };
 
 /** Le Chemin réussi : garde la difficulté, débloque la tenue. Rend true si la tenue est nouvelle. */
 export function accomplir(id, diff) {
@@ -143,9 +174,9 @@ export function accomplir(id, diff) {
  * Le parcours : trois adversaires tirés au hasard (jamais soi-même) puis le rival, l'ordinateur qui
  * monte d'un cran, puis le boss. diff : 0 facile, 1 normal, 2 difficile.
  */
-export function creerChemin(moi, diff, alea = Math.random) {
-  const riv = RIVAUX[moi]?.id;
-  const autres = SORCIERS.map((s) => s.id).filter((id) => id !== moi && id !== riv);
+export function creerChemin(moi, diff, alea = Math.random, libre = estLibre) {
+  const riv = libre(RIVAUX[moi]?.id) ? RIVAUX[moi]?.id : undefined;
+  const autres = SORCIERS.map((s) => s.id).filter((id) => id !== moi && id !== riv && libre(id));
   for (let i = autres.length - 1; i > 0; i--) { const j = Math.floor(alea() * (i + 1)); [autres[i], autres[j]] = [autres[j], autres[i]]; }
   const niveaux = [[0, 0, 0, 1], [0, 1, 1, 2], [1, 2, 2, 2]][diff];
   const ids = riv ? [...autres.slice(0, 3), riv] : autres.slice(0, 4);

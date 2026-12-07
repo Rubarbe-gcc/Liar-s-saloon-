@@ -47,6 +47,11 @@ const PROFILS = {
   wilhelmine: { f: true, hauteur: 1.5, vitesse: 0.78 },
   silas: { f: false, hauteur: 0.7, vitesse: 0.8 },
   octave: { f: false, hauteur: 1.0, vitesse: 1.0 },
+  ninon: { f: true, hauteur: 1.35, vitesse: 0.9 },
+  barnabe: { f: false, hauteur: 0.65, vitesse: 1.05 },
+  salome: { f: true, hauteur: 1.0, vitesse: 0.92 },
+  philemon: { f: false, hauteur: 1.1, vitesse: 1.12 },
+  nihil: { f: false, hauteur: 0.75, vitesse: 0.72 },
 };
 
 /** Le nom de chaque Territoire en japonais : [écrit, à lire (kana), romaji]. */
@@ -81,6 +86,11 @@ export const NOMS_JA = {
   limbes: ['青き辺獄', 'あおき へんごく', 'Aoki Hengoku'],
   brouillard: ['黒い霧', 'くろい きり', 'Kuroi Kiri'],
   concert: ['大演奏会', 'だいえんそうかい', 'Dai Ensōkai'],
+  grandetoile: ['大いなる巣', 'おおいなる す', 'Ōinaru Su'],
+  mecanique: ['大機構', 'だいきこう', 'Dai Kikō'],
+  saline: ['白き塩田', 'しろき えんでん', 'Shiroki Enden'],
+  creuset: ['銀の坩堝', 'ぎんの るつぼ', 'Gin no Rutsubo'],
+  blanc: ['白の世界', 'しろの せかい', 'Shiro no Sekai'],
 };
 export const FORMULE = { fr: 'Ouverture du Territoire !', ja: ['封陣・開門！', 'ふうじん、 かいもん！', 'Fūjin, kaimon !'] };
 

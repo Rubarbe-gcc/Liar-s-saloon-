@@ -27,6 +27,16 @@ export const ARENES = {
   lucioles: { nom: 'La Forêt des Lucioles', lieu: 'Des troncs immenses et des lucioles dans la nuit.', decor: [...sym('pilier', 3.5, 0), ...sym('pilier', 9, 5)] },
   nuages: { nom: 'L’Île des Nuages', lieu: 'Une île posée sur la mer de nuages, presque sans abri.', decor: sym('stele', 8, 0) },
   abysses: { nom: 'Le Récif des Abysses', lieu: 'Des coraux géants au fond de la mer.', decor: hex('pilier', 7.5, true) },
+  village: { nom: 'Le Village de Brume-Haute', lieu: 'Une place pavée au pied de la montagne, entre les maisons à colombages.', decor: [...sym('caisse', 5, 2.5), ...sym('stele', 10, 0)] },
+  bibliotheque: { nom: 'La Grande Bibliothèque', lieu: 'Des étagères hautes comme des falaises, des livres qui volent.', decor: [...sym('pilier', 6, 4.5), ...sym('stele', 10, 0)] },
+  marche: { nom: 'Le Marché Flottant', lieu: 'Un ponton sur le canal au coucher du soleil, des barques et des caisses.', decor: [...sym('caisse', 4, 5), ...sym('pilier', 8.5, 0)] },
+  mine: { nom: 'Les Mines de Cristal', lieu: 'Une caverne où poussent des cristaux qui brillent.', decor: [...sym('pilier', 5, 5), ...sym('stele', 10, 2)] },
+  jardins: { nom: 'Les Jardins Suspendus', lieu: 'Des terrasses fleuries et des cascades, au-dessus des nuages.', decor: [...sym('pilier', 6, 6), ...sym('stele', 10.5, 0)] },
+  colisee: { nom: 'Le Colisée des Sorciers', lieu: 'Du sable, des statues, et des gradins pleins à craquer.', decor: hex('pilier', 10) },
+  observatoire: { nom: 'L’Observatoire Céleste', lieu: 'Sous la coupole ouverte, un télescope géant et des anneaux d’astres.', decor: sym('pilier', 7, 4) },
+  cimetiere: { nom: 'Le Cimetière des Sceaux Brisés', lieu: 'Des tombes dans la brume, des arbres morts sous la lune.', decor: [...sym('stele', 4, 6), ...sym('stele', 9.5, 2), ...sym('pilier', 10.5, 7)] },
+  faille: { nom: 'La Faille du Néant', lieu: 'Une île brisée qui flotte dans le vide blanc.', decor: [...sym('pilier', 6, 7.5), ...sym('stele', 10.5, 0)] },
+  citadelle: { nom: 'La Citadelle Blanche', lieu: 'Le sommet d’ivoire, sous une éclipse qui ne finit pas.', decor: hex('pilier', 9.5, true) },
   toits: { nom: 'Les Toits de la Cité', lieu: 'Des caisses et des cheminées sur les toits, la nuit.', decor: [...sym('caisse', 4.5, 4), ...sym('caisse', 5.4, 4.6), ...sym('pilier', 10.5, 0)] },
 };
 export const ARENES_IDS = Object.keys(ARENES);
