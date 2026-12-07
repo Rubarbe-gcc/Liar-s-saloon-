@@ -12,6 +12,7 @@ import * as THREE from '../../../vendor/three/three.module.min.js';
 import { SORCIER, BOSS, TERRITOIRES } from '../../../shared/sceau/sorciers.js';
 import { TERRITOIRE, SORTS, CINE, dureeIntro } from '../../../shared/sceau/regles.js';
 import { creerSorcier3d, creerBoss3d, creerMannequin3d } from './persos3d.js';
+import { creerPostFx } from './postfx.js';
 import { tenueDe } from './arcade.js';
 import { creerEffets, vers3d, LUEUR } from './effets3d.js';
 import { sortDe } from '../../../shared/sceau/combat.js';
@@ -109,6 +110,10 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
   renderer.shadowMap.enabled = qualite === 'haute';
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   hote.appendChild(renderer.domElement);
+  // Le post-traitement (bloom, rayons, étalonnage) : en qualité haute et moyenne.
+  let postfx = null;
+  try { if (qualite !== 'basse') postfx = creerPostFx(renderer, { leger: qualite !== 'haute' }); } catch (err) { console.warn(err); postfx = null; }
+  const couleurPost = new THREE.Color(), sommetDome = new THREE.Vector3(), blanc = new THREE.Color('#ffffff');
 
   // L'arène : ses couleurs (arenes3d.js).
   const TH = themeDe(m.arene);
@@ -702,7 +707,21 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
     }
 
     fx.maj(dt);
-    renderer.render(scene, camera);
+    if (postfx) {
+      // Le Territoire pousse la lumière : bloom, rayons qui tombent du sommet du dôme, teinte, vignette.
+      const T = terrCle ? TERRITOIRES[terrCle] : null;
+      const k = terrK, choc = mm.territoire && mm.territoire.phase === 'choc' ? 1 : 0;
+      couleurPost.copy(T ? couleurPost.set(T.lumiere) : blanc);
+      const v = sommetDome.set(0, Rar * 0.85, 0).project(camera);
+      const centre = v.z < 1 && Math.abs(v.x) < 1.6 ? [v.x * 0.5 + 0.5, Math.min(1.2, v.y * 0.5 + 0.5)] : [0.5, 1.1];
+      postfx.regler({
+        expo: 1.15 + flashCiel * 0.35, bloom: 0.32 + k * 0.35 + flashCiel * 0.5, seuil: 1.1 - k * 0.2,
+        rayons: 0.06 + k * 0.55, centre, long: 0.5 + k * 0.3, couleurRayons: couleurPost,
+        teinte: couleurPost, teinteK: k * 0.22, sat: 1.08 + k * 0.18, contraste: 1.06 + k * 0.12,
+        vignette: 0.22 + k * 0.22 + choc * 0.15, aberr: 0.008 + k * 0.014 + flashCiel * 0.04 + choc * 0.03,
+      });
+      postfx.rendre(scene, camera, temps);
+    } else renderer.render(scene, camera);
   }
 
   function majTerritoire(mm, dt, P) {
@@ -973,6 +992,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
   function detruire() {
     removeEventListener('resize', redimensionner);
     fx.detruire();
+    postfx?.detruire();
     renderer.dispose();
     scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     renderer.domElement.remove();

@@ -10,7 +10,7 @@
  * plus cher qu'une poignée de millisecondes de latence.
  */
 
-const VERSION = 'v237';
+const VERSION = 'v238';
 const CACHE = `insert-coin-${VERSION}`;
 
 /** Coquille de l'application : tout ce qu'il faut pour jouer hors connexion. */
@@ -217,6 +217,7 @@ const SHELL = [
   '/games/sceau/js/scene3d.js',
   '/games/sceau/js/territoires3d.js',
   '/games/sceau/js/arenes3d.js',
+  '/games/sceau/js/postfx.js',
   '/games/sceau/js/persos3d.js',
   '/games/sceau/js/sorcier3d.js',
   '/games/sceau/js/choregraphies.js',
