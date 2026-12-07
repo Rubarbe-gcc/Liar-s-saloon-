@@ -207,5 +207,72 @@ export const SORTS_PERSO = {
 export const PERLE_BOSS = { nom: 'Perle d’orage', genre: 'projectile', dg: 12, v: 10, r: 0.6, guide: 0.035, vie: 200, kb: 4, look: 'perle' };
 export const ROCHER_BOSS = { nom: 'Rocher', genre: 'projectile', dg: 20, v: 15, r: 0.9, guide: 0.025, ex: 2, vie: 160, kb: 7, look: 'rocher' };
 
+/**
+ * Les sorts éveillés : dans son propre Territoire, chaque sort devient plus fort (dégâts ×1,25 et un
+ * bonus selon son genre). Fonction pure : le moteur la garde en cache par sorcier.
+ */
+export function eveiller(sp) {
+  const K = 1.25;
+  const e = { ...sp, nom: `${sp.nom} ✦`, eveille: true };
+  if (e.dg != null) e.dg *= K;
+  if (e.charge) e.charge = { ...e.charge, dgMin: e.charge.dgMin * K, dgMax: e.charge.dgMax * K, rMax: e.charge.rMax * 1.2 };
+  if (e.explose) e.explose = { ...e.explose, dg: e.explose.dg * K, rayon: e.explose.rayon * 1.3 };
+  switch (e.genre) {
+    case 'projectile':
+      if (!e.charge) { e.nombre = (e.nombre || 1) + 1; e.ecart = e.ecart ?? 0.12; }
+      e.v *= 1.15; if (e.r) e.r *= 1.2; if (e.ex) e.ex *= 1.3;
+      break;
+    case 'rayon': e.etourdi = (e.etourdi || 0) + 12; e.traverse = true; e.portee = Math.max(e.portee, 34); break;
+    case 'mur': e.pv *= 1.6; e.vie = Math.round((e.vie || 300) * 1.3); e.brule = (e.brule || 0) + 1.5; break;
+    case 'mine': e.rayon *= 1.4; e.max = (e.max || 2) + 1; e.etourdi = (e.etourdi || 0) + 12; break;
+    case 'onde': e.v *= 1.2; e.portee = (e.portee || 14) * 1.3; e.etourdi = (e.etourdi || 18) + 10; break;
+    case 'souffle': if (e.portee) e.portee *= 1.3; if (e.angle > 0) e.angle *= 0.7; e.kb = (e.kb || 0) + 3; break;
+    case 'bond': e.distance *= 1.2; e.iframe = (e.iframe || 0) + 8; if (!e.explose && e.vers !== 'ruee') e.explose = { dg: 7, rayon: 2.4 }; break;
+    case 'attire': e.portee *= 1.3; e.etourdi = (e.etourdi || 0) + 18; break;
+    case 'zone': e.rayon *= 1.3; e.vie = Math.round(e.vie * 1.3); if (e.lent) e.lent = Math.min(0.8, e.lent * 1.3); break;
+    case 'garde': e.contre *= 1.5; e.duree = Math.round(e.duree * 1.3); break;
+    default:
+  }
+  return e;
+}
+
+/**
+ * Les techniques secrètes : une par sorcier, une seule fois par Territoire (touche Territoire pendant
+ * le sien). Un genre de sort et ses chiffres ; salves : [nombre, images entre deux]. Les dégâts sont
+ * les mêmes pour tous (le moteur retire le multiplicateur de sorts du sorcier).
+ */
+export const SECRETS = {
+  ysolde: { nom: 'Soleil de Forge', texte: 'Un soleil de métal fondu qui suit sa cible et explose.', genre: 'projectile', dg: 44, v: 16, r: 1.4, ex: 4, guide: 0.06, vie: 170, kb: 9, etourdi: 30, look: 'feu' },
+  corentin: { nom: 'Mille Éclairs', texte: 'Six éclairs d’affilée, rien ne les arrête.', genre: 'rayon', dg: 6, etourdi: 9, portee: 40, traverse: true, salves: [6, 10], look: 'foudre' },
+  maelle: { nom: 'Hiver Éternel', texte: 'Une tempête de neuf aiguilles qui gèle sur place.', genre: 'projectile', dg: 4.4, v: 30, r: 0.3, nombre: 9, ecart: 0.12, guide: 0.03, vie: 90, lent: 140, lentK: 0.65, look: 'aiguille' },
+  tobias: { nom: 'Chute de la Montagne', texte: 'Un rocher grand comme une maison.', genre: 'projectile', dg: 40, v: 14, r: 1.8, ex: 4.5, guide: 0.06, vie: 170, kb: 10, etourdi: 36, look: 'rocher' },
+  selene: { nom: 'Raz-de-marée d’Encre', texte: 'Deux vagues d’encre noire : il faut sauter les deux.', genre: 'onde', dg: 19, v: 12, portee: 18, etourdi: 30, kbz: 6, salves: [2, 22], look: 'encre' },
+  bastien: { nom: 'Gong du Monde', texte: 'Un coup de gong qui renverse tout autour.', genre: 'souffle', angle: -1, portee: 7, dg: 36, kb: 14, kbz: 6, etourdi: 40, look: 'onde' },
+  isaure: { nom: 'Pluie d’Étoiles', texte: 'Cinq étoiles filantes qui explosent.', genre: 'projectile', dg: 8, v: 18, r: 0.5, ex: 2, nombre: 5, ecart: 0.18, guide: 0.05, vie: 150, look: 'meteore' },
+  aldric: { nom: 'Cathédrale de Verre', texte: 'Trois rayons de prisme qui traversent tout.', genre: 'rayon', dg: 12, etourdi: 20, portee: 40, traverse: true, salves: [3, 12], look: 'prisme' },
+  lysandre: { nom: 'Mille Lames', texte: 'Sept croissants d’acier en éventail, qui font saigner.', genre: 'projectile', dg: 5.6, v: 30, r: 0.3, nombre: 7, ecart: 0.1, guide: 0.03, vie: 80, look: 'lame' },
+  ilian: { nom: 'Effondrement', texte: 'Trois sphères d’espace qui sortent d’un portail, dans son dos.', genre: 'projectile', dg: 12, v: 16, r: 0.7, ex: 2.5, nombre: 3, ecart: 0.2, guide: 0.05, vie: 140, dos: true, look: 'portail' },
+  vesna: { nom: 'Le Colosse', texte: 'Elle fonce, géante de glaise, et écrase tout.', genre: 'bond', vers: 'ruee', distance: 10, dg: 34, kb: 14, etourdi: 40, iframe: 22 },
+  oriane: { nom: 'Forêt Vivante', texte: 'Une vague de racines qui enlace et retient longtemps.', genre: 'onde', dg: 25, v: 9, portee: 16, etourdi: 60, kbz: 2, look: 'ronce' },
+  gaspard: { nom: 'Arrêt du Temps', texte: 'Le temps s’arrête : l’autre reste figé presque deux secondes.', genre: 'rayon', dg: 10, etourdi: 110, portee: 40, traverse: true, look: 'horloge' },
+  nell: { nom: 'Chasse de la Pleine Lune', texte: 'Quatre loups qui traquent sans relâche.', genre: 'projectile', dg: 10, v: 16, r: 0.5, nombre: 4, ecart: 0.25, guide: 0.08, vie: 220, look: 'loup' },
+  clarisse: { nom: 'Midi Absolu', texte: 'Un seul rayon de soleil, aveuglant, qui traverse tout.', genre: 'rayon', dg: 36, etourdi: 26, portee: 40, traverse: true, look: 'soleil' },
+  theo: { nom: 'Ouragan', texte: 'Deux tourbillons qui projettent en l’air.', genre: 'souffle', angle: -1, portee: 8, dg: 15, kb: 18, kbz: 8, etourdi: 30, salves: [2, 25], look: 'vent' },
+  margaux: { nom: 'Brume Mortelle', texte: 'Un grand nuage toxique sous l’autre, qui ronge et ralentit.', genre: 'zone', ou: 'cible', rayon: 4.5, vie: 300, dg: 4.5, lent: 0.45, look: 'poison' },
+  fergus: { nom: 'Grand Ressac', texte: 'Une vague immense qui balaie l’arène.', genre: 'onde', dg: 24, v: 14, portee: 20, kbz: 7, etourdi: 30, look: 'eau' },
+  ombeline: { nom: 'Nuit Totale', texte: 'Elle surgit dans son dos et l’ombre éclate.', genre: 'bond', vers: 'dos', distance: 1.6, iframe: 22, explose: { dg: 29, rayon: 3 } },
+  gedeon: { nom: 'Tempête de Fer', texte: 'Neuf clous aimantés en rafale.', genre: 'projectile', dg: 4.5, v: 26, r: 0.25, nombre: 9, ecart: 0.1, guide: 0.04, vie: 90, look: 'fer' },
+  rosalind: { nom: 'Sommeil Profond', texte: 'Une berceuse qui endort deux secondes.', genre: 'rayon', dg: 8, etourdi: 120, portee: 40, traverse: true, look: 'reve' },
+  melisse: { nom: 'Reine de l’Essaim', texte: 'Dix abeilles qui piquent sans lâcher.', genre: 'projectile', dg: 3.1, v: 14, r: 0.25, nombre: 10, ecart: 0.15, guide: 0.07, vie: 200, look: 'abeille' },
+  cyprien: { nom: 'Volée Noire', texte: 'Six corbeaux qui fondent sur leur proie.', genre: 'projectile', dg: 6.5, v: 18, r: 0.4, nombre: 6, ecart: 0.2, guide: 0.06, vie: 180, look: 'corbeau' },
+  pernelle: { nom: 'Mille Grues', texte: 'Huit grues de papier tranchantes.', genre: 'projectile', dg: 5, v: 20, r: 0.3, nombre: 8, ecart: 0.13, guide: 0.05, vie: 140, look: 'papier' },
+  hector: { nom: 'Prison de Fer', texte: 'Des chaînes qui ramènent et enchaînent longtemps.', genre: 'attire', portee: 30, dg: 14, etourdi: 55, look: 'chaine' },
+  lucie: { nom: 'Éclosion', texte: 'Une onde de spores qui assomme.', genre: 'onde', dg: 22, v: 8, portee: 14, etourdi: 45, kbz: 3, look: 'spore' },
+  baptiste: { nom: 'Quinte Royale', texte: 'Cinq cartes qui ricochent.', genre: 'projectile', dg: 8, v: 28, r: 0.3, nombre: 5, ecart: 0.14, guide: 0.03, vie: 120, rebonds: 1, look: 'carte' },
+  wilhelmine: { nom: 'Glas des Âmes', texte: 'Trois coups de glas qui traversent les murs.', genre: 'rayon', dg: 11, etourdi: 30, portee: 40, traverse: true, salves: [3, 14], look: 'follet' },
+  silas: { nom: 'Fournaise Cachée', texte: 'La fumée s’embrase d’un coup tout autour.', genre: 'souffle', angle: -1, portee: 6.5, dg: 40, kbz: 6, kb: 8, etourdi: 30, look: 'braise' },
+  octave: { nom: 'Symphonie Finale', texte: 'Trois ondes de musique, de plus en plus fortes.', genre: 'onde', dg: 12, v: 12, portee: 18, etourdi: 20, kbz: 4, salves: [3, 18], look: 'note' },
+};
+
 /** Les sorts d'un sorcier, dans l'ordre des touches. */
 export const sortsDe = (s) => s.sorts.map((id) => ({ id, ...SORTS_PERSO[id] }));

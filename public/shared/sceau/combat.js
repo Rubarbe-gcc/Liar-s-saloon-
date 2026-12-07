@@ -25,7 +25,7 @@
 import { ARENES, areneValide } from './arenes.js';
 import { FPS, T, MASQUE, ARENE, CORPS, MOUV, DASH, FRAPPE, FELURE, SORTS, TERRITOIRE, MANCHE, PASSIFS, REGLES_T, COMBO, dureeIntro, hasard, clamp, dist2 } from './regles.js';
 import { SORCIER, BOSS, DIFFICULTES } from './sorciers.js';
-import { sortsDe, ROCHER_BOSS, PERLE_BOSS } from './sorts.js';
+import { sortsDe, eveiller, SECRETS, ROCHER_BOSS, PERLE_BOSS } from './sorts.js';
 import { decider, deciderBoss } from './ia.js';
 
 export { FPS, T, SORTS, TERRITOIRE, MANCHE };
@@ -37,6 +37,9 @@ const rec0 = () => ({ bouclier: 0, s0: 0, s1: 0, s2: 0, s3: 0 });
 const KITS = {};
 /** Le sort n° i (0 à 3) du sorcier c. */
 export const sortDe = (c, i) => (KITS[c.id] ||= sortsDe(SORCIER[c.id]))[i];
+const KITS_EV = {};
+/** Le sort éveillé (dans son propre Territoire). */
+export const sortEveille = (c, i) => (KITS_EV[c.id] ||= sortsDe(SORCIER[c.id]).map(eveiller))[i];
 const multSort = (c) => (c.kind === 'sorcier' ? SORCIER[c.id].mult.sorts ?? 1 : 1);
 
 function creerSorcier(id, e, ctrl, niveau) {
@@ -125,7 +128,7 @@ function placer(m) {
   m.c.forEach((c, e) => {
     Object.assign(c, { x: 0, y: e === 0 ? -d : d, z: 0, vx: 0, vy: 0, vz: 0, fx: 0, fy: e === 0 ? 1 : -1, sol: true, action: null, etourdi: 0, lent: 0, iframe: 0, dashT: 0, saigne: null });
     c.pv = c.pvMax;
-    if (c.kind === 'sorcier') { c.rec = rec0(); c.dash = c.dashMax; c.eveil = 0; c.suite = 0; c.suiteFelure = false; c.derImpact = -99; c.combo = 0; c.comboT = -999; c.comboK = ''; c.sauts = 0; c.reso = 0; c.resoT = 0; c.orbite = null; c.capture = 0; }
+    if (c.kind === 'sorcier') { c.rec = rec0(); c.dash = c.dashMax; c.eveil = 0; c.suite = 0; c.suiteFelure = false; c.derImpact = -99; c.combo = 0; c.comboT = -999; c.comboK = ''; c.salve = null; c.sauts = 0; c.reso = 0; c.resoT = 0; c.orbite = null; c.capture = 0; }
   });
   m.proj = []; m.murs = []; m.mines = []; m.runes = []; m.ondes = []; m.echos = []; m.zones = [];
   m.territoire = null;
@@ -257,6 +260,15 @@ function controler(m, c, k) {
   const s = SORCIER[c.id];
   const victime = subit(m, c);
 
+  // Les salves d'une technique secrète.
+  if (c.salve && --c.salve.t <= 0) {
+    executer(m, c, c.salve.sp, 1, -1);
+    c.salve = --c.salve.reste > 0 ? { ...c.salve, t: c.salve.pas } : null;
+  }
+  // La technique secrète : la touche Territoire, pendant le sien.
+  { const tr = m.territoire;
+    if (appui(T.U) && tr && tr.e === c.e && tr.phase === 'actif' && !tr.secret && c.etourdi <= 0) { lancerSecret(m, c); return; } }
+
   // Le Territoire : lancer le sien, ou répondre à celui de l'autre (le Choc).
   if (appui(T.U) && c.jauge >= 100 && c.etourdi <= 0) {
     const tr = m.territoire;
@@ -351,8 +363,15 @@ function controler(m, c, k) {
 
 /** Le sort n° i part (charge : de 0 à 1, pour ceux qui se chargent). */
 function lancerSort(m, c, i, charge) {
-  const sp = sortDe(c, i);
+  const sp = possede(m, c) ? sortEveille(c, i) : sortDe(c, i);
   c.stats.sorts += 1;
+  executer(m, c, sp, charge, i);
+  const rapide = m.mode === 'bac' ? 0.3 : 1;
+  c.rec['s' + i] = possede(m, c) === 'ciel' && sp.genre === 'rayon' ? 20 : Math.round(sp.rec * rapide * (possede(m, c) === 'clepsydre' ? PASSIFS.clepsydre.rec : 1) * (regleDe(m, c).rec || 1));
+}
+
+/** Ce que fait un sort, selon son genre (les sorts des touches et les techniques secrètes). */
+function executer(m, c, sp, charge, i) {
   switch (sp.genre) {
     case 'rayon': rayon(m, c, sp); break;
     case 'projectile': projectile(m, c, sp, charge); c.action = { k: 'lance', t: 0, fin: 10 }; break;
@@ -366,8 +385,21 @@ function lancerSort(m, c, i, charge) {
     case 'garde': c.action = { k: 'garde', t: 0, fin: sp.duree, slot: i }; ev(m, 'garde', { joueur: c.e, x: c.x, y: c.y }); break;
     default:
   }
-  const rapide = m.mode === 'bac' ? 0.3 : 1;
-  c.rec['s' + i] = possede(m, c) === 'ciel' && sp.genre === 'rayon' ? 20 : Math.round(sp.rec * rapide * (possede(m, c) === 'clepsydre' ? PASSIFS.clepsydre.rec : 1) * (regleDe(m, c).rec || 1));
+}
+
+/** La technique secrète : une fois par Territoire, pendant le sien. Mêmes dégâts pour tous. */
+function lancerSecret(m, c) {
+  const tr = m.territoire;
+  tr.secret = true;
+  const base = SECRETS[c.id];
+  if (!base) return;
+  const k = 1 / multSort(c);
+  const sp = { ...base, dg: base.dg != null ? base.dg * k : base.dg, ...(base.explose ? { explose: { ...base.explose, dg: base.explose.dg * k } } : {}) };
+  c.stats.sorts += 1;
+  c.iframe = Math.max(c.iframe, 12);
+  ev(m, 'secret', { joueur: c.e, nom: c.id, texte: sp.nom, x: c.x, y: c.y });
+  executer(m, c, sp, 1, -1);
+  c.salve = sp.salves && sp.salves[0] > 1 ? { sp, reste: sp.salves[0] - 1, t: sp.salves[1], pas: sp.salves[1] } : null;
 }
 
 function debuterFrappe(m, c, n, felure) {

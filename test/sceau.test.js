@@ -11,7 +11,7 @@ import assert from 'node:assert/strict';
 
 import { creerCombat, pas, empreinte, simuler, reparerDecor, T, SORTS, TERRITOIRE, MANCHE } from '../public/shared/sceau/combat.js';
 import { SORCIERS, SORCIER, TERRITOIRES, BOSS } from '../public/shared/sceau/sorciers.js';
-import { SORTS_PERSO } from '../public/shared/sceau/sorts.js';
+import { SORTS_PERSO, SECRETS, eveiller, sortsDe } from '../public/shared/sceau/sorts.js';
 import { FELURE, PASSIFS, REGLES_T, COMBO } from '../public/shared/sceau/regles.js';
 import { creerSession } from '../public/shared/rollback.js';
 import * as serveur from '../server/sceau.js';
@@ -727,4 +727,24 @@ test('les combos : une autre attaque, assez vite, monte le combo et les dégâts
   jouer(m, COMBO.fenetre + 5);
   jouer(m, 30, (i) => (i === 0 ? T.A : 0));
   assert.equal(c.combo, 0, 'retombé');
+});
+
+test('dans son Territoire : les sorts s’éveillent, et la technique secrète part une seule fois', () => {
+  for (const s of SORCIERS) {
+    assert.ok(SECRETS[s.id] && SECRETS[s.id].nom && SECRETS[s.id].texte, `${s.id} : une technique secrète`);
+    for (const sp of sortsDe(s)) {
+      const e = eveiller(sp);
+      assert.ok(e.eveille && e.genre === sp.genre && e.nom.endsWith('✦'));
+      if (sp.dg) assert.ok(e.dg > sp.dg, `${sp.nom} plus fort`);
+    }
+    const m = face(6, [s.id, 'tobias']);
+    ouvrir(m, 0, s.territoire.k);
+    const evs = jouer(m, 200, (i) => (i % 40 === 0 ? T.U : 0));
+    assert.equal(evs.filter((e) => e.type === 'secret' && e.joueur === 0).length, 1, `${s.id} : une seule fois`);
+    assert.ok(m.c[1].pv < m.c[1].pvMax || m.c[1].etourdi > 0, `${s.id} : la technique porte`);
+  }
+  // Hors de son Territoire, la touche ne lance rien.
+  const m = face(6, ['ysolde', 'tobias']);
+  ouvrir(m, 1, 'menhirs');
+  assert.ok(!jouer(m, 30, (i) => (i === 0 ? T.U : 0)).some((e) => e.type === 'secret'));
 });

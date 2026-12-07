@@ -8,7 +8,7 @@
  */
 
 import { SORCIERS, SORCIER, BOSS, DIFFICULTES, TERRITOIRES } from '../../../shared/sceau/sorciers.js';
-import { sortsDe } from '../../../shared/sceau/sorts.js';
+import { sortsDe, SECRETS } from '../../../shared/sceau/sorts.js';
 import { creerCombat, pas, chronoTexte, tempsTexte, reparerDecor, FPS, MANCHE, TERRITOIRE } from '../../../shared/sceau/combat.js';
 import { NIVEAUX } from '../../../shared/sceau/ia.js';
 import { CINE, COMBO } from '../../../shared/sceau/regles.js';
@@ -163,7 +163,7 @@ function fiche(id) {
   apercu.montrer(id, alt);
   $('fiche').style.setProperty('--c1', s.couleurs.accent);
   $('fiche').innerHTML = `<div class="tete">${portrait(s, 46)}<span><b>${s.nom} · « ${s.surnom} »</b><br><small>${ELEMENTS[s.element]} · Frappe : ${s.frappe}</small></span></div>
-    <p>${s.style}</p><ul class="kit">${sortsDe(s).map((sp, i) => `<li><kbd>${touches.nomTouche(touches.toucheDe(TOUCHES_SORTS[i]))}</kbd> ${sp.icone} ${sp.nom}</li>`).join('')}</ul><div class="terr"><strong>Territoire : ${s.territoire.nom}</strong><p>${s.territoire.effet} Et ses coups y touchent forcément.</p><p class="signe">✋ Signe : <b>${SIGNES_NOMS[s.territoire.signe]?.[0] ?? ""}</b> — ${SIGNES_NOMS[s.territoire.signe]?.[1] ?? ""}</p></div><p class="devise">« ${s.devise} »</p>`;
+    <p>${s.style}</p><ul class="kit">${sortsDe(s).map((sp, i) => `<li><kbd>${touches.nomTouche(touches.toucheDe(TOUCHES_SORTS[i]))}</kbd> ${sp.icone} ${sp.nom}</li>`).join('')}</ul><div class="terr"><strong>Territoire : ${s.territoire.nom}</strong><p>${s.territoire.effet} Et ses coups y touchent forcément.</p><p class="signe">✋ Signe : <b>${SIGNES_NOMS[s.territoire.signe]?.[0] ?? ""}</b> — ${SIGNES_NOMS[s.territoire.signe]?.[1] ?? ""}</p></div>${SECRETS[s.id] ? `<div class="terr secret"><strong>✦ Technique secrète : ${SECRETS[s.id].nom}</strong><p>${SECRETS[s.id].texte} Une seule fois par Territoire : touche Territoire pendant le tien. Et dans ton Territoire, tes quatre sorts s’éveillent ✦ (plus forts, plus grands).</p></div>` : ''}<p class="devise">« ${s.devise} »</p>`;
 }
 
 const segments = (id, valeurs, actuel) => `<div class="segments" id="${id}">${valeurs.map(([v, nom]) => `<button data-v="${v}" class="${String(v) === String(actuel) ? 'oui' : ''}">${nom}</button>`).join('')}</div>`;
@@ -524,6 +524,7 @@ function reagir(evs) {
         break;
       case 'fin': ((ev.joueur === L) ? S.victoire : S.defaite)(); break;
       case 'phase': S.rugir(); bandeau(`Phase ${ROMAINS[ev.n]}`, m.c[1]?.id === 'meduse' ? (ev.n === 3 ? 'Elle plonge partout, ses perles redoublent' : 'L’orage gronde : la foudre et l’aspiration arrivent') : ev.n === 3 ? 'Il charge, et la pluie de runes redouble' : 'Il accélère : la pluie de runes arrive', '#ff3b1a'); break;
+      case 'secret': S.signe(); { const c = m.c[ev.joueur]; if (c && SORCIER[c.id]) S.timbre(SORCIER[c.id].element, true); } bandeau(`✦ ${ev.texte} ✦`, `Technique secrète de ${nomCourt(ev.joueur)}`, couleurDe(m.c[ev.joueur])); break;
       case 'boss-fouet': S.pas(); break;
       case 'boss-perles': S.feu(false); break;
       case 'boss-aspire': S.rugir(); bandeau('Elle aspire !', 'Éloigne-toi, ou esquive au dernier moment', '#8ff4ff'); break;
@@ -596,14 +597,17 @@ function afficher(dt) {
     $('boss-trace').style.width = pv;
     $('boss-phase').textContent = `PHASE ${ROMAINS[b.phaseB]}`;
   }
-  // Les sorts du joueur.
+  // Les sorts du joueur (éveillés dans son Territoire ; la technique secrète prête).
   const c = m.c[P.local];
+  const sien = m.territoire && m.territoire.phase === 'actif' && m.territoire.e === P.local;
+  const secretPret = !!(sien && !m.territoire.secret && SECRETS[c.id]);
+  $('sorts').classList.toggle('eveille', !!sien);
   for (const [k, , r] of ICONES) {
     const el = $(`sort-${k}`);
     if (!el) continue;
     let reste = 0;
     if (k === 'dash') { reste = 1 - (c.dash % 1 || (c.dash >= c.dashMax ? 1 : 0)); if (c.dash >= 1) reste = 0; el.querySelector('.n').textContent = Math.floor(c.dash); }
-    else if (k === 'territoire') reste = 1 - c.jauge / 100;
+    else if (k === 'territoire') { reste = secretPret ? 0 : 1 - c.jauge / 100; el.classList.toggle('secret', secretPret); el.title = secretPret ? `✦ ${SECRETS[c.id].nom}` : SORCIER[c.id]?.territoire.nom || ''; }
     else if (r) {
       const v = c.rec[r];
       if (v > (P.recMax[r] || 0)) P.recMax[r] = v;

@@ -85,7 +85,10 @@ export function decider(m, c) {
     }
   }
 
-  // 3) Le Territoire, jauge pleine (ou pour répondre à celui de l'autre : le Choc).
+  // 3) La technique secrète, pendant son Territoire (pas trop tôt, pas trop loin).
+  if (tr && tr.e === c.e && tr.phase === 'actif' && !tr.secret && tr.t > 40 && d < 14 && c.etourdi <= 0) return presse(T.U);
+
+  // 3 bis) Le Territoire, jauge pleine (ou pour répondre à celui de l'autre : le Choc).
   if (c.jauge >= 100 && c.etourdi <= 0) {
     if (!tr && d < 16) return presse(T.U);
     if (tr && tr.e !== c.e && hasard(m) < 0.03 + N.interrompre * 0.05) return presse(T.U);
