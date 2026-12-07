@@ -17,9 +17,9 @@ const kit = (c) => (KITS[c.id] ||= sortsDe(SORCIER[c.id]));
 
 /** Les trois niveaux : le temps de réaction (images), la chance de parer, d'esquiver, de briser un sort, de réussir une Fêlure… */
 export const NIVEAUX = [
-  { nom: 'Facile', reaction: 22, parade: 0.12, esquive: 0.25, interrompre: 0.2, felure: 0.08, sorts: 0.35, choc: 0.17, reflexion: 14 },
-  { nom: 'Normal', reaction: 13, parade: 0.32, esquive: 0.45, interrompre: 0.5, felure: 0.22, sorts: 0.6, choc: 0.26, reflexion: 9 },
-  { nom: 'Difficile', reaction: 8, parade: 0.55, esquive: 0.6, interrompre: 0.85, felure: 0.42, sorts: 0.85, choc: 0.34, reflexion: 6 },
+  { nom: 'Facile', reaction: 30, parade: 0.05, esquive: 0.12, interrompre: 0.1, felure: 0.03, sorts: 0.22, choc: 0.13, reflexion: 20 },
+  { nom: 'Normal', reaction: 18, parade: 0.2, esquive: 0.3, interrompre: 0.3, felure: 0.12, sorts: 0.45, choc: 0.2, reflexion: 12 },
+  { nom: 'Difficile', reaction: 11, parade: 0.42, esquive: 0.5, interrompre: 0.65, felure: 0.3, sorts: 0.7, choc: 0.28, reflexion: 8 },
 ];
 
 /** Les touches de l'ordinateur pour le sorcier c, cette image. */
