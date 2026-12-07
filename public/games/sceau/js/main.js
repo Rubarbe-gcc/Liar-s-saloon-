@@ -17,7 +17,7 @@ import * as son from './sons.js';
 import * as touches from './touches.js';
 import * as net from './enligne.js';
 import { creerApercu } from './apercu3d.js';
-import { TENUES, FINS, tenueDe, tenuesDebloquees, cheminsAccomplis, accomplir, creerChemin } from './arcade.js';
+import { TENUES, FINS, RIVAUX, tenueDe, tenuesDebloquees, cheminsAccomplis, tousAccomplis, accomplir, creerChemin } from './arcade.js';
 import * as succes from '../../../shared/succes.js';
 
 const S = son.S;
@@ -226,8 +226,17 @@ function echelleHTML() {
   return chemin.etapes.map((e, i) => {
     const etat = i < chemin.etape ? 'fait' : i === chemin.etape ? 'ici' : '';
     const p = e.k === 'boss' ? portraitBoss(BOSS.megalithe, 44) : portrait(SORCIER[e.id], 44);
-    return `<span class="marche ${etat}" title="${e.k === 'boss' ? BOSS.megalithe.nom : SORCIER[e.id].nom}">${p}${etat === 'fait' ? '<i>✓</i>' : ''}</span>`;
+    return `<span class="marche ${etat}${e.rival ? ' rival' : ''}" title="${e.k === 'boss' ? BOSS.megalithe.nom : SORCIER[e.id].nom}${e.rival ? ' (ton rival)' : ''}">${p}${etat === 'fait' ? '<i>✓</i>' : e.rival ? '<em>⚔</em>' : ''}</span>`;
   }).join('<b class="fleche">›</b>');
+}
+
+/** Le face-à-face avant le duel du rival : la réplique du joueur, la réponse du rival. */
+function rivaliteHTML(id) {
+  const r = RIVAUX[chemin.moi], a = SORCIER[chemin.moi], b = SORCIER[id];
+  const prenom = (z) => z.nom.split(' ')[0];
+  return `<div class="rivalite"><p class="riv-titre">⚔ Ton rival t’attend</p>
+    <p class="riv-ligne" style="--c:${a.couleurs.accent}">${portrait(a, 40)}<span><b>${prenom(a)}</b>« ${r.moi} »</span></p>
+    <p class="riv-ligne eux" style="--c:${b.couleurs.accent}"><span><b>${prenom(b)}</b>« ${r.lui} »</span>${portrait(b, 40)}</p></div>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -381,7 +390,7 @@ function reagir(evs) {
         else if (m.mode === 'boss') bandeau(BOSS[m.c[1].id].nom, `${BOSS[m.c[1].id].titre} · ${DIFFICULTES[m.c[1].diff].nom}`, BOSS[m.c[1].id].couleurs.rune);
         else bandeau('Bac à sable', 'Casse tout. Le décor revient.');
         break;
-      case 'entree': { const sz = SORCIER[m.c[ev.joueur].id]; S.entree(sz.element); if (ev.joueur) S.gong(); bandeau(sz.nom, `« ${sz.surnom} » · ${ELEMENTS[sz.element]}`, sz.couleurs.accent, 'nom'); break; }
+      case 'entree': { const sz = SORCIER[m.c[ev.joueur].id]; S.entree(sz.element); if (ev.joueur) S.gong(); const riv = ev.joueur === 1 && P.o.arcade && chemin?.etapes[chemin.etape]?.rival; bandeau(sz.nom, riv ? `⚔ Ton rival · « ${sz.surnom} »` : `« ${sz.surnom} » · ${ELEMENTS[sz.element]}`, sz.couleurs.accent, 'nom'); break; }
       case 'combat': if (m.mode !== 'bac') bandeau(m.mode === 'boss' ? 'Debout, géant !' : 'Combattez !'); break;
       case 'frappe': S.frappe(); break;
       case 'touche': S.coup(ev.dg > 8); { const at = m.c[ev.src]; if (at && SORCIER[at.id]) S.timbre(SORCIER[at.id].element, ev.dg > 8); } break;
@@ -444,9 +453,10 @@ function reagir(evs) {
       case 'territoire-actif': $('cine').classList.add('cache'); son.ambiance({ forge: 49, ciel: 73, lac: 82, menhirs: 41, encre: 46, echos: 52, puits: 38, miroirs: 87, epees: 58, horizon: 92, atelier: 44 }[ev.nom] || 55, 0.06); break;
       case 'territoire-fin': son.ambiance(55, 0.035); if (m.phase === 'combat') bandeau('Le dôme se brise', '', '#ffffff'); break;
       case 'choc': S.choc(); alerte(''); $('choc').classList.remove('cache'); $('choc').style.setProperty('--c1', couleurDe(m.c[0])); $('choc').style.setProperty('--c2', couleurDe(m.c[1])); break;
-      case 'choc-fin': $('choc').classList.add('cache'); bandeau(`${nomCourt(ev.joueur)} l’emporte`, `Choc des Territoires · ${ev.texte}`, couleurDe(m.c[ev.joueur])); break;
+      case 'choc-fin': if (ev.joueur === L && !P.o.enligne) succes.debloquer('sceau-choc'); $('choc').classList.add('cache'); bandeau(`${nomCourt(ev.joueur)} l’emporte`, `Choc des Territoires · ${ev.texte}`, couleurDe(m.c[ev.joueur])); break;
       case 'ko': S.ko(); if (m.mode !== 'bac') bandeau('K.O.', '', couleurDe(m.c[ev.src])); else if (ev.joueur === 1) bandeau('À terre !', 'Il se relève dans un instant'); break;
       case 'fin-manche':
+        if (ev.joueur === L && m.mode === 'duel' && !P.o.enligne && m.c[L].pv >= m.c[L].pvMax) succes.debloquer('sceau-parfait');
         $('cine').classList.add('cache');
         alerte('');
         if (ev.texte === 'nul') bandeau('Égalité', 'La manche se rejoue');
@@ -565,6 +575,11 @@ function finDuCombat() {
   $('fin-actions').innerHTML = '';
   const bouton = (txt, cls, fn) => { const b = document.createElement('button'); b.className = `btn ${cls}`; b.textContent = txt; b.addEventListener('click', () => { S.bip(); fn(b); }); $('fin-actions').appendChild(b); return b; };
   $('fin-chemin').innerHTML = '';
+  const contreIA = !o.enligne && o.controles?.[1 - L] === 'ia';
+  if (gagne && m.mode === 'duel' && contreIA) { succes.debloquer('sceau-victoire'); if (o.niveaux?.[1 - L] === 2) succes.debloquer('sceau-difficile'); }
+  if (gagne && m.mode === 'boss') succes.debloquer('sceau-geant');
+  if (gagne && o.enligne) succes.debloquer('sceau-enligne');
+  if (!o.enligne && m.mode !== 'bac' && m.c[L].stats.felures >= 3) succes.debloquer('sceau-felures');
   if (o.arcade && chemin) {
     const n = chemin.etapes.length, e = chemin.etapes[chemin.etape];
     const qui = e.k === 'boss' ? BOSS.megalithe.nom : SORCIER[e.id].nom;
@@ -576,6 +591,9 @@ function finDuCombat() {
       sous.textContent = FINS[chemin.moi] || '';
       $('fin-chemin').innerHTML = `<div class="echelle">${echelleHTML()}</div><p class="tenue-gagnee">${neuve ? `✨ Seconde tenue débloquée : <b>« ${TENUES[chemin.moi].nom} »</b> (à choisir sur l’écran du sorcier)` : `Tenue « ${TENUES[chemin.moi].nom} » déjà débloquée`} · ${DIFFICULTES[chemin.diff].nom} · ${chemin.reprises} reprise${chemin.reprises > 1 ? 's' : ''}</p>`;
       if (neuve) { conf.tenue[chemin.moi] = true; garder(); }
+      succes.debloquer('sceau-chemin');
+      if (chemin.diff === 2) succes.debloquer('sceau-chemin-difficile');
+      if (tousAccomplis()) succes.debloquer('sceau-tous');
       bouton('Un autre Chemin', 'violet', () => { arreterCombat(); ouvrirChoix('arcade'); });
       bouton('Menu', '', () => { arreterCombat(); aller('menu'); });
     } else if (gagne) {
@@ -583,8 +601,9 @@ function finDuCombat() {
       const suite = chemin.etapes[chemin.etape];
       titre.textContent = `Étape ${chemin.etape} / ${n} franchie`;
       sous.textContent = `${qui} est tombé${e.k === 'duel' && SORCIER[e.id] && ['maelle', 'selene', 'isaure', 'ysolde', 'vesna'].includes(e.id) ? 'e' : ''}. Prochain : ${suite.k === 'boss' ? `${BOSS.megalithe.nom}, ${BOSS.megalithe.titre}` : `${SORCIER[suite.id].nom} (ordinateur ${NIVEAUX[suite.niveau].nom.toLowerCase()})`}.`;
-      $('fin-chemin').innerHTML = `<div class="echelle">${echelleHTML()}</div>`;
-      bouton(suite.k === 'boss' ? 'Affronter le géant' : 'Combat suivant', 'violet', () => lancerEtape());
+      const chute = e.rival ? `<p class="riv-chute">${SORCIER[e.id].nom.split(' ')[0]} : « ${RIVAUX[chemin.moi].chute} »</p>` : '';
+      $('fin-chemin').innerHTML = `<div class="echelle">${echelleHTML()}</div>${chute}${suite.rival ? rivaliteHTML(suite.id) : ''}`;
+      bouton(suite.k === 'boss' ? 'Affronter le géant' : suite.rival ? 'Affronter ton rival' : 'Combat suivant', 'violet', () => lancerEtape());
       bouton('Abandonner le Chemin', '', () => { arreterCombat(); chemin = null; aller('menu'); });
     } else {
       titre.textContent = 'Le Chemin s’arrête ici…';
@@ -826,7 +845,7 @@ function majMenu() {
   const r = DIFFICULTES.map((d, i) => recordDe('megalithe', i)).map((t, i) => (t ? `${DIFFICULTES[i].nom[0]} ${tempsTexte(t)}` : null)).filter(Boolean);
   $('boss-info').textContent = r.length ? `Mégalithe · records : ${r.join(' · ')}` : 'Mégalithe, le Géant des Runes · trois difficultés';
   const ch = Object.keys(cheminsAccomplis()).length;
-  $('arcade-info').textContent = ch ? `${ch} / ${SORCIERS.length} chemins accomplis · secondes tenues à débloquer` : 'Quatre duels puis le géant : une fin et une seconde tenue pour chaque sorcier';
+  $('arcade-info').textContent = ch ? `${ch} / ${SORCIERS.length} chemins accomplis · secondes tenues à débloquer` : 'Trois duels, ton rival, puis le géant : une fin et une seconde tenue pour chaque sorcier';
   $('b-son').textContent = son.estActif() ? '🔊 Son' : '🔇 Muet';
   $('b-qualite').value = conf.qualite;
 }
@@ -849,8 +868,12 @@ majMenu();
 if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
   window.__sceau = {
     get P() { return P; },
+    get chemin() { return chemin; },
+    set chemin(v) { chemin = v; },
     lancer: (o) => lancerCombat(o),
     avancer(s = 1) { let t = P?.dernier ?? performance.now(); for (let k = 0; k < s * 60 && P; k++) { t += 1000 / 60; boucle(t); cancelAnimationFrame(raf); } },
     reprendre() { cancelAnimationFrame(raf); if (P) { P.dernier = performance.now(); raf = requestAnimationFrame(boucle); } },
   };
 }
+
+succes.visiter('sceau');

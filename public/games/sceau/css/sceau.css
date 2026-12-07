@@ -84,8 +84,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .fiche .tete { display: flex; gap: 12px; align-items: center; }
 .fiche-zone { display: grid; grid-template-columns: 170px 1fr; gap: 10px; align-items: stretch; margin: 14px 0; }
 .fiche-zone .fiche { margin: 0; }
-.apercu { width: 100%; height: 100%; min-height: 260px; border-radius: 14px; background: radial-gradient(ellipse at 50% 85%, rgba(255,255,255,.08), rgba(10,8,30,.6) 70%); }
-@media (max-width: 560px) { .fiche-zone { grid-template-columns: 110px 1fr; } .apercu { min-height: 200px; } }
+.apercu { width: 100%; height: 320px; align-self: center; display: block; border-radius: 14px; background: radial-gradient(ellipse at 50% 85%, rgba(255,255,255,.08), rgba(10,8,30,.6) 70%); }
+@media (max-width: 560px) { .fiche-zone { grid-template-columns: 110px 1fr; } .apercu { height: 220px; } }
 .fiche b { font-family: var(--titre); font-size: 1.15em; }
 .fiche p { margin: 8px 0 0; color: var(--doux); }
 .fiche .kit { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 6px; }
@@ -276,3 +276,16 @@ body.en-pause .hud { filter: blur(2px); }
 #fin-chemin .fleche { color: var(--doux); }
 #fin-chemin .tenue-gagnee { color: #ffd27a; margin: 10px auto; max-width: 560px; }
 .fin-sous { max-width: 620px; margin-left: auto; margin-right: auto; }
+
+/* Le rival du Chemin : marqué sur l'échelle, face-à-face avant son duel. */
+#fin-chemin .marche.rival:not(.fait) { box-shadow: 0 0 0 2px #ff4a4a, 0 0 14px #ff4a4a88; }
+#fin-chemin .marche.rival.ici { box-shadow: 0 0 0 2px #ff4a4a, 0 0 22px #ff4a4a; }
+#fin-chemin .marche em { position: absolute; right: -6px; top: -6px; background: #b81e1e; color: #fff; border-radius: 50%; width: 20px; height: 20px; font-size: 12px; font-style: normal; display: grid; place-items: center; }
+#fin-chemin .rivalite { margin: 14px auto 0; max-width: 520px; display: grid; gap: 8px; animation: riv-entre .5s ease-out both; }
+#fin-chemin .riv-titre { margin: 0; color: #ff7a6a; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: .85rem; }
+#fin-chemin .riv-ligne { margin: 0; display: flex; align-items: center; gap: 10px; text-align: left; }
+#fin-chemin .riv-ligne.eux { justify-content: flex-end; text-align: right; animation: riv-entre .5s .6s ease-out both; }
+#fin-chemin .riv-ligne span { background: #0008; border: 1px solid var(--c); border-radius: 10px; padding: 7px 11px; font-style: italic; line-height: 1.35; }
+#fin-chemin .riv-ligne b { display: block; font-style: normal; color: var(--c); font-size: .8rem; }
+#fin-chemin .riv-chute { margin: 10px 0 0; font-style: italic; opacity: .85; }
+@keyframes riv-entre { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }

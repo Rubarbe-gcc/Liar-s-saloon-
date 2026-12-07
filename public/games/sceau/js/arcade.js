@@ -42,6 +42,24 @@ export const FINS = {
   vesna: 'Vesna pétrit le dernier sceau jusqu’à lui donner un visage : le sien, enfant. Elle le pose sur son établi, à côté des autres.',
 };
 
+/**
+ * Le rival de chacun : il attend au quatrième duel du Chemin. moi : la réplique du joueur,
+ * lui : la réponse du rival, chute : ce que dit le rival une fois battu.
+ */
+export const RIVAUX = {
+  ysolde: { id: 'maelle', moi: 'Ton lac a gelé ma forge tout l’hiver. Ce soir, il va bouillir.', lui: 'Souffle sur tes braises tant que tu peux. La nuit, elles s’éteignent toutes.', chute: 'Garde ta chaleur… Juste un peu, pour moi.' },
+  maelle: { id: 'ysolde', moi: 'Toujours à faire fondre ce qui ne t’appartient pas ?', lui: 'Le métal ne tremble pas devant le froid. Il durcit.', chute: 'Bien joué. Ma forge te doit une lame.' },
+  corentin: { id: 'tobias', moi: 'Un menhir, ça attire la foudre. Tu le savais ?', lui: 'Mille orages m’ont frappé. Je suis toujours debout.', chute: 'Mille et un, alors…' },
+  tobias: { id: 'corentin', moi: 'Tu cours partout. Moi, j’attends.', lui: 'Attends donc. Le tonnerre arrive toujours avant toi.', chute: 'Je… ne t’ai pas entendu venir.' },
+  selene: { id: 'aldric', moi: 'Tes reflets ne mentent jamais ? Alors regarde-toi perdre.', lui: 'L’encre tache, Sélène. La lumière, elle, passe au travers.', chute: 'Une tache sur le prisme… Elle restera.' },
+  aldric: { id: 'selene', moi: 'Ton encre cache tout. Je viens voir ce qu’il y a dessous.', lui: 'Dessous, il y a ton nom. Écrit à l’envers.', chute: 'Efface ça… s’il te plaît.' },
+  bastien: { id: 'isaure', moi: 'Tout ce qui tourne finit par résonner.', lui: 'Même le son tombe, Bastien. Tout finit par tomber vers moi.', chute: 'Ton écho m’a fait sortir de mon orbite.' },
+  isaure: { id: 'bastien', moi: 'Beaucoup de bruit pour quelqu’un qui va tomber.', lui: 'Frappe le premier coup. Je ferai sonner le dernier.', chute: 'Silence… Enfin un peu de silence.' },
+  lysandre: { id: 'ilian', moi: 'Ton horizon est loin. Ma lame, elle, est là.', lui: 'Rien n’est loin pour moi. Ni toi, ni ta défaite.', chute: 'La distance… tu l’as tranchée.' },
+  ilian: { id: 'lysandre', moi: 'Tu tranches tout ce qui est devant toi. Et derrière ?', lui: 'Derrière moi, il n’y a que ceux que j’ai battus. Bienvenue.', chute: 'Un geste de trop. Le tien était juste.' },
+  vesna: { id: 'tobias', moi: 'Reste immobile, Tobias. Je n’ai jamais sculpté de vraie pierre.', lui: 'Mes racines sont plus vieilles que tes mains, petite.', chute: 'Fais-moi au moins un beau nez.' },
+};
+
 /** Le sorcier avec sa seconde tenue (portrait et 3D). */
 export function tenueDe(s, alt) {
   const t = alt && TENUES[s.id];
@@ -51,6 +69,8 @@ export function tenueDe(s, alt) {
 
 export const tenuesDebloquees = () => lire(CLE_TENUES);
 export const cheminsAccomplis = () => lire(CLE_CHEMIN);
+/** Le Chemin accompli avec chacun des sorciers ? */
+export const tousAccomplis = () => { const ch = lire(CLE_CHEMIN); return SORCIERS.every((s) => ch[s.id] >= 0); };
 
 /** Le Chemin réussi : garde la difficulté, débloque la tenue. Rend true si la tenue est nouvelle. */
 export function accomplir(id, diff) {
@@ -63,14 +83,16 @@ export function accomplir(id, diff) {
 }
 
 /**
- * Le parcours : quatre adversaires tirés au hasard (jamais soi-même), l'ordinateur qui
+ * Le parcours : trois adversaires tirés au hasard (jamais soi-même) puis le rival, l'ordinateur qui
  * monte d'un cran, puis le boss. diff : 0 facile, 1 normal, 2 difficile.
  */
 export function creerChemin(moi, diff, alea = Math.random) {
-  const autres = SORCIERS.map((s) => s.id).filter((id) => id !== moi);
+  const riv = RIVAUX[moi]?.id;
+  const autres = SORCIERS.map((s) => s.id).filter((id) => id !== moi && id !== riv);
   for (let i = autres.length - 1; i > 0; i--) { const j = Math.floor(alea() * (i + 1)); [autres[i], autres[j]] = [autres[j], autres[i]]; }
   const niveaux = [[0, 0, 0, 1], [0, 1, 1, 2], [1, 2, 2, 2]][diff];
-  const etapes = autres.slice(0, 4).map((id, i) => ({ k: 'duel', id, niveau: niveaux[i] }));
+  const ids = riv ? [...autres.slice(0, 3), riv] : autres.slice(0, 4);
+  const etapes = ids.map((id, i) => ({ k: 'duel', id, niveau: niveaux[i], ...(id === riv ? { rival: true } : {}) }));
   etapes.push({ k: 'boss', id: 'megalithe', diff });
   return { moi, diff, etapes, etape: 0, reprises: 0 };
 }

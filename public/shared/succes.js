@@ -32,6 +32,7 @@ export const JEUX = {
   velours: { nom: 'Le Velours Noir', glyphe: '🎰', url: '/games/velours-noir/' },
   // La clé « petitpont » date du foot seul : on la garde (succès et visites déjà gagnés), c'est l'appli PLEIN STADE.
   petitpont: { nom: 'Plein Stade', glyphe: '🏟️', url: '/games/plein-stade/' },
+  sceau: { nom: 'SCEAU', glyphe: '🔮', url: '/games/sceau/' },
 };
 /** Les jeux qu'il faut avoir ouverts pour le succès « Touche-à-tout ». */
 const A_VISITER = Object.keys(JEUX).filter((j) => j !== 'arcade');
@@ -131,6 +132,17 @@ export const SUCCES = [
   s('foot-coupe', 'petitpont', '🏆', 'La Coupe aux grandes oreilles', 'Gagner la Coupe de PETIT PONT.'),
   s('foot-coupe-difficile', 'petitpont', '👑', 'Intouchables', 'Gagner la Coupe en Difficile.'),
   s('foot-enligne', 'petitpont', '🌐', 'Roi du five', 'Gagner un match en ligne.'),
+
+  s('sceau-victoire', 'sceau', '🔮', 'Premier sceau', 'Gagner un duel contre l’ordinateur à SCEAU.'),
+  s('sceau-difficile', 'sceau', '🔥', 'Sorcier confirmé', 'Gagner un duel contre l’ordinateur en Difficile.'),
+  s('sceau-parfait', 'sceau', '✨', 'Intouchable', 'Gagner une manche sans perdre un point de vie.'),
+  s('sceau-felures', 'sceau', '⚡', 'Fêlures en série', 'Réussir trois Fêlures dans un même combat.'),
+  s('sceau-choc', 'sceau', '🌀', 'Le dernier dôme', 'Remporter un Choc des Territoires.'),
+  s('sceau-geant', 'sceau', '🗿', 'Le géant tombe', 'Vaincre le Mégalithe.'),
+  s('sceau-chemin', 'sceau', '🏯', 'Le Chemin des Sceaux', 'Aller au bout du Chemin des Sceaux.'),
+  s('sceau-chemin-difficile', 'sceau', '👑', 'Sans détour', 'Aller au bout du Chemin en Difficile.'),
+  s('sceau-tous', 'sceau', '🎎', 'Onze sceaux', 'Aller au bout du Chemin avec chacun des onze sorciers.'),
+  s('sceau-enligne', 'sceau', '🌐', 'Duelliste du réseau', 'Gagner un duel en ligne.'),
 ];
 export const PAR_ID = Object.fromEntries(SUCCES.map((x) => [x.id, x]));
 
