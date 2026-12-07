@@ -16,7 +16,7 @@ import { estActif } from './sons.js';
 const CLE = 'sceau.voix';
 
 /** f : voix de femme ; hauteur (0,1–2) ; vitesse (0,6–1,4). */
-const PROFILS = {
+export const PROFILS = {
   ysolde: { f: true, hauteur: 0.85, vitesse: 1.02 },
   corentin: { f: false, hauteur: 1.15, vitesse: 1.25 },
   maelle: { f: true, hauteur: 1.15, vitesse: 0.85 },

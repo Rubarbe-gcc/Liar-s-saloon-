@@ -34,6 +34,17 @@ export function reveiller() {
 }
 
 const t0 = () => ctx.currentTime;
+
+/** Pour les cris enregistrés (cris.js) : le contexte, et jouer un tampon décodé. */
+export const contexte = () => ctx;
+export function tampon(buf, { v = 0.6, vitesse = 1, pan = 0 } = {}) {
+  if (!ctx || !buf) return;
+  const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = vitesse;
+  const g = ctx.createGain(); g.gain.value = v;
+  const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
+  if (p) { p.pan.value = pan; s.connect(g).connect(p).connect(maitre); } else s.connect(g).connect(maitre);
+  s.start();
+}
 function env(g, t, a, d, v) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
 
 function bruit({ duree = 0.3, type = 'lowpass', f = 1200, f2 = null, q = 1, v = 0.5, a = 0.005, pan = 0, retard = 0 }) {

@@ -64,6 +64,7 @@ export function ouvrirCinema(depuis) {
 export function regarder(id, depart = 0) {
   const oeuvre = id === 'film' ? FILM : EPISODES.find((e) => `ep${e.n}` === id);
   if (!oeuvre || lecteur) return null;
+  D.son.reveiller?.();   // le son ne démarre qu'après un clic : sans ça, le film restait muet
   const scenes = oeuvre.scenes;
   const titre = id === 'film' ? { petit: 'SCEAU · le film', grand: FILM.titre } : { petit: `Les Carnets de Côme · épisode ${oeuvre.n}`, grand: oeuvre.titre };
   const premiere = Math.max(0, Math.min(scenes.length - 1, depart | 0));

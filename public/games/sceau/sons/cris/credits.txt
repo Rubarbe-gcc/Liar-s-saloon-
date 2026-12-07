@@ -1,0 +1,10 @@
+Cris des sorciers (SCEAU)
+
+a/ : « RPG Male Vocal » par konakuma — https://konakuma.itch.io/rpg-male-vocal
+     Gratuit, l'auteur demande à être crédité.
+b/ : « RPG Voice Pack » par N0sSyndrome — https://n0ssyndrome.itch.io/rpg-voice-pack
+     Licence CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Coupés et renommés.
+f/ : « Free Catgirl Fighting Voice Pack » par Cici Fyre — https://cicifyre.itch.io/free-catgirl-fighting-voice-pack
+     Usage commercial et non commercial permis, crédit apprécié.
+
+Les fichiers wav ont été coupés (silences), normalisés et passés en 22 kHz mono.

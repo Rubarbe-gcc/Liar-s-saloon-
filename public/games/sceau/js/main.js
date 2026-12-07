@@ -27,6 +27,7 @@ import { creerManga } from './manga.js';
 import { initCinema, ouvrirCinema, regarder as regarderFilm, majOnglet, cinemaEnCours } from './cinema-ui.js';
 import * as succes from '../../../shared/succes.js';
 import * as voix from './voix.js';
+import { crisDe } from './cris.js';
 import { ARENES, ARENES_IDS } from '../../../shared/sceau/arenes.js';
 
 const S = son.S;
@@ -476,6 +477,7 @@ function reagir(evs) {
   const m = P.m, L = P.local;
   if (!evs.length) return;
   const moiOuLui = (e) => e === L || (P.o.controles?.[e] === 'humain');
+  crisDe(evs, m);
   for (const ev of evs) {
     switch (ev.type) {
       case 'manche':
@@ -817,6 +819,7 @@ function finDuCombat() {
 const ROMAINS_CH = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 /** Les bruits d'un combat filmé (Cinéma) : les coups, les sorts, les Territoires et leurs voix. */
 function bruitsFilm(evs, m) {
+  crisDe(evs, m);
   for (const ev of evs) {
     const c = m.c[ev.joueur];
     switch (ev.type) {

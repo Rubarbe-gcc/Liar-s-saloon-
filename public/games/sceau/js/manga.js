@@ -20,6 +20,9 @@ const ONOMATOS = {
   choc: ['VRRRRR !!', 'GZZZT !!'],
 };
 
+/** Les onomatopées écrites (BAM !…) : coupées, un animé n'en montre pas. */
+const AVEC_MOTS = false;
+
 export function creerManga(hote, scene) {
   const cv = document.createElement('canvas');
   cv.className = 'manga-calque';
@@ -57,6 +60,7 @@ export function creerManga(hote, scene) {
 
   /** Une onomatopée qui jaillit à (px, py) en pixels (ou au centre). */
   function onomato(texte, px = w / 2, py = h * 0.42, { couleur = '#ffffff', taille = 1 } = {}) {
+    if (!AVEC_MOTS) return;   // comme dans un animé : pas de mots écrits à l'écran
     const d = document.createElement('b');
     d.className = 'manga-mot';
     d.textContent = texte;
