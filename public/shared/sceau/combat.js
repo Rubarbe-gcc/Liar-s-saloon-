@@ -156,6 +156,8 @@ const terrActif = (m) => (m.territoire && m.territoire.phase === 'actif' ? m.ter
 /** Le Territoire de l'autre (on en est la victime) : sa clé, sinon null. */
 const subit = (m, c) => { const t = terrActif(m); return t && t.e !== c.e ? t.k : null; };
 const enBataille = (m) => !!(m.territoire && m.territoire.phase === 'bataille');
+/** En bataille, celui qui est en retard pousse plus fort (jusqu'à ×BATAILLE.retour) : rien n'est joué d'avance. */
+const retard = (tr, e) => { const part = e === 0 ? tr.em : 1 - tr.em; return part < 0.5 ? 1 + (0.5 - part) * 2 * (BATAILLE.retour - 1) : 1; };
 const possede = (m, c) => { const t = terrActif(m); return t && t.e === c.e ? t.k : null; };
 /** La règle commune du Territoire que ce sorcier a ouvert (sorciers 15 à 30), sinon un objet vide. */
 const regleDe = (m, c) => REGLES_T[possede(m, c)] || VIDE;
@@ -282,7 +284,7 @@ function controler(m, c, k) {
   { const tr = m.territoire;
     if (tr && tr.phase === 'bataille' && appui(T.U) && c.bataT <= 0 && c.etourdi <= 0) {
       c.bataT = BATAILLE.recharge;
-      tr.em = clamp(tr.em + (c.e === 0 ? 1 : -1) * BATAILLE.appui, 0, 1);
+      tr.em = clamp(tr.em + (c.e === 0 ? 1 : -1) * BATAILLE.appui * retard(tr, c.e), 0, 1);
       ev(m, 'pousse', { joueur: c.e, x: c.x, y: c.y });
     } }
   // Le Territoire : lancer le sien, ou répondre à celui de l'autre (le Choc).
@@ -578,7 +580,7 @@ function toucher(m, src, cible, dg, o = {}) {
   dg = Math.round(dg * 10) / 10;
   cible.pv = Math.max(0, cible.pv - dg);
   src.stats.degats += dg;
-  if (enBataille(m)) { const tr = m.territoire; tr.em = clamp(tr.em + (src.e === 0 ? 1 : -1) * dg * BATAILLE.degat, 0, 1); }
+  if (enBataille(m)) { const tr = m.territoire; tr.em = clamp(tr.em + (src.e === 0 ? 1 : -1) * dg * BATAILLE.degat * retard(tr, src.e), 0, 1); }
   else { gagnerJauge(m, src, dg * TERRITOIRE.donne); gagnerJauge(m, cible, dg * TERRITOIRE.recu); }
   if (possede(m, src) === 'encre') src.pv = Math.min(src.pvMax, src.pv + dg * 0.3);
   { const vol = regleDe(m, src).vol; if (vol) src.pv = Math.min(src.pvMax, src.pv + dg * vol); }

@@ -64,7 +64,7 @@ export const TERRITOIRE = { signe: 50, dome: 210, duree: 840, choc: 180, donne: 
  * par point de dégât ; appui : ce que gagne un appui sur la touche Territoire (une fois toutes les
  * recharge images) ; duree : au bout, celui qui a le plus de terrain gagne ; etourdi : le perdant, sonné.
  */
-export const BATAILLE = { duree: 600, depart: 0.1, degat: 0.008, appui: 0.012, recharge: 9, etourdi: 50 };
+export const BATAILLE = { duree: 600, depart: 0.04, degat: 0.008, appui: 0.012, recharge: 9, etourdi: 50, retour: 2 };
 /** Les plans de la cinématique du dôme (en images depuis son début) : les mains, le regard, le dôme qui se ferme, le nom. */
 export const CINE = { regard: 70, dome: 115, ferme: 180, nom: 172, lignes: [8, 38, 74] };
 

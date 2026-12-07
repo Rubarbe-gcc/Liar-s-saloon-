@@ -132,6 +132,14 @@ export const VILLES = [
       { cam: 'face1', d: 4, q: 1, t: 'Ta craie a tenu. Donne ton carnet… voilà, la première page est signée.', pose: { 1: 'sonne' } },
       { cam: 'face1', d: 4, q: 1, t: 'Descends le canal jusqu’à Port-Lanterne. Et achète-toi un vrai chapeau, petit.' },
       { cam: 'contre0', d: 3.5, q: 0, t: 'Une page sur cinq. Le voyage commence pour de bon.', pose: { 0: 'victoire' } },
+    ]), S(['come', 'silas'], [
+      { cam: 'ciel', d: 4.5, t: 'Le soir même, une fumée grise descend la rue. Elle sent le bois brûlé et la colère.', pose: { 1: 'cache' } },
+      { cam: 'approche1', d: 4, t: 'Un homme en sort, un foulard sur le visage.', pose: { 1: 'entree' } },
+      { cam: 'face1', d: 4.5, q: 1, t: 'Côme Lacraie. L’apprenti d’Odile. Je m’appelle Silas Fumerolle. Retiens bien ce nom.' },
+      { cam: 'face1', d: 5, q: 1, t: 'Il y a dix ans, ta maîtresse a brisé le sceau de mon maître devant tout Ivoire. Il ne s’en est jamais relevé.' },
+      { cam: 'face0', d: 3.5, q: 0, t: 'Je n’étais même pas né !' },
+      { cam: 'face1', d: 5, q: 1, t: 'La fumée n’oublie rien. Je te suivrai de ville en ville. Et à la dernière page, je brûlerai ton carnet.' },
+      { cam: 'large', d: 4, t: 'La fumée se disperse. Sur la porte de l’atelier, une marque noire, encore chaude.', pose: { 1: 'cache' }, fx: 'secousse' },
     ])],
   },
   {
@@ -170,6 +178,14 @@ export const VILLES = [
       { cam: 'face1', d: 4, q: 1, t: 'Ta craie a rayé mon verre. Troisième page… signée.', pose: { 1: 'sonne' } },
       { cam: 'face1', d: 4.5, q: 1, t: 'Monte à Haute-Étoile. Là-haut, on lit l’avenir dans les astres. Peut-être le tien.' },
       { cam: 'contre0', d: 3.5, q: 0, t: 'Trois pages. Plus que deux.', pose: { 0: 'victoire' } },
+    ]), S(['come', 'silas'], [
+      { cam: 'titre', d: 4.5, t: 'Cette nuit-là, l’auberge des mineurs brûle. Côme s’échappe de justesse, le carnet contre son cœur.', fx: 'flash', pose: { 1: 'cache' } },
+      { cam: 'approche1', d: 4, t: 'Dans la fumée, Silas regarde les flammes sans bouger.', pose: { 1: 'entree' } },
+      { cam: 'face0', d: 3.5, q: 0, t: 'Il y avait des gens, là-dedans ! Des mineurs qui n’ont rien fait !' },
+      { cam: 'face1', d: 5, q: 1, t: 'Mon maître est mort l’hiver dernier. Seul. Il répétait le nom d’Odile, comme une prière à l’envers.' },
+      { cam: 'face1', d: 4, q: 1, t: 'Tout le monde a fini par perdre quelque chose. À ton tour.' },
+      { cam: 'face0', d: 4, q: 0, t: 'Ce n’est pas Odile que tu brûles, Silas. C’est toi.' },
+      { cam: 'large', d: 4, t: 'Il disparaît. Derrière lui, la fumée dessine un mot qui s’efface : Ivoire.', pose: { 1: 'cache' } },
     ])],
   },
   {
@@ -207,6 +223,15 @@ export const VILLES = [
       { cam: 'deux', d: 3.5, t: 'Le soleil d’Ivoire, pour la première fois, se voile.', pose: { 1: 'sonne' } },
       { cam: 'face1', d: 4.5, q: 1, t: 'Cinquième page. Tu es Maître des Sceaux, Côme Lacraie.', pose: { 1: 'sonne' } },
       { cam: 'contre0', d: 4, q: 0, t: 'Maîtresse Odile ne va jamais me croire.', pose: { 0: 'victoire' } },
+    ]), S(['come', 'silas'], [
+      { cam: 'large', d: 4, t: 'Sur les marches d’Ivoire, la fumée attend. Comme promis.', pose: { 1: 'entree' } },
+      { cam: 'face1', d: 4, q: 1, t: 'Cinq pages. Donne-moi ce carnet, Lacraie. Je t’avais prévenu.' },
+      { cam: 'face0', d: 4.5, q: 0, t: 'Tiens. Brûle-le, si ça te rend ton maître.', pose: { 0: 'garde' } },
+      { cam: 'face1', d: 3.5, q: 1, t: '…', pose: { 1: 'sonne' } },
+      { cam: 'face0', d: 5, q: 0, t: 'Ta vengeance, c’est de la fumée : elle pique les yeux, elle étouffe, et à la fin il ne reste rien.' },
+      { cam: 'face0', d: 4.5, q: 0, t: 'Il reste des pages blanches à la fin du carnet. Écris-y son nom. Pas pour le venger. Pour t’en souvenir.' },
+      { cam: 'face1', d: 4, q: 1, t: 'Il s’appelait Ambroise. Il dessinait des oiseaux.', pose: { 1: 'sonne' } },
+      { cam: 'deux', d: 4.5, t: 'Silas écrit le nom, d’une main qui tremble. Puis il rend le carnet, et s’en va sans fumée.' },
     ]), S(['come'], [
       { cam: 'ciel', d: 4.5, t: 'Sur le chemin du retour, Côme dessine une porte dans le ciel.' },
       { cam: 'face0', d: 4, q: 0, t: 'Il reste des pages blanches dans le carnet. Tant mieux.', pose: { 0: 'victoire' } },

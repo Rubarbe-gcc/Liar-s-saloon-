@@ -22,7 +22,8 @@ import { TENUES, FINS, RIVAUX, tenueDe, tenuesDebloquees, cheminsAccomplis, tous
 import { CHAPITRES, CHAPITRE, chapitreOuvert, debloqueAu, combatDe } from '../../../shared/sceau/histoire.js';
 import { jouerScenes } from './cinematique.js';
 import { initVoyage, brancherVoyage, ouvrirVoyage, ouvrirVille, voyageEvs, voyageFin, revenirVoyage, profil as profilVoyage, regler as reglerVoyage, cineVoyage } from './voyage-ui.js';
-import { niveauDe as niveauVoyage, VILLE as VILLES_V } from '../../../shared/sceau/voyage.js';
+import { niveauDe as niveauVoyage, VILLE as VILLES_V, definirHeros } from '../../../shared/sceau/voyage.js';
+import { initCinema, ouvrirCinema, regarder as regarderFilm, majOnglet, cinemaEnCours } from './cinema-ui.js';
 import * as succes from '../../../shared/succes.js';
 import * as voix from './voix.js';
 import { ARENES, ARENES_IDS } from '../../../shared/sceau/arenes.js';
@@ -37,6 +38,7 @@ function aller(nom) {
   for (const s of document.querySelectorAll('.ecran')) s.classList.toggle('actif', s.id === `s-${nom}`);
   ecran = nom;
   document.querySelector('.fond').classList.toggle('cache', nom === 'match');
+  document.getElementById('b-cinema')?.classList.toggle('cache', nom === 'match' || nom === 'cinema');
 }
 
 /* ------------------------------------------------------------------ */
@@ -781,6 +783,31 @@ function finDuCombat() {
 /* ------------------------------------------------------------------ */
 
 const ROMAINS_CH = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
+/** Les bruits d'un combat filmé (Cinéma) : les coups, les sorts, les Territoires et leurs voix. */
+function bruitsFilm(evs, m) {
+  for (const ev of evs) {
+    const c = m.c[ev.joueur];
+    switch (ev.type) {
+      case 'frappe': S.frappe(); break;
+      case 'touche': S.coup(ev.dg > 8); { const at = m.c[ev.src]; if (at && SORCIER[at.id]) S.timbre(SORCIER[at.id].element, ev.dg > 8); } break;
+      case 'felure': S.felure(); break;
+      case 'tir': S.feu(ev.texte === 'max'); break;
+      case 'explosion': case 'mine-boom': S.explosion(ev.texte === 'max'); break;
+      case 'eclair': S.eclair(); break;
+      case 'parade': S.parade(); break;
+      case 'esquive': case 'dash': case 'ruee': case 'teleport': S.dash(); break;
+      case 'mur': S.mur(); break;
+      case 'mur-brise': case 'decor-brise': S.casse(); break;
+      case 'souffle': case 'gong': S.gong(); break;
+      case 'signe': S.signe(); if (c && SORCIER[c.id]) S.timbre(SORCIER[c.id].element, true); break;
+      case 'territoire': S.territoire(ev.nom); if (c && SORCIER[c.id] && TERRITOIRES[ev.nom]) voix.ouverture(c.id, ev.nom, TERRITOIRES[ev.nom].nom); break;
+      case 'choc': case 'bataille': S.choc(); break;
+      case 'secret': S.felure(); break;
+      case 'ko': S.explosion(true); break;
+    }
+  }
+}
+
 const sonCine = (k) => ({ fissure: () => S.felure(), vide: () => S.brise(), secousse: () => S.explosion(true), flash: () => S.eclair(), bataille: () => S.choc(), bip: () => S.bip() }[k] || (() => {}))();
 
 function rendreHistoire() {
@@ -1064,6 +1091,7 @@ function majMenu() {
 $('b-duel').addEventListener('click', () => { son.reveiller(); ouvrirChoix('duel'); });
 $('b-histoire').addEventListener('click', () => { son.reveiller(); ouvrirHistoire(); });
 initVoyage({ aller, lancerCombat, arreterCombat, jouerScenes, portrait, conf, son, S, sonCine, bandeau });
+initCinema({ aller, jouerScenes, conf, son, portrait, SORCIER, sonner: sonCine, bruits: bruitsFilm, restaurer: () => definirHeros(profilVoyage()), ecran: () => ecran });
 brancherVoyage();
 $('b-voyage').addEventListener('click', () => { son.reveiller(); ouvrirVoyage(); });
 $('histoire-retour').addEventListener('click', () => aller('menu'));
@@ -1101,6 +1129,7 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
     get cine() { return cineEnCours; },
     voirCine: (n, k = 'avant') => (cineEnCours = jouerScenes(CHAPITRE[n][k], { titre: { petit: `Chapitre ${n}`, grand: CHAPITRE[n].titre }, vide: CHAPITRE[n].vide, arene: CHAPITRE[n].arene, qualite: conf.qualite, sonner: sonCine })),
     reveler: (id) => revelerSorcier(id),
+    cinema: { ouvrir: () => ouvrirCinema('menu'), regarder: (id, n = 0) => regarderFilm(id, n), get lecteur() { return cinemaEnCours(); }, maj: majOnglet },
     voyage: { ouvrir: () => ouvrirVoyage(), ville: (n, cine = false) => ouvrirVille(n, cine), regler: (q) => reglerVoyage(q), get profil() { return profilVoyage(); }, get cine() { return cineVoyage(); } },
     avancer(s = 1) { let t = P?.dernier ?? performance.now(); for (let k = 0; k < s * 60 && P; k++) { t += 1000 / 60; boucle(t); cancelAnimationFrame(raf); } },
     reprendre() { cancelAnimationFrame(raf); if (P) { P.dernier = performance.now(); raf = requestAnimationFrame(boucle); } },

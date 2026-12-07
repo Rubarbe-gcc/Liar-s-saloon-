@@ -17,9 +17,10 @@ const kit = (c) => { const s = SORCIER[c.id]; let k = KITS.get(s); if (!k) KITS.
 
 /** Les trois niveaux : le temps de réaction (images), la chance de parer, d'esquiver, de briser un sort, de réussir une Fêlure… */
 export const NIVEAUX = [
-  { nom: 'Facile', reaction: 36, parade: 0.03, esquive: 0.08, interrompre: 0.06, felure: 0.02, sorts: 0.18, choc: 0.1, reflexion: 24 },
-  { nom: 'Normal', reaction: 22, parade: 0.14, esquive: 0.22, interrompre: 0.22, felure: 0.08, sorts: 0.38, choc: 0.16, reflexion: 15 },
-  { nom: 'Difficile', reaction: 13, parade: 0.34, esquive: 0.42, interrompre: 0.55, felure: 0.22, sorts: 0.62, choc: 0.24, reflexion: 10 },
+  // tape : chance par image d'appuyer au Choc (≈ 3, 5 et 7 appuis par seconde) ; pousse : chance de pousser son Territoire en bataille.
+  { nom: 'Facile', reaction: 36, parade: 0.03, esquive: 0.08, interrompre: 0.06, felure: 0.02, sorts: 0.18, choc: 0.1, tape: 0.05, pousse: 0.018, reflexion: 24 },
+  { nom: 'Normal', reaction: 22, parade: 0.14, esquive: 0.22, interrompre: 0.22, felure: 0.08, sorts: 0.38, choc: 0.16, tape: 0.08, pousse: 0.035, reflexion: 15 },
+  { nom: 'Difficile', reaction: 13, parade: 0.34, esquive: 0.42, interrompre: 0.55, felure: 0.22, sorts: 0.62, choc: 0.24, tape: 0.12, pousse: 0.06, reflexion: 10 },
 ];
 
 /** Les touches de l'ordinateur pour le sorcier c, cette image. */
@@ -27,7 +28,7 @@ export function decider(m, c) {
   const k = deciderBase(m, c);
   // Pendant la bataille de Territoires, il pousse le sien de temps en temps.
   const tr = m.territoire;
-  if (tr && tr.phase === 'bataille' && c.pv > 0 && !(c.prec & T.U) && hasard(m) < (NIVEAUX[c.niveau ?? 1] || NIVEAUX[1]).choc * 0.6) return k | T.U;
+  if (tr && tr.phase === 'bataille' && c.pv > 0 && !(c.prec & T.U) && hasard(m) < (NIVEAUX[c.niveau ?? 1] || NIVEAUX[1]).pousse) return k | T.U;
   return k;
 }
 
@@ -37,7 +38,7 @@ function deciderBase(m, c) {
   const tr = m.territoire;
   // Un appui (la touche n'était pas tenue à l'image d'avant).
   const presse = (bit) => ((c.prec & bit) ? 0 : bit);
-  if (tr && tr.phase === 'choc') return hasard(m) < N.choc * 2 ? presse(T.J) : 0;
+  if (tr && tr.phase === 'choc') return hasard(m) < N.tape ? presse(T.J) : 0;
   if (tr && tr.phase === 'dome') return 0;
   if (m.phase !== 'combat' || c.pv <= 0) return 0;
   const a = c.action;

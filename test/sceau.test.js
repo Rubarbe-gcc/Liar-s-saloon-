@@ -912,3 +912,38 @@ test('le Voyage de Côme : villes, boutiques, sorts, dojo, Territoire du héros'
   const q = V.profilValide({ or: -5, objets: ['rien', 'mitaines'], porte: { gants: 'mitaines', chapeau: 'rien' }, equipes: ['zzz'] });
   assert.equal(q.or, 0); assert.deepEqual(q.objets, ['mitaines']); assert.deepEqual(q.porte, { gants: 'mitaines' }); assert.deepEqual(q.equipes, ['trait-craie', 'pas-trace', null, null]);
 });
+
+test('le Cinéma : la série et le film sont valides, les scènes d’action tournent, le Choc se rattrape', async () => {
+  const { EPISODES, FILM, dureeDe, episodeDispo, prochainEpisode, dateEpisode } = await import('../public/shared/sceau/cinema.js');
+  const { areneValide } = await import('../public/shared/sceau/arenes.js');
+  const { definirHeros, nouveauProfil } = await import('../public/shared/sceau/voyage.js');
+  const CAMS = new Set(['titre', 'large', 'ciel', 'deux', 'jeu', 'face0', 'face1', 'dos0', 'dos1', 'contre0', 'contre1', 'approche0', 'approche1']);
+  assert.ok(EPISODES.length >= 3);
+  assert.ok(dureeDe(FILM.scenes) >= 3600, 'le film dure au moins une heure');
+  for (const o of [FILM, ...EPISODES]) {
+    for (const sc of o.scenes) {
+      for (const id of sc.acteurs) assert.ok(SORCIER[id], `${o.titre} : ${id}`);
+      assert.ok(areneValide(sc.arene), `${o.titre} : arène ${sc.arene}`);
+      for (const p of sc.plans) { assert.ok(CAMS.has(p.cam), `${o.titre} : caméra ${p.cam}`); assert.ok(p.d > 0); assert.ok(p.q === undefined || p.q === 0 || p.q === 1); }
+      if (sc.combat) {
+        if (sc.combat.heros) { const p = nouveauProfil(); p.equipes = [0, 1, 2, 3].map((i) => sc.combat.heros.sorts?.[i] || null); p.porte = sc.combat.heros.porte || {}; definirHeros(p, sc.combat.heros.terr ?? 0); }
+        const m = creerCombat({ mode: 'duel', sorciers: sc.acteurs, controles: ['ia', 'ia'], niveaux: sc.combat.niveaux, arene: sc.arene, graine: 3, regles: { victoires: 99, ...sc.combat.regles } });
+        m.phase = 'combat';
+        for (let i = 0; i < 600; i++) pas(m, [0, 0]);
+        assert.notEqual(m.phase, 'fin');
+      }
+    }
+  }
+  definirHeros(nouveauProfil());
+  // Un épisode par samedi après les trois premiers.
+  assert.ok(episodeDispo(1, '2026-12-07') && !episodeDispo(4, '2026-12-20'));
+  assert.equal(dateEpisode(5), '2026-12-19');
+  assert.equal(prochainEpisode('2026-12-07').n, 4);
+  // La bataille : celui qui est en retard pousse plus fort (on peut la retourner).
+  const m = creerCombat({ sorciers: ['ysolde', 'corentin'], controles: ['humain', 'humain'], graine: 2 });
+  m.phase = 'combat';
+  ouvrirBataille(m, 0, 0.3);
+  const avant = m.territoire.em;
+  pas(m, [T.U, 0]);
+  assert.ok(m.territoire.em - avant > BATAILLE.appui * 1.2, 'le retard donne de l’élan');
+});

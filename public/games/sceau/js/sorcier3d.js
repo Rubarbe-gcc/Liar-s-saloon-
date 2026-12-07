@@ -810,7 +810,7 @@ export function creerSorcier3d(s) {
   orbe.add(orbeHalo); orbe.visible = false;
   racine.add(orbe);
 
-  let ko = 0, angle = 0, foulee = 0, souffle = 0;
+  let ko = 0, angle = 0, foulee = 0, souffle = 0, corpsRx = 0;
   const glowBase = new THREE.Color(c.accent);
   const posesBras = (L, R) => [L, R];
 
@@ -947,6 +947,8 @@ export function creerSorcier3d(s) {
       }
       racine.scale.setScalar(lerp(racine.scale.x, sc?.echelle ?? 1, Math.min(1, dt * 20)));
 
+      // À terre : les bras et les jambes relâchés, immobiles.
+      if (p.pv <= 0 && !sc) { L = [-0.15, -0.35, -0.25]; R = [-0.15, -0.35, -0.25]; J = [[0.08, 0.12], [-0.05, 0.2]]; lueur = 0; tordre = 0; pencheX = 0; regardHaut = 0; }
       /* On pose tout, en douceur. */
       const k = Math.min(1, dt * 18), kd = Math.min(1, dt * 12);
       // Les mains : le signe du Territoire (doigts qui bougent), sinon poing serré, ou main ouverte quand elle brûle.
@@ -987,7 +989,9 @@ export function creerSorcier3d(s) {
       torse.rotation.y = lerp(torse.rotation.y, tordre, k);
       torse.rotation.x = lerp(torse.rotation.x, pencheX + vs * 0.12, k);
       torse.scale.set(1, 1 + Math.sin(souffle * 2.4) * 0.008, 1 + Math.sin(souffle * 2.4) * 0.012);
-      corps.rotation.x = lerp(corps.rotation.x, dash ? avant * 0.9 : avant * 0.25, Math.min(1, dt * 10));
+      // La bascule du KO s'ajoute plus bas : on garde l'inclinaison à part (sinon elle s'additionne à chaque image et le corps tremble).
+      corpsRx = lerp(corpsRx, dash ? avant * 0.9 : avant * 0.25, Math.min(1, dt * 10));
+      corps.rotation.x = corpsRx;
       corps.rotation.z = lerp(corps.rotation.z, -cote * 0.3, Math.min(1, dt * 10));
       corps.position.y = 0;
       tete.rotation.x = lerp(tete.rotation.x, regardHaut - vs * 0.1 - pencheX * 0.5, k);

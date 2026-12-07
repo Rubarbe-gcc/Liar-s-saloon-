@@ -6,7 +6,8 @@
  */
 
 import * as THREE from '../../../vendor/three/three.module.min.js';
-import { creerCombat } from '../../../shared/sceau/combat.js';
+import { creerCombat, pas } from '../../../shared/sceau/combat.js';
+import { definirHeros, nouveauProfil } from '../../../shared/sceau/voyage.js';
 import { SORCIER, BOSS } from '../../../shared/sceau/sorciers.js';
 import { creerScene } from './scene3d.js';
 
@@ -18,23 +19,25 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const prenomDe = (c) => (c.kind === 'boss' ? BOSS[c.id].nom : SORCIER[c.id].nom.split(' ')[0]);
 const couleurDe = (c) => (c.kind === 'boss' ? BOSS[c.id].couleurs.rune : SORCIER[c.id].couleurs.accent);
 
-export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirque', qualite = 'haute', sonner = () => {}, fini = () => {} } = {}) {
+export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirque', qualite = 'haute', sonner = () => {}, bruits = () => {}, restaurer = () => {}, progres = null, depart = 0, fini = () => {} } = {}) {
   const el = document.createElement('div');
   el.className = 'cine-h';
   el.innerHTML = `<div class="cine-scene"></div><div class="cine-bande haut"></div><div class="cine-bande bas"></div>
     <div class="cine-titre cache"><small></small><b></b></div>
     <div class="cine-texte cache"><span class="qui"></span><p></p><i class="suite">▼</i></div>
-    <button class="cine-passer" type="button">Passer ⏭</button><div class="cine-noir"></div>`;
+    <div class="cine-pv cache"><div><b></b><i><s></s></i></div><div><b></b><i><s></s></i></div></div>
+    <div class="cine-prog${progres ? '' : ' cache'}"><s></s></div>
+    <button class="cine-passer" type="button">${progres ? 'Quitter ✕' : 'Passer ⏭'}</button><div class="cine-noir"></div>`;
   document.body.appendChild(el);
   const $ = (s) => el.querySelector(s);
   const hote = $('.cine-scene');
 
-  let iScene = -1, iPlan = 0, tp = 0, m = null, scene = null, plan = null, raf = 0, avant = performance.now(), fin = false;
-  let ecrit = 0, texteComplet = '', attente = 0, noir = 1;
+  let iScene = depart - 1, iPlan = 0, tp = 0, m = null, scene = null, plan = null, raf = 0, avant = performance.now(), fin = false;
+  let ecrit = 0, texteComplet = '', attente = 0, noir = 1, acc = 0, herosChange = false;
 
   /* ---------------- La caméra ---------------- */
   const regie = (mm, temps, P, Rar) => {
-    if (!plan) return null;
+    if (!plan || !plan.cam || plan.cam === 'jeu') return null;
     const u = lisse(clamp(tp / plan.d, 0, 1));
     const vif = tp < 0.05;
     const n = mm.c.length;
@@ -63,7 +66,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
       const ab = P[1].clone().sub(P[0]).setY(0).normalize();
       const c2 = V(-ab.z, 0, ab.x);
       const d = P[0].distanceTo(P[1]);
-      return { voulu: mil.clone().addScaledVector(c2, Math.max(6, d * 0.85) - u * 1.2).add(V(0, 2 + u * 0.4, 0)), vise: mil.clone().add(V(0, 1.3, 0)), fov: 46, vif };
+      return { voulu: mil.clone().addScaledVector(c2, Math.max(6, d * 1.15) - u * 1.2).add(V(0, 2.6 + u * 0.4, 0)), vise: mil.clone().add(V(0, 1.3, 0)), fov: 46, vif };
     }
     if (cam.startsWith('face')) {
       const t = tete(i);
@@ -88,6 +91,32 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     hote.innerHTML = '';
     const ids = sc.acteurs;
     const ar = sc.arene || arene;
+    acc = 0;
+    // Une scène d'action : un vrai combat entre deux ordinateurs, filmé par la caméra du jeu.
+    const cb = sc.combat;
+    // Côme habillé et armé selon le moment de l'histoire (Cinéma) ; sa vraie fiche revient à la fin (restaurer).
+    const hz = cb?.heros || sc.heros;
+    if (hz && ids.includes('come')) {
+      const p = nouveauProfil();
+      p.equipes = [0, 1, 2, 3].map((i) => hz.sorts?.[i] || null);
+      p.porte = hz.porte || {};
+      definirHeros(p, hz.terr ?? 0);
+      herosChange = true;
+    }
+    if (cb) {
+      m = creerCombat({ mode: 'duel', sorciers: ids, controles: ['ia', 'ia'], niveaux: cb.niveaux || [1, 1], arene: ar, graine: cb.graine || 11 + iScene, regles: { victoires: 99, ...(cb.regles || {}) } });
+      m.phase = 'combat'; m.t = 0;
+      if (sc.vide) m.c.forEach((c, e) => { c.vide = !!sc.vide[e]; });
+      const pv = $('.cine-pv');
+      pv.classList.remove('cache');
+      pv.querySelectorAll('b').forEach((b, e) => { b.textContent = prenomDe(m.c[e]); b.style.color = couleurDe(m.c[e]); });
+      try {
+        scene = creerScene(hote, m, { qualite, tenues: sc.tenues || [false, false], regie });
+        scene.redimensionner();
+      } catch (err) { console.error(err); terminer(); }
+      return;
+    }
+    $('.cine-pv').classList.add('cache');
     const opts = sc.boss
       ? { mode: 'boss', sorciers: [ids[0]], controles: ['ia'], boss: sc.boss, difficulte: 1, arene: ar, graine: 3 }
       : { mode: 'duel', sorciers: ids.length > 1 ? ids : [ids[0], ids[0]], controles: ['ia', 'ia'], arene: ar, graine: 3 };
@@ -203,7 +232,18 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     }
     $('.cine-noir').style.opacity = noir;
     if (fin || !scene) return;
-    poser();
+    if (progres) $('.cine-prog s').style.width = `${clamp(progres(iScene, iPlan, tp) * 100, 0, 100)}%`;
+    if (scene0().combat) {
+      // Le combat se joue à 60 images par seconde, quoi qu'il arrive à l'écran.
+      acc += dt;
+      for (let n = 0; acc >= 1 / 60 && n < 4; n++) {
+        acc -= 1 / 60;
+        const evs = pas(m, [0, 0]);
+        if (evs.length) { scene.evenements(evs, m); bruits(evs, m); }
+      }
+      const bars = el.querySelectorAll('.cine-pv s');
+      m.c.forEach((c, e) => { bars[e].style.width = `${Math.max(0, (c.pv / c.pvMax) * 100)}%`; });
+    } else poser();
     scene.maj(m, dt, null);
   }
 
@@ -221,8 +261,9 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     window.removeEventListener('keydown', touche, true);
     window.removeEventListener('resize', retailler);
     if (scene) { scene.detruire(); scene = null; }
+    if (herosChange) restaurer();
     el.remove();
-    fini();
+    fini({ scene: iScene, complet: iScene >= scenes.length });
   }
 
   function touche(e) {
