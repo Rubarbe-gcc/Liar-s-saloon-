@@ -29,11 +29,12 @@ export function creerApercu(canvas) {
   const deja = new Map();
   let perso = null, t = 0, avant = performance.now(), depuis = 0;
 
-  function montrer(id, alt = false) {
+  function montrer(id, alt = false, neuf = false) {
     const s = tenueDe(SORCIER[id] || {}, alt);
     if (!SORCIER[id]) return;
     const cle = id + (alt ? '+' : '');
     if (perso) scene.remove(perso.racine);
+    if (neuf) deja.delete(cle); // le héros du Voyage change d'équipement : on le refait
     if (!deja.has(cle)) deja.set(cle, creerSorcier3d(s));
     perso = deja.get(cle);
     perso.s = SORCIER[id];

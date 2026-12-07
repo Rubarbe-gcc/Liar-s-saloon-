@@ -22,6 +22,7 @@
     <p class="slogan">Duels de sorciers · 3D</p>
     <div class="boutons-menu">
       <button class="btn grand histoire" id="b-histoire"><b>📜 La Chronique des Dix Sceaux</b><small id="histoire-menu">Le mode histoire</small></button>
+      <button class="btn grand voyage" id="b-voyage"><b>🗺️ Le Voyage de Côme</b><small id="voyage-menu">Cinq villes, des boutiques, un dojo, et ton propre Territoire</small></button>
       <button class="btn grand violet" id="b-duel"><b>⚔️ Duel</b><small>Contre l’ordinateur, au meilleur des trois manches</small></button>
       <button class="btn grand rouge" id="b-arcade"><b>🏯 Le Chemin des Sceaux</b><small id="arcade-info">Trois duels, ton rival, puis le géant</small></button>
       <button class="btn grand bleu" id="b-enligne"><b>🌐 En ligne</b><small>Partie rapide, ou une salle avec un code</small></button>
@@ -65,6 +66,26 @@
   </div>
 </section>
 
+<!-- ============================ LE VOYAGE ============================ -->
+<section class="ecran" id="s-voyage">
+  <header class="barre-haut"><button class="rond" id="voyage-retour" aria-label="Retour">‹</button><h2>Le Voyage de Côme</h2></header>
+  <div class="page">
+    <div class="vheros" id="voyage-heros"></div>
+    <p class="consigne" id="voyage-info"></p>
+    <div class="vcarte" id="voyage-carte"></div>
+  </div>
+</section>
+<section class="ecran" id="s-ville">
+  <header class="barre-haut"><button class="rond" id="ville-retour" aria-label="La carte">‹</button><h2 id="ville-titre"></h2></header>
+  <div class="page">
+    <p class="consigne" id="ville-texte"></p>
+    <div class="vville">
+      <div class="vville-g"><canvas class="apercu" id="ville-apercu" aria-label="Côme en 3D"></canvas><div class="vheros" id="ville-heros"></div></div>
+      <div class="vville-d"><nav class="vonglets" id="ville-onglets"></nav><div id="ville-contenu"></div></div>
+    </div>
+  </div>
+</section>
+
 <!-- ============================ EN LIGNE ============================ -->
 <section class="ecran" id="s-enligne">
   <header class="barre-haut"><button class="rond" id="enligne-retour" aria-label="Retour">‹</button><h2>En ligne</h2></header>
@@ -102,6 +123,7 @@
     <div class="boss-barre cache" id="boss-barre"><b id="boss-nom"></b><div class="barre"><i class="trace" id="boss-trace"></i><i class="val" id="boss-pv"></i><span class="cran c1"></span><span class="cran c2"></span></div><small id="boss-phase">Phase I</small></div>
     <div class="sorts" id="sorts"></div>
     <div class="alerte cache" id="alerte"></div>
+    <div class="but cache" id="but"></div>
     <div class="bandeau" id="bandeau" aria-live="polite"></div>
     <div class="coup-sur cache" id="coup-sur"><b id="coup-sur-titre">COUP SÛR</b><small id="coup-sur-texte"></small><div class="coup-sur-barre"><i id="coup-sur-jauge"></i></div></div>
     <div class="cine cache" id="cine"><div class="vignette"></div><div class="bande haut"></div><div class="bande bas"></div><div class="incant" id="incant"></div><div class="nom-terr" id="nom-terr"><small id="terr-lanceur"></small><b id="terr-nom"></b><i id="terr-ja"></i><em id="terr-effet"></em></div></div>

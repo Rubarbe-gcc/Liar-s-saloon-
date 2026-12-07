@@ -12,14 +12,14 @@ import { sortsDe } from './sorts.js';
 
 /** Les touches des quatre sorts (même ordre que le moteur). */
 const SLOTS = [T.E, T.F, T.I, T.M];
-const KITS = {};
-const kit = (c) => (KITS[c.id] ||= sortsDe(SORCIER[c.id]));
+const KITS = new WeakMap();
+const kit = (c) => { const s = SORCIER[c.id]; let k = KITS.get(s); if (!k) KITS.set(s, (k = sortsDe(s))); return k; };
 
 /** Les trois niveaux : le temps de réaction (images), la chance de parer, d'esquiver, de briser un sort, de réussir une Fêlure… */
 export const NIVEAUX = [
-  { nom: 'Facile', reaction: 30, parade: 0.05, esquive: 0.12, interrompre: 0.1, felure: 0.03, sorts: 0.22, choc: 0.13, reflexion: 20 },
-  { nom: 'Normal', reaction: 18, parade: 0.2, esquive: 0.3, interrompre: 0.3, felure: 0.12, sorts: 0.45, choc: 0.2, reflexion: 12 },
-  { nom: 'Difficile', reaction: 11, parade: 0.42, esquive: 0.5, interrompre: 0.65, felure: 0.3, sorts: 0.7, choc: 0.28, reflexion: 8 },
+  { nom: 'Facile', reaction: 36, parade: 0.03, esquive: 0.08, interrompre: 0.06, felure: 0.02, sorts: 0.18, choc: 0.1, reflexion: 24 },
+  { nom: 'Normal', reaction: 22, parade: 0.14, esquive: 0.22, interrompre: 0.22, felure: 0.08, sorts: 0.38, choc: 0.16, reflexion: 15 },
+  { nom: 'Difficile', reaction: 13, parade: 0.34, esquive: 0.42, interrompre: 0.55, felure: 0.22, sorts: 0.62, choc: 0.24, reflexion: 10 },
 ];
 
 /** Les touches de l'ordinateur pour le sorcier c, cette image. */

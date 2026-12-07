@@ -21,6 +21,8 @@ import { creerApercuArene } from './apercu-arene.js';
 import { TENUES, FINS, RIVAUX, tenueDe, tenuesDebloquees, cheminsAccomplis, tousAccomplis, accomplir, creerChemin, histoire, finirChapitre, estLibre, sorciersLibres } from './arcade.js';
 import { CHAPITRES, CHAPITRE, chapitreOuvert, debloqueAu, combatDe } from '../../../shared/sceau/histoire.js';
 import { jouerScenes } from './cinematique.js';
+import { initVoyage, brancherVoyage, ouvrirVoyage, ouvrirVille, voyageEvs, voyageFin, revenirVoyage, profil as profilVoyage, regler as reglerVoyage, cineVoyage } from './voyage-ui.js';
+import { niveauDe as niveauVoyage, VILLE as VILLES_V } from '../../../shared/sceau/voyage.js';
 import * as succes from '../../../shared/succes.js';
 import * as voix from './voix.js';
 import { ARENES, ARENES_IDS } from '../../../shared/sceau/arenes.js';
@@ -97,6 +99,7 @@ const SIGNES_NOMS = {
   lanterne: ['la Lanterne', 'une main lève une lanterne invisible, l’autre se pose sur le cœur'],
   volute: ['la Volute', 'les mains qui roulent la fumée à hauteur de hanche'],
   baguette: ['la Baguette', 'une main bat la mesure, l’autre s’ouvre vers l’orchestre'],
+  trace: ['le Trait', 'la paume ouverte sur la poitrine, l’index tendu qui dessine un cercle dans l’air'],
   tisse: ['la Navette', 'les doigts entrelacés devant la poitrine, qui passent et repassent le fil'],
   engrenage: ['l’Engrenage', 'deux poings l’un contre l’autre, qui tournent comme des roues dentées'],
   pincee: ['la Pincée', 'deux doigts serrés levés devant les yeux, l’autre main au repos'],
@@ -156,7 +159,7 @@ function portraitBoss(b, taille = 56) {
 const portraitDe = (c) => (c.kind === 'boss' ? portraitBoss(BOSS[c.id]) : c.kind === 'mannequin' ? '<svg viewBox="0 0 64 64" width="56" height="56"><circle cx="32" cy="32" r="31" fill="#3a2a14"/><circle cx="32" cy="34" r="14" fill="#c9a45a"/><circle cx="32" cy="34" r="7" fill="#d63a2a"/><circle cx="32" cy="34" r="3" fill="#f4ead2"/></svg>' : portrait(SORCIER[c.id]));
 const nomDe = (c) => (c.kind === 'boss' ? BOSS[c.id].nom : c.kind === 'mannequin' ? 'Mannequin' : SORCIER[c.id].nom);
 const couleurDe = (c) => (c.kind === 'boss' ? BOSS[c.id].couleurs.rune : c.kind === 'mannequin' ? '#ffd27a' : SORCIER[c.id].couleurs.accent);
-const ELEMENTS = { feu: '🔥 Feu', foudre: '⚡ Foudre', givre: '❄️ Givre', pierre: '🪨 Pierre', encre: '🖋️ Encre', onde: '🔔 Onde', 'gravité': '🪐 Gravité', verre: '🔷 Verre', tranchant: '🗡️ Tranchant', espace: '🌀 Espace', glaise: '🏺 Glaise', 'végétal': '🌿 Végétal', temps: '⏳ Temps', lune: '🌙 Lune', soleil: '☀️ Soleil', vent: '🌬️ Vent', poison: '🧪 Poison', 'marée': '🌊 Marée', ombre: '🌑 Ombre', aimant: '🧲 Aimant', 'rêve': '💭 Rêve', essaim: '🐝 Essaim', corbeaux: '🐦‍⬛ Corbeaux', papier: '📜 Papier', 'chaînes': '⛓️ Chaînes', spores: '🍄 Spores', chance: '🃏 Chance', spectre: '👻 Spectre', 'fumée': '🌫️ Fumée', musique: '🎵 Musique', soie: '🕸️ Soie', rouages: '⚙️ Rouages', sel: '🧂 Sel', mercure: '🪩 Vif-argent', 'néant': '⚫ Néant' };
+const ELEMENTS = { craie: '✏️ Craie', feu: '🔥 Feu', foudre: '⚡ Foudre', givre: '❄️ Givre', pierre: '🪨 Pierre', encre: '🖋️ Encre', onde: '🔔 Onde', 'gravité': '🪐 Gravité', verre: '🔷 Verre', tranchant: '🗡️ Tranchant', espace: '🌀 Espace', glaise: '🏺 Glaise', 'végétal': '🌿 Végétal', temps: '⏳ Temps', lune: '🌙 Lune', soleil: '☀️ Soleil', vent: '🌬️ Vent', poison: '🧪 Poison', 'marée': '🌊 Marée', ombre: '🌑 Ombre', aimant: '🧲 Aimant', 'rêve': '💭 Rêve', essaim: '🐝 Essaim', corbeaux: '🐦‍⬛ Corbeaux', papier: '📜 Papier', 'chaînes': '⛓️ Chaînes', spores: '🍄 Spores', chance: '🃏 Chance', spectre: '👻 Spectre', 'fumée': '🌫️ Fumée', musique: '🎵 Musique', soie: '🕸️ Soie', rouages: '⚙️ Rouages', sel: '🧂 Sel', mercure: '🪩 Vif-argent', 'néant': '⚫ Néant' };
 
 /* ------------------------------------------------------------------ */
 /* Le choix des sorciers                                                */
@@ -370,6 +373,8 @@ function lancerCombat(o) {
   $('choc').classList.add('cache');
   $('bataille').classList.add('cache');
   $('alerte').classList.add('cache');
+  $('but').textContent = o.but || '';
+  $('but').classList.toggle('cache', !o.but);
   enPause = false;
   document.body.classList.remove('en-pause');
   son.reveiller();
@@ -419,7 +424,9 @@ function uneImage() {
   }
   const entrees = [0, 0];
   if (P.o.controles[P.local] === 'humain') entrees[P.local] = touches.lire();
-  reagir(pas(m, entrees));
+  const evs = pas(m, entrees);
+  reagir(evs);
+  if (P?.o.voyage) voyageEvs(P, evs);
 }
 
 /* ---------------- Ce qui se passe ---------------- */
@@ -537,7 +544,7 @@ function reagir(evs) {
         c.className = 'cine mains';
         break;
       }
-      case 'territoire-actif': $('cine').classList.add('cache'); son.ambiance({ forge: 49, ciel: 73, lac: 82, menhirs: 41, encre: 46, echos: 52, puits: 38, miroirs: 87, epees: 58, horizon: 92, atelier: 44, jardin: 65, clepsydre: 47, meute: 55, zenith: 98, tempete: 62, marais: 39, maree: 44, eclipse: 33, pole: 50, reverie: 78, ruche: 69, nuee: 46, origami: 87, geole: 41, sporee: 58, grandjeu: 73, limbes: 36, brouillard: 43, concert: 65, grandetoile: 52, mecanique: 41, saline: 92, creuset: 58, blanc: 110 }[ev.nom] || 55, 0.06); break;
+      case 'territoire-actif': $('cine').classList.add('cache'); son.ambiance({ tableau: 60, forge: 49, ciel: 73, lac: 82, menhirs: 41, encre: 46, echos: 52, puits: 38, miroirs: 87, epees: 58, horizon: 92, atelier: 44, jardin: 65, clepsydre: 47, meute: 55, zenith: 98, tempete: 62, marais: 39, maree: 44, eclipse: 33, pole: 50, reverie: 78, ruche: 69, nuee: 46, origami: 87, geole: 41, sporee: 58, grandjeu: 73, limbes: 36, brouillard: 43, concert: 65, grandetoile: 52, mecanique: 41, saline: 92, creuset: 58, blanc: 110 }[ev.nom] || 55, 0.06); break;
       case 'territoire-fin': son.ambiance(55, 0.035); if (m.phase === 'combat') bandeau('Le dôme se brise', '', '#ffffff'); break;
       case 'choc': S.choc(); alerte(''); $('choc').classList.remove('cache'); $('choc').style.setProperty('--c1', couleurDe(m.c[0])); $('choc').style.setProperty('--c2', couleurDe(m.c[1])); break;
       case 'choc-fin': $('choc').classList.add('cache'); bandeau(`${nomCourt(ev.joueur)} prend l’avantage`, `Choc ${ev.texte} · la bataille commence`, couleurDe(m.c[ev.joueur])); break;
@@ -696,7 +703,8 @@ function finDuCombat() {
   if (gagne && m.mode === 'boss') succes.debloquer('sceau-geant');
   if (gagne && o.enligne) succes.debloquer('sceau-enligne');
   if (!o.enligne && m.mode !== 'bac' && m.c[L].stats.felures >= 3) succes.debloquer('sceau-felures');
-  if (o.histoire) {
+  if (o.voyage) voyageFin(P0, gagne, { titre, sous, bouton, chemin: $('fin-chemin') });
+  else if (o.histoire) {
     const ch = CHAPITRE[o.histoire];
     if (gagne) { arreterCombat(); suiteChapitre(ch); return; }
     titre.textContent = 'La Chronique s’interrompt…';
@@ -856,11 +864,11 @@ function brancherPause() {
   $('p-reprendre').addEventListener('click', basculerPause);
   $('p-commandes').addEventListener('click', ouvrirCommandes);
   $('p-quitter').addEventListener('click', () => {
-    const enligne = P?.o.enligne;
+    const enligne = P?.o.enligne, voyage = P?.o.voyage;
     arreterCombat();
     enPause = false;
     if (enligne) net.quitter();
-    aller('menu');
+    if (voyage) revenirVoyage(); else aller('menu');
   });
   $('p-reparer').addEventListener('click', () => { if (P) reparerDecor(P.m); basculerPause(); });
   $('p-adversaire').addEventListener('click', () => {
@@ -1047,6 +1055,7 @@ function majMenu() {
   const ch = Object.keys(cheminsAccomplis()).length;
   $('arcade-info').textContent = ch ? `${ch} / ${SORCIERS.length} chemins accomplis · secondes tenues à débloquer` : 'Trois duels, ton rival, puis le géant : une fin et une seconde tenue pour chaque sorcier';
   { const h = histoire(); $('histoire-menu').textContent = h.faits.length >= 10 ? 'Chronique complète · rejoue tes chapitres préférés' : h.faits.length ? `Chapitre ${Math.min(10, Math.max(...h.faits) + 1)} / 10 · ${Object.keys(h.sorciers).length} / 5 sorciers débloqués` : 'Dix chapitres, des cinématiques, des batailles de Territoires et cinq sorciers à débloquer'; }
+  { const pv = profilVoyage(), pages = Object.keys(pv.gardiens).length; $('voyage-menu').textContent = pages >= 5 ? `Maître des Sceaux · niveau ${niveauVoyage(pv.xp)} · les villes t’attendent toujours` : pv.vus.a1 ? `${VILLES_V[pv.ville].nom} · niveau ${niveauVoyage(pv.xp)} · 🪙 ${pv.or} · ${pages} / 5 pages` : 'Cinq villes, des boutiques, un dojo, et ton propre Territoire'; }
   $('b-son').textContent = son.estActif() ? '🔊 Son' : '🔇 Muet';
   { const l = voix.langue(); $('b-voix').textContent = l === 'ja' ? '🗣️ Voix : japonais' : l === 'fr' ? '🗣️ Voix : français' : '🤐 Voix coupées'; $('b-voix').title = l !== 'non' && !voix.disponible(l) ? 'Cet appareil n’a pas de voix dans cette langue' : 'Le cri d’ouverture des Territoires'; }
   $('b-qualite').value = conf.qualite;
@@ -1054,6 +1063,9 @@ function majMenu() {
 
 $('b-duel').addEventListener('click', () => { son.reveiller(); ouvrirChoix('duel'); });
 $('b-histoire').addEventListener('click', () => { son.reveiller(); ouvrirHistoire(); });
+initVoyage({ aller, lancerCombat, arreterCombat, jouerScenes, portrait, conf, son, S, sonCine, bandeau });
+brancherVoyage();
+$('b-voyage').addEventListener('click', () => { son.reveiller(); ouvrirVoyage(); });
 $('histoire-retour').addEventListener('click', () => aller('menu'));
 $('chapitres').addEventListener('click', (e) => { const b = e.target.closest('.chapitre'); if (!b || b.disabled) return; S.bip(); jouerChapitre(+b.dataset.n); });
 $('b-boss').addEventListener('click', () => { son.reveiller(); ouvrirChoix('boss'); });
@@ -1089,6 +1101,7 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
     get cine() { return cineEnCours; },
     voirCine: (n, k = 'avant') => (cineEnCours = jouerScenes(CHAPITRE[n][k], { titre: { petit: `Chapitre ${n}`, grand: CHAPITRE[n].titre }, vide: CHAPITRE[n].vide, arene: CHAPITRE[n].arene, qualite: conf.qualite, sonner: sonCine })),
     reveler: (id) => revelerSorcier(id),
+    voyage: { ouvrir: () => ouvrirVoyage(), ville: (n, cine = false) => ouvrirVille(n, cine), regler: (q) => reglerVoyage(q), get profil() { return profilVoyage(); }, get cine() { return cineVoyage(); } },
     avancer(s = 1) { let t = P?.dernier ?? performance.now(); for (let k = 0; k < s * 60 && P; k++) { t += 1000 / 60; boucle(t); cancelAnimationFrame(raf); } },
     reprendre() { cancelAnimationFrame(raf); if (P) { P.dernier = performance.now(); raf = requestAnimationFrame(boucle); } },
   };
@@ -1098,6 +1111,8 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
   if (q.get('chapitre')) setTimeout(() => { jouerChapitre(+q.get('chapitre'), false); window.__sceau.avancer(+q.get('t') || 0); window.__sceau.reprendre(); }, 400);
   if (q.get('reveler')) setTimeout(() => revelerSorcier(q.get('reveler')), 400);
   if (q.get('ecran') === 'histoire') setTimeout(() => ouvrirHistoire(), 400);
+  if (q.get('ecran') === 'voyage') setTimeout(() => ouvrirVoyage(), 400);
+  if (q.get('ville')) setTimeout(() => ouvrirVille(+q.get('ville'), false), 400);
 }
 
 succes.visiter('sceau');

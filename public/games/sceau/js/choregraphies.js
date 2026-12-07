@@ -200,6 +200,12 @@ const ENTREES = {
     const s = suite(u, [[0, fil], [0.45, fil], [0.6, tisse], [0.78, tisse], [0.92, GARDE]]);
     return { ...s, mains: u < 0.5 ? ['pince', 'pince'] : ['ouverte', 'ouverte'], monte: 3.2 * (1 - seg(u, 0.05, 0.5)), tordre: Math.sin(u * 12) * 0.2 * (1 - seg(u, 0.4, 0.5)), lueur: seg(u, 0.55, 0.65) * (1 - seg(u, 0.78, 0.9)), eclat: u > 0.6 };
   },
+  come(u) { // dessine un grand cercle dans l'air du bout du doigt, le cercle s'allume, il se met en garde
+    const a = u * 14;
+    const trace = { L: [-1.2, 0.5, -1.4], R: [-1.7 + Math.sin(a) * 0.5, -0.3 + Math.cos(a) * 0.4, -0.25], J: DEBOUT.J };
+    const s = suite(u, [[0, DEBOUT], [0.12, trace], [0.62, trace], [0.8, GARDE]]);
+    return { ...s, mains: ['ouverte', 'pointe'], lueur: seg(u, 0.5, 0.62) * (1 - seg(u, 0.72, 0.85)), eclat: u > 0.62 };
+  },
   barnabe(u) { // remonte la clé dans son dos, se met en marche d'un coup, poings levés
     const cle = { L: MAIN_HANCHE_L, R: [0.4, 0.4, -1.4], J: DEBOUT.J };
     const marche = { L: [-1.5, 0.4, -1.2], R: [-1.6, -0.6, -1.0], J: [[-0.15, 0.25], [0.15, 0.25]] };
@@ -255,6 +261,7 @@ const VICTOIRES = {
   silas: (t) => ({ L: MAIN_HANCHE_L, R: [-1.4, -0.6, -2.1], J: [[0, 0.05], [0.12, 0.12]], mains: ['repos', 'pince'], regardHaut: -0.15, lueur: Math.sin(t * 1.5) > 0.5 ? 1 : 0.3 }),
   octave: (t) => ({ L: [-1.0, 0.8, -0.6], R: [-2.4 + Math.sin(t * 5) * 0.3, -0.1, -0.6], J: [[0, 0.05], [0.05, 0.05]], mains: ['ouverte', 'pince'], tordre: Math.sin(t * 2.5) * 0.12, lueur: 0.4 + Math.sin(t * 5) * 0.2 }),
   ninon: (t) => ({ L: [-1.3, 0.6, -1.4], R: [-1.3, -0.6, -1.4], J: [[0, 0.05], [0.05, 0.05]], mains: ['ouverte', 'ouverte'], p: [[0.3, 1.2, 0], [0.3, -1.2, 0]], anim: 'fil', monte: 0.25 + Math.sin(t * 1.5) * 0.08, lueur: 0.4 + Math.sin(t * 3) * 0.2 }),
+  come: (t) => ({ L: MAIN_HANCHE_L, R: [-2.9, -0.2 + Math.sin(t * 3) * 0.1, -0.2], J: [[0, 0.05], [0.05, 0.05]], mains: ['repos', 'pointe'], lueur: 0.5 + Math.sin(t * 4) * 0.2, regardHaut: -0.2 }),
   barnabe: (t) => ({ L: [-2.75, -0.45, -0.35], R: [-0.4, 0.75, -1.9], J: [[-0.2, 0.3], [0.2, 0.3]], mains: ['poing', 'poing'], regardHaut: -0.2, lueur: Math.sin(t * 6) > 0 ? 0.7 : 0.3 }),
   salome: (t) => ({ L: [-1.6, 0.2, -1.8], R: [-0.4, -0.2, -0.4], J: [[0, 0.05], [0.12, 0.1]], mains: ['pince', 'repos'], tordre: 0.15, regardHaut: 0.05, lueur: 0.5 + Math.sin(t * 2) * 0.2 }),
   philemon: (t) => ({ L: [-0.9, 0.6, -1.6], R: [-0.9, -0.6, -1.6], J: [[0, 0.05], [0.05, 0.05]], mains: ['coupe', 'coupe'], p: [[-0.8, 3.14, 0], [-0.8, 3.14, 0]], anim: 'petrir', regardHaut: 0.2, lueur: 0.6 + Math.sin(t * 4) * 0.3 }),

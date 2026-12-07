@@ -33,7 +33,7 @@ const LOOKS = {
   fer: ['#d0d0d8', '#ff4a3a'], reve: ['#fff0ff', '#ff9ae0'], abeille: ['#ffe060', '#ffa418'], miel: ['#ffd070', '#ff9a10'], plume: ['#2a2030', '#c04aff'],
   corbeau: ['#141018', '#c04aff'], papier: ['#fffaf0', '#ff5a4a'], chaine: ['#e8c880', '#ffb030'], spore: ['#e0ffe8', '#5affb0'], carte: ['#fff8f0', '#ff3a8a'],
   follet: ['#e8ffff', '#6af0ff'], fumee: ['#9a9494', '#ff8a3a'], note: ['#fff4f0', '#ffb0a0'],
-  soie: ['#fbf6ff', '#d8b0ff'], rouage: ['#e8c890', '#ffb84a'], sel: ['#ffffff', '#9ae0ff'], mercure: ['#f4f8ff', '#b8c8e0'], vide: ['#050508', '#ffffff'],
+  craie: ['#ffffff', '#bfe6ff'], soie: ['#fbf6ff', '#d8b0ff'], rouage: ['#e8c890', '#ffb84a'], sel: ['#ffffff', '#9ae0ff'], mercure: ['#f4f8ff', '#b8c8e0'], vide: ['#050508', '#ffffff'],
   sable: ['#fff0c0', '#ffd06a'], horloge: ['#fff6dc', '#ffc040'], loup: ['#eef6ff', '#a8d8ff'], lune: ['#ffffff', '#a8d8ff'],
 };
 const look = (k) => LOOKS[k] || ['#ffffff', '#ffb347'];
@@ -355,7 +355,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [],
     scene.add(g);
     return g;
   }
-  const FAMILLE = { perle: 'boule', feu: 'boule', etincelle: 'boule', encre: 'boule', givre: 'pointe', aiguille: 'pointe', eclat: 'pointe', pierre: 'roc', rocher: 'roc', meteore: 'roc', glaise: 'roc', lame: 'croissant', epee: 'epee', portail: 'anneau', epine: 'pointe', sable: 'boule', horloge: 'anneau', loup: 'boule', vent: 'croissant', ombre: 'pointe', fer: 'pointe', plume: 'pointe', papier: 'pointe', carte: 'pointe', chaine: 'anneau', corbeau: 'boule', soie: 'pointe', rouage: 'anneau', sel: 'pointe', mercure: 'boule', vide: 'boule' };
+  const FAMILLE = { perle: 'boule', feu: 'boule', etincelle: 'boule', encre: 'boule', givre: 'pointe', aiguille: 'pointe', eclat: 'pointe', pierre: 'roc', rocher: 'roc', meteore: 'roc', glaise: 'roc', lame: 'croissant', epee: 'epee', portail: 'anneau', epine: 'pointe', sable: 'boule', horloge: 'anneau', loup: 'boule', vent: 'croissant', ombre: 'pointe', fer: 'pointe', plume: 'pointe', papier: 'pointe', carte: 'pointe', chaine: 'anneau', corbeau: 'boule', soie: 'pointe', craie: 'pointe', rouage: 'anneau', sel: 'pointe', mercure: 'boule', vide: 'boule' };
   function nouveauProj(p) {
     const g = new THREE.Group();
     const lk = look(p.k);

@@ -183,7 +183,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
   function boucle(now) {
     if (fin) return;
     raf = requestAnimationFrame(boucle);
-    const dt = Math.min(0.05, (now - avant) / 1000);
+    const dt = clamp((now - avant) / 1000, 0, 0.05);
     avant = now;
     if (!scene || !plan) return;
     // Le texte s'écrit (40 lettres par seconde), puis le plan dure au moins d secondes.
@@ -239,7 +239,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
   return {
     passer: terminer,
     // Pour essayer : avance de s secondes d'un coup (30 images par seconde), sans attendre l'écran.
-    avancer(s = 1) { for (let k = 0; k < s * 30 && !fin; k++) { boucle(avant + 1000 / 30); cancelAnimationFrame(raf); } if (!fin) raf = requestAnimationFrame(boucle); },
+    avancer(s = 1) { for (let k = 0; k < s * 30 && !fin; k++) { boucle(avant + 1000 / 30); cancelAnimationFrame(raf); } avant = performance.now(); if (!fin) raf = requestAnimationFrame(boucle); },
     etat: () => ({ scene: iScene, plan: iPlan, cam: plan?.cam, tp, texte: texteComplet, acteurs: m?.c.map((c) => ({ id: c.id, cache: !!c.cache, vide: !!c.vide, pose: c.pose?.k, pv: c.pv })) }),
   };
 }

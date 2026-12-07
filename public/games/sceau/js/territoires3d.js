@@ -14,7 +14,7 @@ const R = Math.random;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const MODES = { forge: 0, ciel: 1, lac: 2, menhirs: 3, encre: 4, echos: 5, puits: 6, miroirs: 7, epees: 8, horizon: 9, atelier: 10, jardin: 11, clepsydre: 12, meute: 13,
   zenith: 14, tempete: 15, marais: 16, maree: 17, eclipse: 18, pole: 19, reverie: 20, ruche: 21, nuee: 22, origami: 23, geole: 24, sporee: 25, grandjeu: 26, limbes: 27, brouillard: 28, concert: 29,
-  grandetoile: 30, mecanique: 31, saline: 32, creuset: 33, blanc: 34 };
+  grandetoile: 30, mecanique: 31, saline: 32, creuset: 33, blanc: 34, tableau: 35 };
 
 /* ---------------- Les shaders ---------------- */
 
@@ -336,6 +336,18 @@ void main(){
     float n = fbm(p * 0.3 + vec2(temps * 0.05));
     col = mix(vec3(0.3, 0.33, 0.38), vec3(0.85, 0.9, 0.98), pow(onde * 0.6 + n * 0.4, 2.0));
     col += vec3(1.0) * pow(onde, 30.0) * 0.4;
+  } else if (mode == 35) {
+    // Le Grand Tableau : une ardoise immense, des cercles et des signes tracés à la craie qui s'allument.
+    vec2 q = p * (dehors > 0.5 ? 0.12 : 0.35);
+    col = mix(vec3(0.05, 0.09, 0.075), vec3(0.11, 0.16, 0.14), fbm(p * 0.25)) + vec3(0.25) * pow(fbm(p * 1.3 + 3.0), 4.0) * 0.5;
+    float ang = atan(p.y, p.x);
+    float cercle = (1.0 - smoothstep(0.0, 0.08, abs(r - 6.0 - 0.15 * sin(ang * 9.0)))) + (1.0 - smoothstep(0.0, 0.06, abs(r - 11.0)));
+    float rayon = (1.0 - smoothstep(0.0, 0.05, abs(fract(ang * 6.0 / 6.2832 + 0.5) - 0.5) * r * 0.3)) * step(6.0, r) * step(r, 11.0);
+    vec2 c = fract(q) - 0.5; vec2 id = floor(q);
+    float signe = (1.0 - smoothstep(0.0, 0.03, abs(length(c) - 0.3))) * step(0.6, h21(id));
+    signe += (1.0 - smoothstep(0.0, 0.025, abs(c.x + c.y))) * step(0.75, h21(id + 3.0)) * step(length(c), 0.35);
+    float trace = clamp(cercle + rayon + signe * 0.7, 0.0, 1.0) * (0.75 + 0.25 * fbm(p * 6.0));
+    col += vec3(0.92, 0.96, 1.0) * trace * 0.55 * (0.6 + 0.4 * sin(temps * 1.5 - r * 0.5));
   } else if (mode == 34) {
     // Le Monde Blanc : rien. Un blanc parfait, où seules des fêlures noires apparaissent.
     vec3 v = voro(p * (dehors > 0.5 ? 0.12 : 0.3));
@@ -559,6 +571,14 @@ void main(){
   } else if (mode == 33) {
     // Un ciel de plomb, des reflets d'argent qui coulent.
     col = mix(vec3(0.35, 0.38, 0.45), vec3(0.06, 0.07, 0.09), smoothstep(0.0, 0.6, y)) + vec3(0.9, 0.95, 1.0) * pow(fbm(uv * 3.0 - vec2(0.0, temps * 0.05)), 5.0) * 0.5;
+  } else if (mode == 35) {
+    // Un ciel d'ardoise : des constellations tracées à la craie, reliées par des traits.
+    float x = atan(d.z, d.x);
+    col = mix(vec3(0.07, 0.12, 0.1), vec3(0.015, 0.03, 0.025), smoothstep(0.0, 0.6, y));
+    vec2 q = vec2(x * 3.0, y * 8.0);
+    vec2 c = fract(q) - 0.5; vec2 id = floor(q);
+    float ligne = (1.0 - smoothstep(0.0, 0.03, abs(c.y - c.x * (h21(id) - 0.5) * 2.0))) * step(0.55, h21(id + 1.0)) * step(abs(c.x), 0.45);
+    col += vec3(0.9, 0.95, 1.0) * (ligne * 0.35 * (0.6 + 0.4 * sin(temps + id.x)) + etoiles * 0.6) * smoothstep(0.05, 0.3, y);
   } else if (mode == 34) {
     // Rien : un blanc sans fin, et une seule fissure noire qui traverse le ciel.
     float x = atan(d.z, d.x);
@@ -1914,8 +1934,50 @@ export function creerTerritoires(scene, { Rar, qualite = 'haute', fx }) {
         },
       };
     },
+    tableau() {
+      // Le Grand Tableau : des tableaux noirs géants en cercle, des dessins de craie qui flottent et tournent, des bâtons de craie plantés.
+      const g = new THREE.Group();
+      const ardoise = new THREE.MeshStandardMaterial({ color: '#16241e', roughness: 0.95 });
+      const cadre = new THREE.MeshStandardMaterial({ color: '#5a3a22', roughness: 0.8 });
+      const craie = new THREE.MeshStandardMaterial({ color: '#f4f6f8', roughness: 1, emissive: '#bfe6ff', emissiveIntensity: 0.25 });
+      const trait = new THREE.MeshBasicMaterial({ color: '#eef6ff', transparent: true, opacity: 0.85, toneMapped: false });
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + 0.2, l = 9 + R() * 4, h = 6 + R() * 3;
+        const p = new THREE.Group();
+        const fond = new THREE.Mesh(new THREE.BoxGeometry(l, h, 0.3), ardoise); fond.position.y = h / 2 + 2;
+        const bord = new THREE.Mesh(new THREE.BoxGeometry(l + 0.8, h + 0.8, 0.2), cadre); bord.position.set(0, h / 2 + 2, -0.15);
+        p.add(fond, bord);
+        // Des dessins à la craie sur le tableau : un cercle, un triangle, des traits.
+        const c1 = new THREE.Mesh(new THREE.TorusGeometry(h * 0.28, 0.06, 4, 40), trait); c1.position.set(-l * 0.2, h / 2 + 2, 0.2); p.add(c1);
+        const tri = new THREE.Mesh(new THREE.TorusGeometry(h * 0.22, 0.06, 3, 3), trait); tri.position.set(l * 0.22, h / 2 + 2, 0.2); p.add(tri);
+        for (let k = 0; k < 3; k++) { const s = new THREE.Mesh(new THREE.BoxGeometry(l * (0.2 + R() * 0.3), 0.08, 0.05), trait); s.position.set((R() - 0.5) * l * 0.6, 2.6 + k * 0.5, 0.2); s.rotation.z = (R() - 0.5) * 0.3; p.add(s); }
+        p.position.copy(autour(a, Rar + 10 + R() * 4, 0)); p.lookAt(0, h / 2 + 2, 0);
+        g.add(p);
+      }
+      // De grands dessins qui flottent au-dessus de l'arène et tournent.
+      const flottants = [];
+      for (let i = 0; i < 5; i++) {
+        const t = new THREE.Mesh(new THREE.TorusGeometry(3 + i * 1.6, 0.07, 4, i % 2 ? 6 : 64), trait);
+        t.position.y = 10 + i * 2.2; t.rotation.x = Math.PI / 2 + (R() - 0.5) * 0.3; g.add(t); flottants.push(t);
+      }
+      // Des bâtons de craie géants plantés de travers.
+      for (let i = 0; i < 6; i++) {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 7 + R() * 4, 10), craie);
+        b.position.copy(autour(R() * Math.PI * 2, Rar + 4 + R() * 3, 2.5)); b.rotation.set((R() - 0.5) * 0.8, 0, (R() - 0.5) * 0.8); g.add(b);
+      }
+      return {
+        g,
+        lampes: [[V(0, 18, 0), '#e8f4ff', 26, 0], [autour(1, Rar, 4), '#bfe6ff', 12, 0], [autour(4, Rar, 4), '#ffffff', 12, 0]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          flottants.forEach((r, k) => { r.rotation.z += dt * (k % 2 ? -0.15 : 0.2); });
+          if (R() < 0.9 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 4), 8 + R() * 6), v: V((R() - 0.5) * 0.4, -0.6, (R() - 0.5) * 0.4), couleur: '#f4f8ff', taille: 0.14, fin: 0, vie: 3, frein: 0 });
+        },
+      };
+    },
     blanc() {
-      // Le Monde Blanc : rien autour. Quelques fragments d'arènes passées qui flottent et s'effacent.
+      // Le Monde Blanc : rien autour.
+      // Quelques fragments d'arènes passées qui flottent et s'effacent.
       const g = new THREE.Group();
       const noir = new THREE.MeshBasicMaterial({ color: '#000000' });
       const blancM = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 1 });

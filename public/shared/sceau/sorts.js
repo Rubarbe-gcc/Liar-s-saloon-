@@ -230,7 +230,25 @@ export const SORTS_PERSO = {
   effacement: { nom: 'Effacement', icone: '➖', genre: 'rayon', rec: 150, dg: 6, etourdi: 14, portee: 22, traverse: true, look: 'vide', ia: { poids: 0.45, dMin: 0, dMax: 21 } },
   absence: { nom: 'Absence', icone: '🫥', genre: 'bond', rec: 200, vers: 'dos', distance: 1.8, iframe: 12, ia: { poids: 0.25, dMin: 3, dMax: 12 } },
   gouffre: { nom: 'Gouffre', icone: '🕳️', genre: 'zone', rec: 280, ou: 'cible', rayon: 3, vie: 150, lent: 0.3, attire: 1.4, dg: 2, look: 'vide', ia: { poids: 0.3, dMin: 4, dMax: 18 } },
+
+  /* ---- Côme Lacraie, le héros du Voyage : ses sorts s'achètent de ville en ville (voyage.js) ---- */
+  'trait-craie': { nom: 'Trait de craie', icone: '✏️', genre: 'projectile', rec: 62, dg: 5, v: 26, r: 0.2, nombre: 2, ecart: 0.1, guide: 0.03, vie: 70, look: 'craie', ia: { poids: 0.45, dMin: 3, dMax: 16 } },
+  'pas-trace': { nom: 'Pas tracé', icone: '👣', genre: 'bond', rec: 150, vers: 'mouvement', distance: 6, iframe: 12, ia: { poids: 0.12, dMin: 0, dMax: 5 } },
+  'cercle-craie': { nom: 'Cercle piégé', icone: '⭕', genre: 'mine', rec: 200, dg: 8, rayon: 1.9, etourdi: 26, kbz: 2, max: 2, look: 'craie', ia: { poids: 0.15, dMin: 0, dMax: 6 } },
+  'mur-trace': { nom: 'Mur dessiné', icone: '🧱', genre: 'mur', rec: 260, pv: 60, vie: 360, look: 'craie', ia: { poids: 0.12, dMin: 5, dMax: 16 } },
+  'fleche-craie': { nom: 'Flèche tracée', icone: '➶', genre: 'rayon', rec: 140, dg: 7, etourdi: 10, portee: 20, look: 'craie', ia: { poids: 0.45, dMin: 0, dMax: 19 } },
+  gomme: { nom: 'Coup de gomme', icone: '🧽', genre: 'souffle', rec: 90, dg: 8, portee: 4, angle: 0.45, kb: 8, etourdi: 10, look: 'craie', ia: { poids: 0.5, dMin: 0, dMax: 3.8 } },
+  'craie-lourde': { nom: 'Craie lourde', icone: '🪨', genre: 'projectile', rec: 140, charge: { duree: 60, max: 100, dgMin: 7, dgMax: 24, rMin: 0.3, rMax: 0.7 }, v: 22, guide: 0.03, ex: 1.4, exMax: 2.6, vie: 130, look: 'craie', ia: { poids: 0.45, dMin: 5, dMax: 20 } },
+  'lasso-trace': { nom: 'Lasso tracé', icone: '➰', genre: 'attire', rec: 220, portee: 13, dg: 5, etourdi: 22, look: 'craie', ia: { poids: 0.35, dMin: 5, dMax: 13 } },
+  constellation: { nom: 'Constellation', icone: '✨', genre: 'projectile', rec: 110, dg: 4, v: 20, r: 0.22, nombre: 5, ecart: 0.18, guide: 0.04, vie: 90, look: 'craie', ia: { poids: 0.45, dMin: 3, dMax: 17 } },
+  'onde-craie': { nom: 'Onde de poussière', icone: '🌫️', genre: 'onde', rec: 220, dg: 8, v: 16, portee: 13, kbz: 2, etourdi: 20, look: 'craie', ia: { poids: 0.3, dMin: 2, dMax: 11 } },
+  esquisse: { nom: 'Esquisse', icone: '📝', genre: 'garde', rec: 220, duree: 50, contre: 12, etourdi: 30, ia: { poids: 0, dMin: 0, dMax: 3 } },
+  'grand-cercle': { nom: 'Grand cercle', icone: '🔵', genre: 'zone', rec: 260, ou: 'cible', rayon: 3, vie: 150, lent: 0.35, attire: 1, dg: 3, look: 'craie', ia: { poids: 0.3, dMin: 4, dMax: 18 } },
+  'double-trace': { nom: 'Double trait', icone: '🔀', genre: 'bond', rec: 190, vers: 'dos', distance: 1.8, iframe: 12, ia: { poids: 0.25, dMin: 3, dMax: 12 } },
 };
+
+/** Un emplacement de sort encore vide (le héros du Voyage n'a pas encore ses quatre sorts). */
+export const SORT_VIDE = { id: '', nom: '—', icone: '·', genre: 'aucun', rec: 0, vide: true, ia: { poids: 0, dMin: 0, dMax: 0 } };
 
 /** Le rocher du boss (même moteur que les projectiles des sorciers). */
 export const PERLE_BOSS = { nom: 'Perle d’orage', genre: 'projectile', dg: 12, v: 10, r: 0.6, guide: 0.035, vie: 200, kb: 4, look: 'perle' };
@@ -309,4 +327,4 @@ export const SECRETS = {
 };
 
 /** Les sorts d'un sorcier, dans l'ordre des touches. */
-export const sortsDe = (s) => s.sorts.map((id) => ({ id, ...SORTS_PERSO[id] }));
+export const sortsDe = (s) => [0, 1, 2, 3].map((i) => { const id = s.sorts[i]; return id && SORTS_PERSO[id] ? { id, ...SORTS_PERSO[id] } : { ...SORT_VIDE }; });

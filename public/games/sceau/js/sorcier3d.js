@@ -66,6 +66,7 @@ DESSINS.baptiste = { taille: 1.04, carrure: 0.98, cheveux: 'plaque', tenue: 'lon
 DESSINS.wilhelmine = { taille: 0.98, carrure: 0.86, f: true, cheveux: 'long', tenue: 'long', manteau: '#1a2a3a', chemise: '#d8e8f0', pantalon: '#142030', bottes: '#0e1620', col: 'capuche', capucheHaute: true, gants: 'gants', marques: ['visage'], tete: 'lanterne' };
 DESSINS.silas = { taille: 1.04, carrure: 1.02, cheveux: 'meches', barbe: true, tenue: 'long', manteau: '#2a2828', chemise: '#4a3a30', pantalon: '#1e1c1c', bottes: '#141212', col: 'haut', gants: 'gants', marques: ['bras'], tete: 'pipe' };
 DESSINS.octave = { taille: 1.03, carrure: 0.95, cheveux: 'meches', tenue: 'long', manteau: '#1a1a2e', chemise: '#f0e8e0', pantalon: '#121220', bottes: '#0a0a14', col: 'haut', gants: 'gants', epaulette: [1], marques: ['joues'], tete: 'baguette' };
+DESSINS.come = { taille: 0.96, carrure: 0.9, cheveux: 'meches', tenue: 'long', manteau: '#2e3b4e', chemise: '#d8dde4', pantalon: '#26262c', bottes: '#3a2a1e', col: null, gants: null, marques: [], tete: null }; // Côme Lacraie (le Voyage) : l'équipement porté passe par s.dessin
 DESSINS.ninon = { taille: 0.97, carrure: 0.85, f: true, cheveux: 'long', tenue: 'long', manteau: '#2a1e34', chemise: '#e8d8f4', pantalon: '#1e1626', bottes: '#140e1a', col: 'haut', gants: 'gants', marques: ['joues'], tete: 'fuseau' };
 DESSINS.barnabe = { taille: 1.06, carrure: 1.2, cheveux: 'meches', barbe: true, tenue: 'gilet', manteau: '#3a2a1a', chemise: '#c8b090', pantalon: '#2a2016', bottes: '#140e08', col: null, gants: 'gantelets', epaulette: [1], marques: ['bras'], tete: 'rouage' };
 DESSINS.salome = { taille: 0.98, carrure: 0.88, f: true, cheveux: 'tresse', tenue: 'kimono', manteau: '#e4e8ec', chemise: '#7ad8ff', pantalon: '#c8ced4', bottes: '#5a6068', col: 'haut', gants: null, marques: ['visage'], tete: 'cristal' };
@@ -106,6 +107,7 @@ export const SIGNES = {
   volute: [[-0.6, 0.5, -1.0], [-0.9, -0.5, -1.3]], // Silas : les mains qui roulent la fumée à hauteur de hanche
   baguette: [[-2.2, 0.1, -0.8], [-1.0, -0.8, -0.6]], // Octave : la main qui dirige, l'autre ouverte vers l'orchestre
   tisse: [[-1.3, 0.6, -1.4], [-1.3, -0.6, -1.4]], // Ninon : les doigts entrelacés devant la poitrine, qui tissent
+  trace: [[-1.2, 0.5, -1.4], [-1.7, -0.3, -0.25]], // Côme : la paume ouverte sur la poitrine, l'index tendu qui dessine un cercle
   engrenage: [[-1.5, 0.4, -1.2], [-1.6, -0.6, -1.0]], // Barnabé : deux poings l'un contre l'autre, qui tournent comme des roues
   pincee: [[-1.6, 0.2, -1.8], [-0.4, -0.2, -0.4]], // Salomé : une pincée de sel levée devant le visage
   creuset: [[-0.9, 0.6, -1.6], [-0.9, -0.6, -1.6]], // Philémon : les paumes en coupe devant le ventre, comme un creuset
@@ -152,6 +154,7 @@ const STYLES_FRAPPE = {
   salome: { main: 'ouverte', fin: 'paume' },
   philemon: { main: 'lame', fin: 'tranche' },
   nihil: { main: 'ouverte', fin: 'paume' },
+  come: { main: 'poing', fin: 'pied' },
 };
 
 /** Longueur des phalanges : index, majeur, annulaire, auriculaire. */
@@ -209,6 +212,7 @@ export const SIGNES_MAINS = {
   volute: { m: ['ouverte', 'ouverte'], p: [[0.4, 0.9, 0], [0.4, -0.9, 0]], anim: 'petrir' }, // Silas : les doigts roulent la fumée
   baguette: { m: ['pince', 'ouverte'], p: [[0.2, 0, 0], [0.8, -0.6, 0]], anim: 'ecrit' }, // Octave : la baguette entre deux doigts, qui bat la mesure
   tisse: { m: ['ouverte', 'ouverte'], p: [[0.3, 1.2, 0], [0.3, -1.2, 0]], anim: 'fil' }, // Ninon : les doigts qui passent le fil
+  trace: { m: ['ouverte', 'pointe'], p: [[0.2, 1.0, 0], [0, 0, 0]], anim: 'ecrit' }, // Côme : il dessine le sceau dans l'air
   engrenage: { m: ['poing', 'poing'], p: [[0, 0, 0], [0, 1.57, 0]], anim: 'tourne' }, // Barnabé : les poings qui s'engrènent
   pincee: { m: ['pince', 'repos'], p: [[0.4, 0, 0], [0, 0, 0]], anim: 'vibre' }, // Salomé : deux doigts serrés sur le sel
   creuset: { m: ['coupe', 'coupe'], p: [[-0.8, 3.14, 0], [-0.8, 3.14, 0]], anim: 'petrir' }, // Philémon : le métal qui bout dans ses paumes

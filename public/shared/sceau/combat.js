@@ -34,12 +34,13 @@ export { FPS, T, SORTS, TERRITOIRE, BATAILLE, MANCHE };
 export const SLOTS = [T.E, T.F, T.I, T.M];
 const nouvelId = (m) => ++m.id;
 const rec0 = () => ({ bouclier: 0, s0: 0, s1: 0, s2: 0, s3: 0 });
-const KITS = {};
+// Les sorts de chacun, gardés par fiche de sorcier (le héros du Voyage change de fiche quand il s'équipe).
+const KITS = new WeakMap(), KITS_EV = new WeakMap();
+const kitDe = (s) => { let k = KITS.get(s); if (!k) KITS.set(s, (k = sortsDe(s))); return k; };
 /** Le sort n° i (0 à 3) du sorcier c. */
-export const sortDe = (c, i) => (KITS[c.id] ||= sortsDe(SORCIER[c.id]))[i];
-const KITS_EV = {};
+export const sortDe = (c, i) => kitDe(SORCIER[c.id])[i];
 /** Le sort éveillé (dans son propre Territoire). */
-export const sortEveille = (c, i) => (KITS_EV[c.id] ||= sortsDe(SORCIER[c.id]).map(eveiller))[i];
+export const sortEveille = (c, i) => { const s = SORCIER[c.id]; let k = KITS_EV.get(s); if (!k) KITS_EV.set(s, (k = kitDe(s).map((sp) => (sp.vide ? sp : eveiller(sp))))); return k[i]; };
 const multSort = (c) => (c.kind === 'sorcier' ? SORCIER[c.id].mult.sorts ?? 1 : 1);
 
 function creerSorcier(id, e, ctrl, niveau) {
@@ -368,6 +369,7 @@ function controler(m, c, k) {
     // Isaure : Sort 1 relance d'abord ce qui tourne autour d'elle.
     if (i === 0 && c.orbite && libre) { relancer(m, c); continue; }
     const sp = sortDe(c, i);
+    if (sp.vide) continue;
     if (c.rec['s' + i] > 0 || !(libre || sp.genre === 'mine') || (c.action && c.action.k !== 'frappe')) continue;
     if (sp.charge) { c.action = { k: 'charge', t: 0, slot: i }; ev(m, 'charge', { joueur: c.e, nom: sp.look, n: i }); continue; }
     c.action = null;
@@ -382,7 +384,7 @@ function lancerSort(m, c, i, charge) {
   c.stats.sorts += 1;
   executer(m, c, sp, charge, i);
   const rapide = m.mode === 'bac' ? 0.3 : 1;
-  c.rec['s' + i] = possede(m, c) === 'ciel' && sp.genre === 'rayon' ? 20 : Math.round(sp.rec * rapide * (possede(m, c) === 'clepsydre' ? PASSIFS.clepsydre.rec : 1) * (regleDe(m, c).rec || 1));
+  c.rec['s' + i] = possede(m, c) === 'ciel' && sp.genre === 'rayon' ? 20 : Math.round(sp.rec * rapide * (possede(m, c) === 'clepsydre' ? PASSIFS.clepsydre.rec : 1) * (regleDe(m, c).rec || 1) * (SORCIER[c.id].mult.rec ?? 1));
 }
 
 /** Ce que fait un sort, selon son genre (les sorts des touches et les techniques secrètes). */
@@ -523,7 +525,7 @@ function impactFrappe(m, c, a) {
 /* ------------------------------------------------------------------ */
 
 function gagnerJauge(m, c, n) {
-  if (c.kind !== 'sorcier') return;
+  if (c.kind !== 'sorcier' || SORCIER[c.id].territoire.ferme) return;
   if (m.territoire && m.territoire.e === c.e) return;
   c.jauge = Math.min(100, c.jauge + n * (m.mode === 'bac' ? 4 : 1));
 }
@@ -562,7 +564,7 @@ function toucher(m, src, cible, dg, o = {}) {
   if (src.eveil > 0) dg *= FELURE.eveilDg;
   if (possede(m, cible) === 'menhirs') dg *= 0.4;
   if (possede(m, cible) === 'atelier') dg *= PASSIFS.atelier.recu;
-  dg *= (regleDe(m, cible).recu || 1) * (regleDe(m, src).dg || 1);
+  dg *= (regleDe(m, cible).recu || 1) * (regleDe(m, src).dg || 1) * (sorcierDe(cible)?.mult.recu ?? 1);
   if (src.kind === 'boss') dg *= DIFFICULTES[src.diff].dg;
   // Le combo : une autre attaque que la précédente, assez vite, monte d'un cran.
   if (src.kind === 'sorcier' && dg > 0 && !o.echo) {
@@ -1371,7 +1373,7 @@ function majTerritoire(m) {
       ev(m, 'mine', { joueur: c.e, n: mi.id, x: mi.x, y: mi.y, texte: 'encre' });
     }
   }
-  if (m.territoire && tr.t >= TERRITOIRE.duree) { m.territoire = null; ev(m, 'territoire-fin', { joueur: tr.e, nom: tr.k }); }
+  if (m.territoire && tr.t >= (sorcierDe(m.c[tr.e])?.territoire.duree || TERRITOIRE.duree)) { m.territoire = null; ev(m, 'territoire-fin', { joueur: tr.e, nom: tr.k }); }
 }
 
 /** Les Territoires faits de briques communes (REGLES_T) : une image de leur règle. */

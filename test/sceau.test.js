@@ -847,3 +847,68 @@ test('la Chronique : finir un chapitre débloque son sorcier', async () => {
   assert.deepEqual(histoire().faits, [2]);
   delete globalThis.localStorage;
 });
+
+test('le Voyage de Côme : villes, boutiques, sorts, dojo, Territoire du héros', async () => {
+  const V = await import('../public/shared/sceau/voyage.js');
+  const { ARENES } = await import('../public/shared/sceau/arenes.js');
+  const { SORT_VIDE } = await import('../public/shared/sceau/sorts.js');
+  assert.equal(V.VILLES.length, 5);
+  for (const v of V.VILLES) {
+    assert.ok(ARENES[v.arene], v.id);
+    for (const a of [...v.combats, v.gardien]) assert.ok(SORCIER[a.id] && !SORCIER[a.id].histoire, `${v.id} : ${a.id}`);
+    for (const sc of [...v.arrivee, ...v.apres]) for (const id of sc.acteurs) assert.ok(SORCIER[id], id);
+    assert.equal(V.OBJETS.filter((o) => o.ville === v.n).length, 4);
+  }
+  for (const s of V.SORTS_HEROS) assert.ok(SORTS_PERSO[s.id], s.id);
+  for (const e of V.EPREUVES) assert.ok(SORCIER[e.adv] && V.VILLE[e.ville], e.id);
+  // Le héros n'est ni dans la grille ni en ligne.
+  assert.ok(!SORCIERS.some((s) => s.id === V.HEROS));
+  // Un profil neuf : deux sorts, pas de Territoire, l'achat, le port, l'emplacement de sort.
+  let p = V.nouveauProfil();
+  let s = V.definirHeros(p);
+  assert.ok(s.territoire.ferme);
+  assert.deepEqual(sortsDe(s).map((sp) => !!sp.vide), [false, false, true, true]);
+  assert.equal(V.acheter(p, 'plume-marin').ok, false, 'pas encore à Port-Lanterne');
+  let r = V.acheter(p, 'bandeau-laine');
+  assert.ok(r.ok); p = r.p;
+  assert.equal(p.or, 10);
+  assert.equal(p.porte.chapeau, 'bandeau-laine');
+  assert.ok(V.definirHeros(p).mult.pv > s.mult.pv);
+  assert.equal(V.definirHeros(p).dessin.tete, 'bandeau');
+  p = { ...p, or: 500 };
+  r = V.acheter(p, 'cercle-craie'); p = r.p;
+  assert.equal(p.equipes[2], 'cercle-craie');
+  p = V.equiperSort(p, 0, 'cercle-craie');
+  assert.deepEqual(p.equipes.slice(0, 3), ['cercle-craie', 'pas-trace', 'trait-craie']);
+  assert.equal(V.equiperSort({ ...p, equipes: ['trait-craie', null, null, null] }, 0, null).equipes[0], 'trait-craie', 'un sort reste toujours');
+  // Un combat de la ville : le héros (piloté par l'ordinateur) le joue jusqu'au bout, sans Territoire.
+  V.definirHeros(p);
+  const m = creerCombat({ ...V.combatVille(1, 0), controles: ['ia', 'ia'], graine: 5 });
+  let g = 0, terr = false;
+  while (m.phase !== 'fin' && g++ < 200000) { for (const e of pas(m, [0, 0])) if (e.type === 'signe' && e.joueur === 0) terr = true; }
+  assert.equal(m.phase, 'fin');
+  assert.ok(!terr, 'pas de Territoire avant le dojo');
+  assert.equal(m.c[0].jauge, 0);
+  // Les victoires : or, expérience, ville suivante après le Gardien.
+  const w = V.gagner(p, 1, 'gardien');
+  assert.equal(w.p.ville, 2);
+  assert.ok(w.p.or > p.or && w.p.xp > p.xp);
+  assert.ok(V.recompense(w.p, 1, 'gardien').or < V.recompense(p, 1, 'gardien').or, 'moins la seconde fois');
+  // Le dojo : l'épreuve du Tableau ouvre le Territoire, qui se joue (pluie de craie au niveau 2, secret au niveau 3).
+  p = V.reussir(w.p, 'tableau');
+  assert.equal(p.terr, 1);
+  s = V.definirHeros(p, 3);
+  assert.ok(!s.territoire.ferme && s.territoire.duree === V.TABLEAU[3].duree);
+  assert.ok(SECRETS[V.HEROS]);
+  const m2 = creerCombat({ ...V.combatEpreuve(V.EPREUVE.tableau), controles: ['ia', 'ia'], graine: 2 });
+  let actif = false, secret = false; g = 0;
+  while (m2.phase !== 'fin' && g++ < 200000) for (const e of pas(m2, [0, 0])) { if (e.type === 'territoire-actif' && e.joueur === 0) actif = true; if (e.type === 'secret' && e.joueur === 0) secret = true; }
+  assert.ok(actif, 'le Grand Tableau s’ouvre');
+  assert.ok(secret, 'Le Dernier Trait part');
+  V.definirHeros(V.nouveauProfil());
+  assert.ok(!SECRETS[V.HEROS]);
+  assert.ok(SORT_VIDE.vide);
+  // Le profil lu du disque est réparé.
+  const q = V.profilValide({ or: -5, objets: ['rien', 'mitaines'], porte: { gants: 'mitaines', chapeau: 'rien' }, equipes: ['zzz'] });
+  assert.equal(q.or, 0); assert.deepEqual(q.objets, ['mitaines']); assert.deepEqual(q.porte, { gants: 'mitaines' }); assert.deepEqual(q.equipes, ['trait-craie', 'pas-trace', null, null]);
+});
