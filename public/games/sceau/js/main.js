@@ -19,6 +19,7 @@ import * as net from './enligne.js';
 import { creerApercu } from './apercu3d.js';
 import { TENUES, FINS, RIVAUX, tenueDe, tenuesDebloquees, cheminsAccomplis, tousAccomplis, accomplir, creerChemin } from './arcade.js';
 import * as succes from '../../../shared/succes.js';
+import * as voix from './voix.js';
 
 const S = son.S;
 const $ = (id) => document.getElementById(id);
@@ -65,6 +66,9 @@ const SIGNES_NOMS = {
   lame: ['la Main-Lame', 'un bras tendu, la main en lame qui montre son tranchant, l’autre poing à la garde'],
   cadre: ['le Cadre', 'les doigts en équerre devant les yeux, qui cadrent l’horizon'],
   modele: ['le Modelage', 'les mains devant soi qui pétrissent une forme invisible'],
+  eclosion: ['l’Éclosion', 'les poignets joints sous le menton, les doigts qui s’ouvrent comme une fleur'],
+  sablier: ['le Sablier', 'une main au-dessus de l’autre, le sable qui file entre les doigts'],
+  hurle: ['le Hurlement', 'les bras levés en V, les griffes vers la lune, la tête en arrière'],
 };
 const CHAPEAUX = {
   pointu: (c) => `<ellipse cx="32" cy="23" rx="17" ry="3.5" fill="${c.robe}"/><path d="M22 23 L42 23 L37 6 L44 2 L31 5 Z" fill="${c.robe}"/><rect x="23" y="19" width="18" height="3" fill="${c.accent}"/>`,
@@ -77,6 +81,9 @@ const CHAPEAUX = {
   prisme: (c) => `<path d="M26 22 L28 10 L30 21Z M30 21 L32 5 L34 21Z M34 21 L36 10 L38 22Z" fill="${c.accent}" opacity=".9"/><rect x="24" y="21" width="16" height="2" fill="#c9d4dc"/>`,
   catogan: (c) => `<path d="M40 24 Q50 30 46 48 Q44 36 39 28Z" fill="${c.cheveux}"/><circle cx="41" cy="26" r="1.6" fill="${c.accent}"/><path d="M27 34 L25 38 M37 34 L39 38" stroke="${c.accent}" stroke-width="1"/>`,
   anneaux: (c) => `<circle cx="28.5" cy="32" r="3" fill="none" stroke="${c.accent}" stroke-width="1"/><circle cx="35.5" cy="32" r="3" fill="none" stroke="${c.accent}" stroke-width="1"/><ellipse cx="32" cy="17" rx="13" ry="3" fill="none" stroke="${c.accent}" stroke-width="1" opacity=".7"/>`,
+  ronces: (c) => `<path d="M20 24 Q32 16 44 24" stroke="#3a5a20" stroke-width="2.5" fill="none"/><path d="M22 22 L20 18 M27 19 L26 15 M32 18 L32 14 M37 19 L38 15 M42 22 L44 18" stroke="#3a5a20" stroke-width="1.3"/><circle cx="41" cy="21" r="3" fill="${c.accent}"/><circle cx="41" cy="21" r="1.2" fill="#ffd0e0"/>`,
+  sablier: (c) => `<path d="M28 4 L36 4 L32 10 Z M28 16 L36 16 L32 10 Z" fill="${c.accent}" opacity=".85"/><rect x="27" y="3" width="10" height="1.5" fill="#c8a050"/><rect x="27" y="15.5" width="10" height="1.5" fill="#c8a050"/><circle cx="35.5" cy="32" r="3" fill="none" stroke="#c8a050" stroke-width="1"/>`,
+  oreilles: (c) => `<path d="M21 26 L22 12 L29 22 Z M43 26 L42 12 L35 22 Z" fill="${c.cheveux}"/><path d="M23 23 L23.5 15 L27 21 Z M41 23 L40.5 15 L37 21 Z" fill="#c89090"/><path d="M30 25 A3 3 0 1 0 34 25 A2.2 2.2 0 1 1 30 25" fill="${c.accent}"/>`,
   glaise: (c) => `<path d="M18 64 L20 50 Q24 46 26 50 L25 64Z M46 64 L44 50 Q40 46 38 50 L39 64Z" fill="#8a6a4a"/><path d="M20 54 L24 52 M41 53 L44 56" stroke="${c.accent}" stroke-width="1"/>`,
 };
 function portrait(s, taille = 56) {
@@ -94,7 +101,7 @@ function portraitBoss(b, taille = 56) {
 const portraitDe = (c) => (c.kind === 'boss' ? portraitBoss(BOSS[c.id]) : c.kind === 'mannequin' ? '<svg viewBox="0 0 64 64" width="56" height="56"><circle cx="32" cy="32" r="31" fill="#3a2a14"/><circle cx="32" cy="34" r="14" fill="#c9a45a"/><circle cx="32" cy="34" r="7" fill="#d63a2a"/><circle cx="32" cy="34" r="3" fill="#f4ead2"/></svg>' : portrait(SORCIER[c.id]));
 const nomDe = (c) => (c.kind === 'boss' ? BOSS[c.id].nom : c.kind === 'mannequin' ? 'Mannequin' : SORCIER[c.id].nom);
 const couleurDe = (c) => (c.kind === 'boss' ? BOSS[c.id].couleurs.rune : c.kind === 'mannequin' ? '#ffd27a' : SORCIER[c.id].couleurs.accent);
-const ELEMENTS = { feu: '🔥 Feu', foudre: '⚡ Foudre', givre: '❄️ Givre', pierre: '🪨 Pierre', encre: '🖋️ Encre', onde: '🔔 Onde', 'gravité': '🪐 Gravité', verre: '🔷 Verre', tranchant: '🗡️ Tranchant', espace: '🌀 Espace', glaise: '🏺 Glaise' };
+const ELEMENTS = { feu: '🔥 Feu', foudre: '⚡ Foudre', givre: '❄️ Givre', pierre: '🪨 Pierre', encre: '🖋️ Encre', onde: '🔔 Onde', 'gravité': '🪐 Gravité', verre: '🔷 Verre', tranchant: '🗡️ Tranchant', espace: '🌀 Espace', glaise: '🏺 Glaise', 'végétal': '🌿 Végétal', temps: '⏳ Temps', lune: '🌙 Lune' };
 
 /* ------------------------------------------------------------------ */
 /* Le choix des sorciers                                                */
@@ -295,6 +302,7 @@ function lancerCombat(o) {
 
 function arreterCombat() {
   cancelAnimationFrame(raf);
+  voix.taire();
   if (P?.o.enligne) net.finirSession();
   $('attente-net').classList.add('cache');
   if (P) { P.scene.detruire(); P = null; }
@@ -445,12 +453,14 @@ function reagir(evs) {
         $('terr-lanceur').textContent = `${nomCourt(ev.joueur).toUpperCase()} · TERRITOIRE`;
         $('terr-nom').textContent = T.nom;
         $('terr-effet').textContent = T.effet;
+        { const ja = voix.langue() === 'ja' && voix.NOMS_JA[ev.nom]; $('terr-ja').textContent = ja ? `${voix.FORMULE.ja[0]} ${ja[0]} · ${ja[2]}` : ''; }
+        if (m.c[ev.joueur] && SORCIER[m.c[ev.joueur].id]) voix.ouverture(m.c[ev.joueur].id, ev.nom, T.nom);
         $('incant').innerHTML = T.incantation.map((l, i) => `<span${i === T.incantation.length - 1 ? ' class="nomme"' : ''}>${l}</span>`).join('');
         $('nom-terr').classList.remove('montre');
         c.className = 'cine mains';
         break;
       }
-      case 'territoire-actif': $('cine').classList.add('cache'); son.ambiance({ forge: 49, ciel: 73, lac: 82, menhirs: 41, encre: 46, echos: 52, puits: 38, miroirs: 87, epees: 58, horizon: 92, atelier: 44 }[ev.nom] || 55, 0.06); break;
+      case 'territoire-actif': $('cine').classList.add('cache'); son.ambiance({ forge: 49, ciel: 73, lac: 82, menhirs: 41, encre: 46, echos: 52, puits: 38, miroirs: 87, epees: 58, horizon: 92, atelier: 44, jardin: 65, clepsydre: 47, meute: 55 }[ev.nom] || 55, 0.06); break;
       case 'territoire-fin': son.ambiance(55, 0.035); if (m.phase === 'combat') bandeau('Le dôme se brise', '', '#ffffff'); break;
       case 'choc': S.choc(); alerte(''); $('choc').classList.remove('cache'); $('choc').style.setProperty('--c1', couleurDe(m.c[0])); $('choc').style.setProperty('--c2', couleurDe(m.c[1])); break;
       case 'choc-fin': if (ev.joueur === L && !P.o.enligne) succes.debloquer('sceau-choc'); $('choc').classList.add('cache'); bandeau(`${nomCourt(ev.joueur)} l’emporte`, `Choc des Territoires · ${ev.texte}`, couleurDe(m.c[ev.joueur])); break;
@@ -600,7 +610,7 @@ function finDuCombat() {
       chemin.etape++;
       const suite = chemin.etapes[chemin.etape];
       titre.textContent = `Étape ${chemin.etape} / ${n} franchie`;
-      sous.textContent = `${qui} est tombé${e.k === 'duel' && SORCIER[e.id] && ['maelle', 'selene', 'isaure', 'ysolde', 'vesna'].includes(e.id) ? 'e' : ''}. Prochain : ${suite.k === 'boss' ? `${BOSS.megalithe.nom}, ${BOSS.megalithe.titre}` : `${SORCIER[suite.id].nom} (ordinateur ${NIVEAUX[suite.niveau].nom.toLowerCase()})`}.`;
+      sous.textContent = `${qui} est tombé${e.k === 'duel' && SORCIER[e.id] && ['maelle', 'selene', 'isaure', 'ysolde', 'vesna', 'lysandre', 'oriane', 'nell'].includes(e.id) ? 'e' : ''}. Prochain : ${suite.k === 'boss' ? `${BOSS.megalithe.nom}, ${BOSS.megalithe.titre}` : `${SORCIER[suite.id].nom} (ordinateur ${NIVEAUX[suite.niveau].nom.toLowerCase()})`}.`;
       const chute = e.rival ? `<p class="riv-chute">${SORCIER[e.id].nom.split(' ')[0]} : « ${RIVAUX[chemin.moi].chute} »</p>` : '';
       $('fin-chemin').innerHTML = `<div class="echelle">${echelleHTML()}</div>${chute}${suite.rival ? rivaliteHTML(suite.id) : ''}`;
       bouton(suite.k === 'boss' ? 'Affronter le géant' : suite.rival ? 'Affronter ton rival' : 'Combat suivant', 'violet', () => lancerEtape());
@@ -847,6 +857,7 @@ function majMenu() {
   const ch = Object.keys(cheminsAccomplis()).length;
   $('arcade-info').textContent = ch ? `${ch} / ${SORCIERS.length} chemins accomplis · secondes tenues à débloquer` : 'Trois duels, ton rival, puis le géant : une fin et une seconde tenue pour chaque sorcier';
   $('b-son').textContent = son.estActif() ? '🔊 Son' : '🔇 Muet';
+  { const l = voix.langue(); $('b-voix').textContent = l === 'ja' ? '🗣️ Voix : japonais' : l === 'fr' ? '🗣️ Voix : français' : '🤐 Voix coupées'; $('b-voix').title = l !== 'non' && !voix.disponible(l) ? 'Cet appareil n’a pas de voix dans cette langue' : 'Le cri d’ouverture des Territoires'; }
   $('b-qualite').value = conf.qualite;
 }
 
@@ -855,6 +866,13 @@ $('b-boss').addEventListener('click', () => { son.reveiller(); ouvrirChoix('boss
 $('b-arcade').addEventListener('click', () => { son.reveiller(); ouvrirChoix('arcade'); });
 $('b-bac').addEventListener('click', () => { son.reveiller(); ouvrirChoix('bac'); });
 $('b-son').addEventListener('click', () => { son.reveiller(); son.basculer(); majMenu(); });
+voix.quandPret(() => majMenu());
+$('b-voix').addEventListener('click', () => {
+  S.bip(); voix.basculer(); majMenu();
+  // Un essai : un sorcier au hasard ouvre son Territoire.
+  const s = SORCIERS[Math.floor(Math.random() * SORCIERS.length)];
+  voix.ouverture(s.id, s.territoire.k, s.territoire.nom);
+});
 $('b-qualite').addEventListener('change', (e) => { conf.qualite = e.target.value; garder(); });
 brancherChoix();
 brancherPause();

@@ -119,6 +119,36 @@ export const SORCIERS = [
     territoire: { k: 'atelier', nom: 'L’Atelier des Formes', effet: 'Tu grandis : tes frappes portent plus loin et tu encaisses moins ; l’adversaire se fige peu à peu dans la glaise.', signe: 'modele', ciel: '#1e140c', brume: '#6a4a30', sol: '#3a2a1c', lumiere: '#ffb37a' },
     devise: 'Tout a une forme. Je choisis laquelle.',
   },
+  {
+    id: 'oriane', nom: 'Oriane Sèveronce', surnom: 'la Ronce', element: 'végétal',
+    couleurs: { robe: '#1e4a24', accent: '#ff5a9a', peau: '#e8b896', cheveux: '#3a6a2a' }, chapeau: 'ronces',
+    style: 'Emprise : des épines qui ralentissent, une liane qui attrape, une haie qui griffe, une floraison qui pousse sous l’adversaire.',
+    mult: { pv: 0.95, vitesse: 1, frappe: 0.95, sorts: 1.3, feu: 1, eclair: 1, givre: 1, mur: 1, mine: 1, dash: 0 },
+    ia: { distance: 8, feu: 0.4, eclair: 0.25, givre: 0.2, mine: 0.1, mur: 0.05 },
+    frappe: 'Fouet d’épines', sorts: ['epines', 'liane', 'haie', 'floraison'],
+    territoire: { k: 'jardin', nom: 'Le Jardin des Ronces', effet: 'Des ronces jaillissent sous l’adversaire et le retiennent ; toi, tu reprends des forces.', signe: 'eclosion', ciel: '#0c1a0c', brume: '#2a4a2a', sol: '#1a2a14', lumiere: '#ff7ab0' },
+    devise: 'Tout ce qui pousse finit par serrer.',
+  },
+  {
+    id: 'gaspard', nom: 'Gaspard Clepsydre', surnom: 'le Sablier', element: 'temps',
+    couleurs: { robe: '#4a3a1a', accent: '#ffd06a', peau: '#d8a47e', cheveux: '#e8e0d0' }, chapeau: 'sablier',
+    style: 'Le temps : des grains qui filent par deux, un sable mouvant qui englue, un retour en arrière pour fuir, l’heure qui sonne et éclate.',
+    mult: { pv: 1.05, vitesse: 0.98, frappe: 1.05, sorts: 2, feu: 1, eclair: 1, givre: 1, mur: 1, mine: 1, dash: 0 },
+    ia: { distance: 10, feu: 0.45, eclair: 0.25, givre: 0.2, mine: 0.15, mur: 0.05 },
+    frappe: 'Revers de l’aiguille', sorts: ['grains', 'sable-mouvant', 'retour', 'heure'],
+    territoire: { k: 'clepsydre', nom: 'Le Sablier Renversé', effet: 'L’adversaire bouge au ralenti ; tes sorts se rechargent deux fois plus vite.', signe: 'sablier', ciel: '#1a140a', brume: '#5a4a2a', sol: '#3a2e18', lumiere: '#ffd06a' },
+    devise: 'Tu as tout ton temps. C’est moi qui le tiens.',
+  },
+  {
+    id: 'nell', nom: 'Nell Fauvelune', surnom: 'la Meute', element: 'lune',
+    couleurs: { robe: '#2a3048', accent: '#a8d8ff', peau: '#e4b494', cheveux: '#d8dce8' }, chapeau: 'oreilles',
+    style: 'La chasse : un loup-esprit qui traque, des griffes de près, un bond de fauve qui renverse, un hurlement qui court au sol.',
+    mult: { pv: 0.9, vitesse: 1.08, frappe: 1.05, sorts: 1.2, feu: 1, eclair: 1, givre: 1, mur: 1, mine: 1, dash: 0 },
+    ia: { distance: 4, feu: 0.35, eclair: 0.3, givre: 0.15, mine: 0.1, mur: 0.05 },
+    frappe: 'Griffe de lune', sorts: ['loup', 'griffes', 'bond-fauve', 'hurlement'],
+    territoire: { k: 'meute', nom: 'La Nuit de la Meute', effet: 'Tu cours plus vite ; des loups-esprits sortent de la nuit et chassent l’adversaire.', signe: 'hurle', ciel: '#060a18', brume: '#1a2440', sol: '#10162a', lumiere: '#bfe4ff' },
+    devise: 'Je ne chasse jamais seule.',
+  },
 ];
 export const SORCIER = Object.fromEntries(SORCIERS.map((s) => [s.id, s]));
 /** Les incantations, dites pendant que le dôme se referme (trois lignes, la dernière nomme le Territoire). */
@@ -134,6 +164,9 @@ export const INCANTATIONS = {
   epees: ['Une lame ne demande jamais pourquoi.', 'Mille lames ne demandent plus rien.', 'Plante-toi, Champ des Mille Épées.'],
   horizon: ['Tout ce qui est loin peut se replier.', 'Tout ce que tu lances finit par revenir.', 'Referme-toi, Horizon Plié.'],
   atelier: ['Chaque chose attend sa forme.', 'Toi, je vais te finir à la main.', 'Ouvre-toi, Atelier des Formes.'],
+  jardin: ['Une graine ne demande que de la patience.', 'La mienne a attendu sous tes pieds.', 'Fleuris, Jardin des Ronces.'],
+  clepsydre: ['Chaque grain tombe à son heure.', 'La tienne vient de sonner.', 'Retourne-toi, Sablier Renversé.'],
+  meute: ['La lune ne chasse pas.', 'Elle éclaire ceux qui chassent pour elle.', 'Lève-toi, Nuit de la Meute.'],
 };
 export const TERRITOIRES = Object.fromEntries(SORCIERS.map((s) => [s.territoire.k, { ...s.territoire, sorcier: s.id, couleur: s.couleurs.accent, incantation: INCANTATIONS[s.territoire.k] }]));
 

@@ -88,6 +88,24 @@ export const SORTS_PERSO = {
   'eclats-glaise': { nom: 'Éclats de glaise', icone: '🟤', genre: 'projectile', rec: 72, dg: 5, v: 26, r: 0.28, nombre: 2, ecart: 0.08, guide: 0.02, vie: 70, lent: 50, lentK: 0.25, look: 'glaise', ia: { poids: 0.45, dMin: 3, dMax: 17 } },
   statuette: { nom: 'Statuette', icone: '🗿', genre: 'mine', rec: 150, dg: 11, rayon: 1.6, etourdi: 26, kbz: 3, max: 3, look: 'glaise', ia: { poids: 0.25, dMin: 0, dMax: 6 } },
   'peau-pierre': { nom: 'Peau de pierre', icone: '💎', genre: 'garde', rec: 230, duree: 55, contre: 13, etourdi: 30, ia: { poids: 0, dMin: 0, dMax: 3 } },
+
+  /* ---- Oriane, le végétal ---- */
+  epines: { nom: 'Épines', icone: '🌵', genre: 'projectile', rec: 68, dg: 5, v: 27, r: 0.24, nombre: 2, ecart: 0.06, guide: 0.02, vie: 70, lent: 55, lentK: 0.3, look: 'epine', ia: { poids: 0.45, dMin: 3, dMax: 17 } },
+  liane: { nom: 'Liane', icone: '🌿', genre: 'attire', rec: 250, portee: 12, dg: 4, etourdi: 24, look: 'ronce', ia: { poids: 0.35, dMin: 5, dMax: 12 } },
+  haie: { nom: 'Haie de ronces', icone: '🌹', genre: 'mur', rec: 300, pv: 60, vie: 420, brule: 1.5, lent: 60, look: 'ronce', ia: { poids: 0.12, dMin: 4, dMax: 12 } },
+  floraison: { nom: 'Floraison', icone: '🌸', genre: 'zone', rec: 270, ou: 'cible', rayon: 2.8, vie: 140, lent: 0.35, dg: 3, look: 'fleur', ia: { poids: 0.3, dMin: 4, dMax: 18 } },
+
+  /* ---- Gaspard, le temps ---- */
+  grains: { nom: 'Grains de sable', icone: '⏳', genre: 'projectile', rec: 64, dg: 5, v: 27, r: 0.24, nombre: 2, ecart: 0.1, guide: 0.02, vie: 70, look: 'sable', ia: { poids: 0.45, dMin: 3, dMax: 18 } },
+  'sable-mouvant': { nom: 'Sable mouvant', icone: '🏜️', genre: 'zone', rec: 280, ou: 'cible', rayon: 3, vie: 150, lent: 0.5, attire: 1.2, look: 'sable', ia: { poids: 0.3, dMin: 4, dMax: 18 } },
+  retour: { nom: 'Retour en arrière', icone: '⌛', genre: 'bond', rec: 190, vers: 'arriere', distance: 5.5, iframe: 16, ia: { poids: 0.12, dMin: 0, dMax: 4 } },
+  heure: { nom: 'L’heure sonne', icone: '🕰️', genre: 'projectile', rec: 170, dg: 13, r: 0.6, v: 17, guide: 0.035, ex: 2.2, vie: 150, etourdi: 18, look: 'horloge', ia: { poids: 0.4, dMin: 5, dMax: 20 } },
+
+  /* ---- Nell, la lune ---- */
+  loup: { nom: 'Loup-esprit', icone: '🐺', genre: 'projectile', rec: 95, dg: 7, v: 19, r: 0.36, guide: 0.07, vie: 110, kb: 5, look: 'loup', ia: { poids: 0.45, dMin: 3, dMax: 20 } },
+  griffes: { nom: 'Griffes', icone: '🐾', genre: 'souffle', rec: 62, dg: 6, portee: 4, angle: 0.5, kb: 6, etourdi: 10, look: 'lune', ia: { poids: 0.5, dMin: 0, dMax: 3.8 } },
+  'bond-fauve': { nom: 'Bond fauve', icone: '🌕', genre: 'bond', rec: 175, vers: 'ruee', distance: 8, dg: 8, kb: 7, kbz: 3, etourdi: 16, iframe: 8, ia: { poids: 0.35, dMin: 4, dMax: 9 } },
+  hurlement: { nom: 'Hurlement', icone: '🌘', genre: 'onde', rec: 250, dg: 8, v: 14, portee: 12, kbz: 2, etourdi: 28, look: 'lune', ia: { poids: 0.3, dMin: 2, dMax: 10 } },
 };
 
 /** Le rocher du boss (même moteur que les projectiles des sorciers). */

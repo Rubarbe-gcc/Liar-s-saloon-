@@ -486,6 +486,34 @@ test('L’Atelier des Formes : l’adversaire se fige peu à peu', () => {
   assert.ok(m.c[1].lentK > k0, 'de plus en plus lent');
 });
 
+test('Le Jardin des Ronces : une ronce jaillit sous l’adversaire immobile, Oriane reprend des forces', () => {
+  const m = face(8, ['oriane', 'ysolde']);
+  m.c[0].pv = 50;
+  ouvrir(m, 0, 'jardin');
+  const evs = jouer(m, 60);
+  assert.ok(evs.some((e) => e.type === 'ronce' && e.texte === 'pousse'));
+  assert.ok(evs.some((e) => e.type === 'touche' && e.nom === 'ronce'), 'la ronce touche');
+  assert.ok(m.c[1].lent > 0, 'retenu');
+  assert.ok(m.c[0].pv > 50, 'soignée');
+});
+
+test('Le Sablier Renversé : l’adversaire ralenti, les sorts reviennent deux fois plus vite', () => {
+  const m = face(8, ['gaspard', 'ysolde']);
+  ouvrir(m, 0, 'clepsydre');
+  jouer(m, 3);
+  assert.ok(m.c[1].lent > 0 && m.c[1].lentK >= 0.35);
+  jouer(m, 1, T.E);
+  assert.ok(m.c[0].rec.s0 <= Math.round(64 * 0.5) + 1, 'recharge réduite');
+});
+
+test('La Nuit de la Meute : des loups-esprits chassent l’adversaire', () => {
+  const m = face(8, ['nell', 'ysolde']);
+  ouvrir(m, 0, 'meute');
+  const evs = jouer(m, 40);
+  assert.ok(evs.some((e) => e.type === 'tir' && e.texte === 'meute'));
+  assert.ok(m.proj.some((p) => p.k === 'loup' && p.e === 0));
+});
+
 /* ---------------- Les sorts de chacun ---------------- */
 
 test('chaque sorcier a quatre sorts à lui, aucun en commun', () => {
@@ -500,7 +528,7 @@ test('chaque sorcier a quatre sorts à lui, aucun en commun', () => {
   }
 });
 
-test('tous les sorts partent (32), chacun avec sa recharge', () => {
+test('tous les sorts partent (44), chacun avec sa recharge', () => {
   for (const s of SORCIERS) {
     [T.E, T.F, T.I, T.M].forEach((bit, i) => {
       const m = face(4, [s.id, 'tobias']);

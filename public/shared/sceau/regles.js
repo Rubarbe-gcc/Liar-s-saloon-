@@ -83,6 +83,12 @@ export const PASSIFS = {
   horizon: { rayon: 4, distance: 2.5 },
   // L'Atelier des Formes : dégâts reçus ×recu, frappe +portee m, l'adversaire ralentit de lentMin à lentMax.
   atelier: { recu: 0.6, portee: 1.2, lentMin: 0.15, lentMax: 0.8 },
+  // Le Jardin des Ronces : toutes les `toutes` images, une ronce pousse sous l'adversaire et jaillit `delai` images plus tard ; Oriane regagne `soin` PV par seconde.
+  jardin: { toutes: 75, delai: 28, rayon: 1.4, dg: 7, pris: 50, lentK: 0.65, soin: 1.6, avance: 0.3 },
+  // Le Sablier Renversé : l'adversaire ralenti de lentK, recharges ×rec.
+  clepsydre: { lentK: 0.35, rec: 0.5 },
+  // La Nuit de la Meute : Nell court ×vitesse ; un loup-esprit chasse l'adversaire toutes les `toutes` images.
+  meute: { vitesse: 1.25, toutes: 70, dg: 5, v: 17, guide: 0.07, distance: 9 },
 };
 
 export const MANCHE = { duree: 99 * 60, victoires: 2, fin: 170, intro: 110, entree: 210 };

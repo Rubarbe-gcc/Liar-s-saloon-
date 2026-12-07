@@ -301,6 +301,7 @@ function controler(m, c, k) {
   let v = MOUV.vitesse * s.mult.vitesse;
   if (c.lent > 0) v *= 1 - c.lentK;
   if (victime === 'lac') v *= 0.45;
+  if (possede(m, c) === 'meute') v *= PASSIFS.meute.vitesse;
   const a = c.action;
   if (a) v *= a.k === 'charge' ? 0.5 : a.k === 'bouclier' ? 0.4 : a.k === 'garde' ? 0.3 : a.k === 'frappe' ? 0.25 : a.k === 'lance' ? 0.5 : 1;
   c.dirx = dx; c.diry = dy;
@@ -360,7 +361,7 @@ function lancerSort(m, c, i, charge) {
     default:
   }
   const rapide = m.mode === 'bac' ? 0.3 : 1;
-  c.rec['s' + i] = possede(m, c) === 'ciel' && sp.genre === 'rayon' ? 20 : Math.round(sp.rec * rapide);
+  c.rec['s' + i] = possede(m, c) === 'ciel' && sp.genre === 'rayon' ? 20 : Math.round(sp.rec * rapide * (possede(m, c) === 'clepsydre' ? PASSIFS.clepsydre.rec : 1));
 }
 
 function debuterFrappe(m, c, n, felure) {
@@ -1236,6 +1237,37 @@ function majTerritoire(m) {
       const A = PASSIFS.atelier;
       v.lent = Math.max(v.lent, 4);
       v.lentK = Math.max(v.lentK, A.lentMin + (A.lentMax - A.lentMin) * Math.min(1, tr.t / TERRITOIRE.duree));
+    }
+    if (tr.k === 'clepsydre') {
+      // Le temps de l'adversaire s'écoule au ralenti.
+      v.lent = Math.max(v.lent, 4);
+      v.lentK = Math.max(v.lentK, PASSIFS.clepsydre.lentK);
+    }
+    if (tr.k === 'jardin') {
+      const J = PASSIFS.jardin;
+      c.pv = Math.min(c.pvMax, c.pv + J.soin / FPS);
+      if (tr.t % J.toutes === 20) {
+        // Une ronce pousse un peu devant lui (on la voit sortir de terre) : il a `delai` images pour s'écarter.
+        tr.ronce = { x: v.x + v.vx * J.avance, y: v.y + v.vy * J.avance, t: J.delai };
+        ev(m, 'ronce', { joueur: c.e, x: tr.ronce.x, y: tr.ronce.y, texte: 'pousse' });
+      }
+      if (tr.ronce && --tr.ronce.t <= 0) {
+        const r = tr.ronce; tr.ronce = null;
+        ev(m, 'ronce', { joueur: c.e, x: r.x, y: r.y, texte: 'jaillit' });
+        if (dist2(v.x, v.y, r.x, r.y) < J.rayon && v.z < 0.8) toucher(m, c, v, J.dg * multSort(c), { type: 'ronce', lent: J.pris, lentK: J.lentK, kbz: 5, etourdi: 12 });
+      }
+    }
+    if (tr.k === 'meute' && tr.t % PASSIFS.meute.toutes === 30) {
+      // Un loup-esprit sort de la nuit, au bord, et file vers l'adversaire.
+      const M = PASSIFS.meute;
+      let dx = hasard(m) - 0.5, dy = hasard(m) - 0.5; const L = Math.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
+      let x = v.x + dx * M.distance, y = v.y + dy * M.distance;
+      const D0 = Math.sqrt(x * x + y * y), lim = m.R - 1;
+      if (D0 > lim) { x *= lim / D0; y *= lim / D0; }
+      const tx = v.x - x, ty = v.y - y, T2 = Math.sqrt(tx * tx + ty * ty) || 1;
+      const p = { id: nouvelId(m), k: 'loup', e: c.e, x, y, z: 0.7, vx: (tx / T2) * M.v, vy: (ty / T2) * M.v, vz: 0, dg: M.dg * multSort(c), r: 0.4, v: M.v, guide: M.guide, ex: 0, vie: 90, charge: 0, lent: 0, lentK: 0, etourdi: 14, kb: 5, rebonds: 0, renvoye: false, reflet: false };
+      m.proj.push(p);
+      ev(m, 'tir', { joueur: c.e, nom: 'loup', n: p.id, x, y, z: 0.7, texte: 'meute' });
     }
     if (tr.k === 'encre' && tr.t % 80 === 40) {
       const mi = { id: nouvelId(m), e: c.e, x: v.x + (hasard(m) - 0.5) * 1.2, y: v.y + (hasard(m) - 0.5) * 1.2, arme: 30, vie: 400, dg: 10 };

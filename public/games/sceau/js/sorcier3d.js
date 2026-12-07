@@ -47,6 +47,9 @@ const DESSINS = {
   vesna: { taille: 0.98, carrure: 0.95, f: true, cheveux: 'meches', tenue: 'gi', manteau: '#5a4230', chemise: '#3a2c20', pantalon: '#2e2620', bottes: '#1e1812', col: null, gants: 'glaise', marques: ['joues'], tete: null },
   aldric: { taille: 1.05, carrure: 0.98, cheveux: 'plaque', tenue: 'long', manteau: '#20272f', chemise: '#cfd8de', pantalon: '#1a1f25', bottes: '#121519', col: 'haut', gants: 'gants', epaulette: [-1, 1], marques: ['joues'], tete: 'prisme' },
 };
+DESSINS.oriane = { taille: 0.97, carrure: 0.88, f: true, cheveux: 'long', tenue: 'cape', manteau: '#1e3a1c', chemise: '#2a1018', pantalon: '#1a2416', bottes: '#2a1a10', col: 'haut', gants: 'gants', marques: ['bras', 'joues'], tete: 'ronces' };
+DESSINS.gaspard = { taille: 1.02, carrure: 1.06, cheveux: 'plaque', barbe: true, tenue: 'long', manteau: '#3a2c14', chemise: '#e8dcc0', pantalon: '#2a2014', bottes: '#1a140c', col: 'haut', gants: 'gants', epaulette: [1], marques: ['front'], tete: 'sablier' };
+DESSINS.nell = { taille: 0.97, carrure: 0.92, f: true, cheveux: 'pics', tenue: 'cape', manteau: '#20263c', chemise: '#141826', pantalon: '#1a1e2c', bottes: '#121420', col: 'fourrure', gants: 'bandes', marques: ['visage', 'bras'], tete: 'oreilles' };
 const DESSIN_DEFAUT = { taille: 1, carrure: 1, cheveux: 'meches', tenue: 'long', manteau: '#222222', chemise: '#111111', pantalon: '#1a1a1a', bottes: '#111111', col: 'haut', gants: null, marques: [], tete: null };
 
 /** Les poses des bras pour chaque signe des mains : [épaule x, épaule z, coude]. */
@@ -62,6 +65,9 @@ export const SIGNES = {
   lame: [[-1.6, 0.1, -0.05], [-0.4, -0.5, -1.7]], // un bras tendu comme une lame, l'autre au fourreau
   cadre: [[-1.2, 0.3, -1.85], [-1.2, -0.3, -1.85]], // les doigts forment un cadre devant les yeux
   modele: [[-0.4, 0, -1.6], [-0.4, 0, -1.6]], // les mains autour d'une forme invisible
+  eclosion: [[-1.05, 0.62, -1.75], [-1.05, -0.62, -1.75]], // les poignets joints sous le menton
+  sablier: [[-1.75, 0.45, -1.55], [-0.75, -0.42, -1.45]], // une main au-dessus de l'autre, devant le cœur
+  hurle: [[-2.55, -0.55, -0.35], [-2.55, 0.55, -0.35]], // les bras levés en V vers la lune
 };
 
 /**
@@ -80,6 +86,9 @@ const STYLES_FRAPPE = {
   lysandre: { main: 'lame', fin: 'tranche' },
   ilian: { main: 'ouverte', fin: 'paume' },
   vesna: { main: 'griffe', fin: 'marteau' },
+  oriane: { main: 'griffe', fin: 'pied' },
+  gaspard: { main: 'poing', fin: 'pointe' },
+  nell: { main: 'griffe', fin: 'genou' },
 };
 
 /** Longueur des phalanges : index, majeur, annulaire, auriculaire. */
@@ -117,6 +126,9 @@ export const SIGNES_MAINS = {
   lame: { m: ['lame', 'poing'], p: [[0, 1.5, 0], [0.2, 0, 0]], anim: 'fil' }, // Lysandre : la main en lame qui montre son tranchant, l'autre à la garde
   cadre: { m: ['equerre', 'equerre'], p: [[0.6, 1.5, 0], [0.6, -1.5, 0]], anim: 'cadre' }, // Ilian : deux équerres qui cadrent l'horizon devant ses yeux
   modele: { m: ['griffe', 'griffe'], p: [[0.4, 0.9, 0], [0.4, -0.9, 0]], anim: 'petrir' }, // Vesna : les doigts qui pétrissent une forme invisible
+  eclosion: { m: ['ouverte', 'ouverte'], p: [[-0.9, 1.2, 0], [-0.9, -1.2, 0]], anim: 'eclore' }, // Oriane : les doigts s'ouvrent comme une fleur, puis se referment en bouton
+  sablier: { m: ['coupe', 'coupe'], p: [[-0.5, 3.14, 0], [0.7, 0, 0]], anim: 'sable' }, // Gaspard : la main du haut laisse filer le sable, celle du bas le recueille
+  hurle: { m: ['griffe', 'griffe'], p: [[-0.4, 0, 0], [-0.4, 0, 0]], anim: 'crocs' }, // Nell : les griffes vers la lune, qui tressaillent
 };
 
 /** Les doigts qui bougent pendant le signe. Renvoie [courbures, écart, poignet] modifiés. */
@@ -133,6 +145,9 @@ function animerSigne(anim, c, s, p, t, i) {
   else if (anim === 'tourne') p[1] += Math.sin(t * 1.6 + i) * 0.5 * sens;
   else if (anim === 'fil') { if (!i) p[1] += Math.sin(t * 1.4) * 0.5; }
   else if (anim === 'cadre') p[2] += Math.sin(t * 1.5) * 0.12 * sens;
+  else if (anim === 'eclore') { const o = 0.5 + 0.5 * Math.sin(t * 2.4); for (let d = 0; d < 5; d++) c[d] = 0.85 * (1 - o) + d * 0.02; s = 0.1 + o * 0.9; }
+  else if (anim === 'sable') { if (!i) for (let d = 1; d < 5; d++) c[d] += 0.25 * Math.max(0, Math.sin(t * 7 + d * 1.1)); else p[1] += Math.sin(t * 1.2) * 0.15; }
+  else if (anim === 'crocs') { for (let d = 1; d < 5; d++) c[d] += Math.sin(t * 23 + d * 2 + i) > 0.6 ? 0.3 : 0; p[0] += Math.sin(t * 3 + i) * 0.12; }
   else if (anim === 'petrir') for (let d = 0; d < 5; d++) c[d] += 0.38 * (0.5 + 0.5 * Math.sin(t * 4 - d * 0.9 + i * 1.5)) - 0.2;
   return [c.map((v) => Math.max(0, Math.min(1, v))), Math.max(0, s), p];
 }
@@ -297,6 +312,31 @@ function construireTete(D, c, mats) {
     for (let i = 0; i < 3; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), lumiere('#ffffff')); const a = (i / 3) * Math.PI * 2; b.position.set(Math.cos(a) * 0.17, 0, Math.sin(a) * 0.17); orbite.add(b); }
     orbite.position.y = 0.17; orbite.rotation.z = 0.25;
     tete.add(orbite);
+  } else if (D.tete === 'ronces') {
+    // Une couronne de ronces, une rose ouverte sur le côté.
+    const bois = new THREE.MeshStandardMaterial({ color: '#2a3a18', roughness: 0.8 });
+    const tour = new THREE.Mesh(new THREE.TorusGeometry(0.112, 0.008, 6, 30), bois); tour.rotation.x = Math.PI / 2 - 0.2; tour.position.y = 0.05; tete.add(tour);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; const ep = new THREE.Mesh(new THREE.ConeGeometry(0.008, 0.035, 4), bois); ep.position.set(Math.cos(a) * 0.114, 0.05 + Math.sin(a) * 0.022, Math.sin(a) * 0.114); ep.rotation.z = -Math.cos(a) * 1.2; ep.rotation.x = Math.sin(a) * 1.2; tete.add(ep); }
+    const rose = new THREE.Group(); rose.position.set(0.1, 0.06, 0.05);
+    for (let i = 0; i < 5; i++) { const pe = boule(0.02, brille(c.accent, 0.5), 1, 0.5, 1.3); const a = (i / 5) * Math.PI * 2; pe.position.set(Math.cos(a) * 0.014, 0, Math.sin(a) * 0.014); pe.rotation.y = -a; rose.add(pe); }
+    rose.add(boule(0.012, brille('#ffd0e0', 0.9))); tete.add(rose);
+  } else if (D.tete === 'sablier') {
+    // Un petit sablier de lumière qui tourne au-dessus de la tête.
+    orbite = new THREE.Group();
+    const or = metal('#c8a050', c.accent);
+    for (const y of [-0.04, 0.04]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.006, 16), or); d.position.y = y; orbite.add(d); }
+    const verreS = new THREE.MeshStandardMaterial({ color: '#fff6dc', emissive: c.accent, emissiveIntensity: 0.6, transparent: true, opacity: 0.6, roughness: 0.05 });
+    for (const k of [-1, 1]) { const cn = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.038, 14), verreS); cn.rotation.x = k > 0 ? Math.PI : 0; cn.position.y = k * 0.019; orbite.add(cn); }
+    orbite.position.set(0, 0.2, -0.02); orbite.rotation.z = 0.3;
+    tete.add(orbite);
+    const monocle = new THREE.Mesh(new THREE.TorusGeometry(0.02, 0.003, 6, 18), or); monocle.position.set(0.038, 0.011, 0.1); tete.add(monocle);
+  } else if (D.tete === 'oreilles') {
+    // Deux oreilles de loup sur la tête, un croissant de lune au front.
+    for (const k of [-1, 1]) {
+      const o = new THREE.Mesh(new THREE.ConeGeometry(0.032, 0.085, 4), new THREE.MeshStandardMaterial({ color: c.cheveux, roughness: 0.9 })); o.position.set(k * 0.065, 0.12, -0.01); o.rotation.set(-0.15, 0, -k * 0.3); tete.add(o);
+      const in_ = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.05, 4), new THREE.MeshStandardMaterial({ color: '#c89090', roughness: 0.9 })); in_.position.set(k * 0.065, 0.115, 0.004); in_.rotation.set(-0.15, 0, -k * 0.3); tete.add(in_);
+    }
+    const lune = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.004, 6, 16, Math.PI * 1.2), lumiere(c.accent)); lune.position.set(0, 0.06, 0.104); lune.rotation.z = -0.6; tete.add(lune);
   } else if (D.tete === 'masque') {
     const masque = new THREE.Mesh(new THREE.SphereGeometry(0.098, 18, 10, Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.55, Math.PI * 0.3), new THREE.MeshStandardMaterial({ color: '#0d0814', roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide }));
     masque.scale.set(1.05, 1.1, 1.12); masque.position.set(0, -0.01, 0.006); tete.add(masque);

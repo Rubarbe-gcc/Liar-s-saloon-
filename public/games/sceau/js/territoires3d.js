@@ -12,7 +12,7 @@ import { LUEUR } from './effets3d.js';
 
 const R = Math.random;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const MODES = { forge: 0, ciel: 1, lac: 2, menhirs: 3, encre: 4, echos: 5, puits: 6, miroirs: 7, epees: 8, horizon: 9, atelier: 10 };
+const MODES = { forge: 0, ciel: 1, lac: 2, menhirs: 3, encre: 4, echos: 5, puits: 6, miroirs: 7, epees: 8, horizon: 9, atelier: 10, jardin: 11, clepsydre: 12, meute: 13 };
 
 /* ---------------- Les shaders ---------------- */
 
@@ -167,6 +167,33 @@ void main(){
     float trace = pow(0.5 + 0.5 * sin(dot(p, vec2(0.8, 0.6)) * 6.0 + fbm(p) * 4.0), 8.0) * 0.15;
     float chaleur = exp(-r * r / 40.0) * (0.7 + 0.3 * sin(temps * 1.5));
     col = glaise * (1.0 - craquele * 0.5 - trace) + vec3(1.0, 0.6, 0.3) * (craquele * 0.25 * chaleur + chaleur * 0.08);
+  } else if (mode == 11) {
+    // Le Jardin des Ronces : une terre sombre, de la mousse, des fleurs roses qui s'allument.
+    vec2 q = p * (dehors > 0.5 ? 0.15 : 0.45);
+    float n = fbm(q * 1.3);
+    vec3 terre = mix(vec3(0.06, 0.05, 0.03), vec3(0.1, 0.22, 0.08), smoothstep(0.35, 0.7, n));
+    vec3 v = voro(q * 2.2);
+    float racine = (1.0 - smoothstep(0.0, 0.05, v.y)) * smoothstep(0.4, 0.6, fbm(q * 0.7 + 3.0));
+    float fleur = (1.0 - smoothstep(0.05, 0.16, v.x)) * step(0.82, v.z) * (0.6 + 0.4 * sin(temps * 2.0 + v.z * 30.0));
+    col = terre + vec3(0.12, 0.2, 0.06) * racine + vec3(1.0, 0.35, 0.6) * fleur;
+  } else if (mode == 12) {
+    // Le Sablier Renversé : du sable doré qui ondule et s'écoule en spirale vers le centre.
+    float ang = atan(p.y, p.x);
+    float ondes = 0.5 + 0.5 * sin(r * (dehors > 0.5 ? 0.6 : 2.4) + ang * 2.0 + temps * 1.4 + fbm(p * 0.3) * 3.0);
+    vec3 sable = mix(vec3(0.35, 0.26, 0.12), vec3(0.75, 0.6, 0.32), ondes * 0.6 + fbm(p * 2.0) * 0.4);
+    float aiguilles = 0.0;
+    if (dehors < 0.5) { for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236; vec2 d = vec2(cos(a), sin(a)); aiguilles += (1.0 - smoothstep(0.0, 0.08, abs(dot(p, vec2(-d.y, d.x))))) * step(0.0, dot(p, d)) * smoothstep(Rar - 2.5, Rar - 1.5, r); } }
+    float centre = exp(-r * r / 6.0);
+    col = sable * (1.0 - centre * 0.6) + vec3(1.0, 0.8, 0.4) * (aiguilles * 0.6 + centre * 0.15);
+  } else if (mode == 13) {
+    // La Nuit de la Meute : de l'herbe givrée sous la lune, des traces de pattes qui brillent.
+    vec2 q = p * (dehors > 0.5 ? 0.18 : 0.5);
+    float n = fbm(q * 1.6);
+    vec3 herbe = mix(vec3(0.03, 0.05, 0.1), vec3(0.18, 0.24, 0.36), n);
+    float givre = pow(h21(floor(p * 14.0)), 30.0) * (0.5 + 0.5 * sin(temps * 3.0 + p.x));
+    vec2 cell = floor(p * 0.9); vec2 fp = fract(p * 0.9) - 0.5;
+    float patte = (1.0 - smoothstep(0.08, 0.14, length(fp + vec2(0.0, 0.08)))) * step(0.7, h21(cell)) * (dehors > 0.5 ? 0.0 : 1.0);
+    col = herbe + vec3(0.7, 0.85, 1.0) * (givre * 0.8 + patte * 0.35) + vec3(0.3, 0.4, 0.6) * exp(-r * r / 60.0) * 0.2;
   } else if (mode == 7) {
     // Le Palais des Miroirs : des dalles de verre, chacune de sa couleur, qui scintillent.
     vec3 v = voro(p * (dehors > 0.5 ? 0.2 : 0.45));
@@ -276,6 +303,29 @@ void main(){
     col *= 1.0 - min(verriere, 1.0) * 0.55 * smoothstep(0.3, 0.6, y);
     float rayon = pow(max(0.0, sin(x * 3.0 + 1.0)), 30.0) * smoothstep(0.1, 0.8, y);
     col += vec3(1.0, 0.8, 0.5) * rayon * 0.35 + vec3(1.0, 0.85, 0.6) * fbm(uv * 3.0 + temps * 0.04) * 0.08;
+  } else if (mode == 11) {
+    // Une nuit verte et tiède, du pollen qui flotte.
+    col = mix(vec3(0.06, 0.12, 0.05), vec3(0.01, 0.03, 0.01), smoothstep(0.0, 0.6, y));
+    col += vec3(1.0, 0.5, 0.75) * pow(fbm(uv * 4.0 + temps * 0.05), 4.0) * 0.5 + vec3(etoiles) * 0.4;
+  } else if (mode == 12) {
+    // Un ciel ambré, et un immense cadran qui tourne au-dessus de l'arène.
+    col = mix(vec3(0.4, 0.28, 0.1), vec3(0.05, 0.03, 0.01), smoothstep(0.0, 0.7, y));
+    vec2 c = d.xz / max(d.y, 0.05);
+    float rc = length(c), ac = atan(c.y, c.x);
+    float cercle = (1.0 - smoothstep(0.0, 0.03, abs(rc - 1.6))) + (1.0 - smoothstep(0.0, 0.02, abs(rc - 1.75)));
+    float traits = step(0.97, cos(ac * 12.0)) * step(1.3, rc) * step(rc, 1.6);
+    float a1 = temps * 0.5, a2 = temps * 0.04;
+    float aig1 = (1.0 - smoothstep(0.0, 0.03, abs(dot(c, vec2(-sin(a1), cos(a1)))))) * step(0.0, dot(c, vec2(cos(a1), sin(a1)))) * step(rc, 1.5);
+    float aig2 = (1.0 - smoothstep(0.0, 0.05, abs(dot(c, vec2(-sin(a2), cos(a2)))))) * step(0.0, dot(c, vec2(cos(a2), sin(a2)))) * step(rc, 1.0);
+    col += vec3(1.0, 0.82, 0.45) * (cercle + traits + aig1 + aig2) * 0.6 * smoothstep(0.2, 0.5, y);
+  } else if (mode == 13) {
+    // Une nuit bleue, très claire, et la pleine lune.
+    vec3 lune = normalize(vec3(0.3, 0.42, -0.85));
+    float dl = acos(clamp(dot(d, lune), -1.0, 1.0));
+    col = mix(vec3(0.08, 0.12, 0.25), vec3(0.01, 0.015, 0.05), smoothstep(0.0, 0.7, y));
+    float disque = smoothstep(0.13, 0.12, dl);
+    float mers = fbm(d.xy * 40.0) * 0.25;
+    col = mix(col, vec3(0.92, 0.95, 1.0) - mers, disque) + vec3(0.6, 0.75, 1.0) * exp(-dl * 4.0) * 0.5 + vec3(etoiles) * 0.8;
   } else {
     // Un ciel prismatique : des voiles de couleur qui glissent.
     float x = atan(d.z, d.x);
@@ -1005,6 +1055,125 @@ export function creerTerritoires(scene, { Rar, qualite = 'haute', fx }) {
             if (R() < 0.25 * f) fx.emettre({ p: pt.q.position.clone().add(V((R() - 0.5) * pt.r * 2, (R() - 0.5) * pt.r * 2, (R() - 0.5) * pt.r * 2)), v: V(0, 0.2, 0), couleur: R() < 0.5 ? '#ffffff' : '#9aa8ff', taille: 0.12, vie: 0.8, frein: 0.4 });
           }
           anneaux.forEach((a, i) => { a.rotation.z = t * (i ? -0.02 : 0.015); a.material.opacity = (i ? 0.8 : 0.55) * f; });
+        },
+      };
+    },
+    jardin() {
+      // Le Jardin des Ronces : de grandes ronces qui se tordent autour de l'arène, des roses géantes, des pétales.
+      const g = new THREE.Group();
+      const tige = new THREE.MeshStandardMaterial({ color: '#2a4a18', roughness: 0.85, emissive: '#0a1a04', emissiveIntensity: 0.6 });
+      const epineM = new THREE.MeshStandardMaterial({ color: '#5a6a30', roughness: 0.7 });
+      const petale = new THREE.MeshStandardMaterial({ color: '#ff5a9a', roughness: 0.5, emissive: '#ff2a6a', emissiveIntensity: 0.45, side: THREE.DoubleSide });
+      const ronces = [];
+      for (let i = 0; i < 10; i++) {
+        const a0 = (i / 10) * Math.PI * 2, d = Rar + 2 + (i % 3) * 2.5;
+        const pts = [];
+        for (let k = 0; k <= 8; k++) { const u = k / 8; pts.push(autour(a0 + u * 0.9, d + Math.sin(u * 6 + i) * 1.2, Math.sin(u * Math.PI) * (6 + (i % 4) * 2.5))); }
+        const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, 0.35 + (i % 2) * 0.15, 6, false), tige);
+        g.add(tube);
+        const courbe = new THREE.CatmullRomCurve3(pts);
+        for (let k = 0; k < 14; k++) { const ep = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.7, 4), epineM); ep.position.copy(courbe.getPoint(k / 14)); ep.rotation.set(R() * 3, R() * 3, R() * 3); g.add(ep); }
+        ronces.push({ tube, p: R() * 6 });
+      }
+      const roses = [];
+      for (let i = 0; i < 6; i++) {
+        const r = new THREE.Group();
+        const t = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, 12, 6), tige); t.position.y = 6; r.add(t);
+        const fleur = new THREE.Group(); fleur.position.y = 12.5;
+        for (let c = 0; c < 3; c++) for (let k = 0; k < 6; k++) {
+          const pe = new THREE.Mesh(new THREE.SphereGeometry(1, 10, 8, 0, Math.PI), petale);
+          pe.scale.set(1.2 - c * 0.3, 1.6 - c * 0.35, 0.5); const a = (k / 6) * Math.PI * 2 + c * 0.5;
+          pe.position.set(Math.cos(a) * (1 - c * 0.3), c * 0.4, Math.sin(a) * (1 - c * 0.3)); pe.rotation.set(-0.5 + c * 0.25, -a + Math.PI / 2, 0); fleur.add(pe);
+        }
+        fleur.add(new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffd0e0', toneMapped: false })));
+        r.add(fleur);
+        r.position.copy(autour(i * 1.05 + 0.4, Rar + 9 + (i % 2) * 6, 0));
+        r.scale.setScalar(1 + (i % 3) * 0.3);
+        g.add(r); roses.push({ fleur, p: R() * 6 });
+      }
+      return {
+        g,
+        lampes: [[V(0, 12, 0), '#ffb0d0', 18, 0], [autour(1, Rar, 3), '#8aff6a', 12, 0.1], [autour(4, Rar, 3), '#ff5a9a', 14, 0.15]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const rs of roses) { rs.fleur.rotation.y += dt * 0.15; rs.fleur.scale.setScalar(0.85 + 0.15 * Math.sin(t * 1.2 + rs.p)); }
+          if (R() < 1.2 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 4), 6 + R() * 6), v: V((R() - 0.5) * 0.6, -0.5, (R() - 0.5) * 0.6), couleur: R() < 0.7 ? '#ff7ab0' : '#ffd0e0', taille: 0.14, vie: 4, frein: 0.1 });
+          if (o.victime && R() < 0.3 * f) fx.emettre({ p: o.victime.clone().setY(0.2).add(V((R() - 0.5) * 1.2, 0, (R() - 0.5) * 1.2)), v: V(0, 1.5, 0), couleur: '#6aa040', taille: 0.12, vie: 0.6, frein: 0.5 });
+        },
+      };
+    },
+    clepsydre() {
+      // Le Sablier Renversé : des sabliers géants autour de l'arène, des rouages qui flottent, du sable qui tombe.
+      const g = new THREE.Group();
+      const or = new THREE.MeshStandardMaterial({ color: '#b8904a', roughness: 0.35, metalness: 0.8, emissive: '#3a2a08', emissiveIntensity: 0.5 });
+      const verre = new THREE.MeshStandardMaterial({ color: '#fff6dc', roughness: 0.05, transparent: true, opacity: 0.25, emissive: '#ffd06a', emissiveIntensity: 0.15, depthWrite: false });
+      const sableM = new THREE.MeshStandardMaterial({ color: '#e8c070', roughness: 1, emissive: '#5a4010', emissiveIntensity: 0.4 });
+      const sabliers = [];
+      for (let i = 0; i < 6; i++) {
+        const h = new THREE.Group();
+        for (const y of [0, 10]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.5, 24), or); d.position.y = y; h.add(d); }
+        for (let k = 0; k < 4; k++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 10, 6), or); const a = (k / 4) * Math.PI * 2; c.position.set(Math.cos(a) * 2.4, 5, Math.sin(a) * 2.4); h.add(c); }
+        for (const k of [-1, 1]) { const cn = new THREE.Mesh(new THREE.ConeGeometry(2.2, 4.6, 24, 1, true), verre); cn.position.y = 5 + k * 2.3; cn.rotation.x = k > 0 ? Math.PI : 0; h.add(cn); }
+        const haut = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3, 20), sableM); haut.position.y = 7; haut.rotation.x = Math.PI; h.add(haut);
+        const bas = new THREE.Mesh(new THREE.ConeGeometry(1.8, 2.2, 20), sableM); bas.position.y = 1.4; h.add(bas);
+        h.position.copy(autour((i / 6) * Math.PI * 2 + 0.3, Rar + 6 + (i % 2) * 4, 0));
+        h.scale.setScalar(1.1 + (i % 3) * 0.25);
+        g.add(h); sabliers.push({ h, haut, bas, p: R() });
+      }
+      const rouages = [];
+      for (let i = 0; i < 8; i++) {
+        const n = 10 + (i % 3) * 4;
+        const r = new THREE.Mesh(new THREE.TorusGeometry(2 + (i % 3), 0.35, 6, n * 2), or);
+        for (let k = 0; k < n; k++) { const dent = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.7, 0.6), or); const a = (k / n) * Math.PI * 2; dent.position.set(Math.cos(a) * (2.4 + (i % 3)), Math.sin(a) * (2.4 + (i % 3)), 0); dent.rotation.z = a; r.add(dent); }
+        r.position.copy(autour((i / 8) * Math.PI * 2, Rar + 16 + (i % 3) * 6, 9 + (i % 4) * 4));
+        r.lookAt(0, r.position.y, 0);
+        g.add(r); rouages.push({ r, v: (i % 2 ? 1 : -1) * (0.2 + (i % 3) * 0.1) });
+      }
+      return {
+        g,
+        lampes: [[V(0, 16, 0), '#ffe0a0', 26, 0], [autour(0.5, Rar, 3), '#ffc040', 14, 0.05], [autour(3.6, Rar, 3), '#ff9a3a', 12, 0.05]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const rg of rouages) rg.r.rotation.z += rg.v * dt;
+          for (const sb of sabliers) { const u = (t * 0.06 + sb.p) % 1; sb.haut.scale.setScalar(Math.max(0.05, 1 - u)); sb.bas.scale.setScalar(0.2 + u); }
+          if (R() < 1.5 * f) { const sb = sabliers[(R() * sabliers.length) | 0]; const p = sb.h.position.clone().setY(5 * sb.h.scale.y); fx.emettre({ p, v: V(0, -3, 0), couleur: '#ffd06a', taille: 0.1, vie: 0.5, frein: 0 }); }
+          if (R() < 0.9 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * Rar, 0.3), v: V((R() - 0.5) * 0.4, 0.05, (R() - 0.5) * 0.4), couleur: '#e8c070', taille: 0.07, vie: 2, frein: 0.4 });
+          if (o.victime && R() < 0.5 * f) fx.emettre({ p: o.victime.clone().add(V((R() - 0.5) * 0.6, 1.8, (R() - 0.5) * 0.6)), v: V(0, -1.2, 0), couleur: '#ffe0a0', taille: 0.07, vie: 0.9, frein: 0 });
+        },
+      };
+    },
+    meute() {
+      // La Nuit de la Meute : une forêt de sapins sous la lune, des yeux qui s'allument entre les arbres.
+      const g = new THREE.Group();
+      const sapinM = new THREE.MeshStandardMaterial({ color: '#0e1a24', roughness: 0.9, emissive: '#0a1428', emissiveIntensity: 0.5 });
+      const neige = new THREE.MeshStandardMaterial({ color: '#c8d8f0', roughness: 0.8, emissive: '#2a3a5a', emissiveIntensity: 0.4 });
+      const nS = pleine ? 70 : 40;
+      for (let i = 0; i < nS; i++) {
+        const s = new THREE.Group();
+        for (let k = 0; k < 3; k++) { const c = new THREE.Mesh(new THREE.ConeGeometry(2.2 - k * 0.55, 3.4, 7), sapinM); c.position.y = 2.2 + k * 1.9; s.add(c); const n = new THREE.Mesh(new THREE.ConeGeometry(1.3 - k * 0.35, 1, 7), neige); n.position.y = 3.6 + k * 1.9; s.add(n); }
+        s.position.copy(autour(R() * Math.PI * 2, Rar + 4 + R() * 30, 0));
+        s.scale.setScalar(1.2 + R() * 1.8);
+        g.add(s);
+      }
+      const yeuxM = new THREE.MeshBasicMaterial({ color: '#bfe4ff', toneMapped: false, transparent: true });
+      const yeux = [];
+      for (let i = 0; i < 14; i++) {
+        const pr = new THREE.Group();
+        for (const k of [-1, 1]) { const oe = new THREE.Mesh(new THREE.SphereGeometry(0.12, 6, 4), yeuxM); oe.position.x = k * 0.22; oe.scale.y = 0.55; pr.add(oe); }
+        const a = R() * Math.PI * 2;
+        pr.position.copy(autour(a, Rar + 4 + R() * 10, 0.8 + R() * 0.6));
+        pr.lookAt(0, pr.position.y, 0);
+        g.add(pr); yeux.push({ pr, p: R() * 20, v: 0.3 + R() * 0.5 });
+      }
+      return {
+        g,
+        lampes: [[V(18, 30, -40), '#cfe6ff', 40, 0], [V(0, 6, 0), '#8ab8ff', 10, 0.1], [autour(2.5, Rar, 2), '#bfe4ff', 8, 0.2]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          // Les yeux clignent et se déplacent lentement entre les arbres.
+          for (const y of yeux) { const b = Math.sin(t * y.v + y.p); y.pr.visible = b > -0.2 && (t * 3 + y.p) % 4 > 0.15; }
+          if (R() < 0.8 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 8), 10 + R() * 4), v: V(0.2, -0.8, 0), couleur: '#e8f2ff', taille: 0.08, vie: 6, frein: 0 });
+          if (o.victime && R() < 0.25 * f) fx.emettre({ p: o.victime.clone().add(V((R() - 0.5) * 2, 0.2, (R() - 0.5) * 2)), v: V(0, 0.6, 0), couleur: '#a8d8ff', taille: 0.12, vie: 0.8, frein: 0.4 });
         },
       };
     },

@@ -122,9 +122,15 @@ const MOTIFS = {
   horizon: () => { ton({ f: 110, f2: 880, duree: 1.4, type: 'sine', v: 0.12, a: 0.5 }); ton({ f: 880, f2: 110, duree: 1.4, type: 'sine', v: 0.12, a: 0.5 }); arpege([587, 880, 1175], { type: 'sine', v: 0.06, pas: 0.25, duree: 1.2, depart: 0.8 }); },
   atelier: () => { for (let i = 0; i < 3; i++) bruit({ duree: 0.35, f: 400, f2: 120, q: 2, v: 0.35, retard: 0.3 + i * 0.3 }); ton({ f: 82, f2: 62, duree: 1.6, type: 'triangle', v: 0.25, a: 0.2, retard: 0.3 }); },
 };
-const MOTIF_DE = { feu: 'forge', foudre: 'ciel', givre: 'lac', pierre: 'menhirs', encre: 'encre', onde: 'echos', 'gravité': 'puits', verre: 'miroirs', tranchant: 'epees', espace: 'horizon', glaise: 'atelier' };
+MOTIFS.jardin = () => { for (let i = 0; i < 4; i++) bruit({ duree: 0.3, type: 'bandpass', f: 900 + i * 300, f2: 300, q: 3, v: 0.25, retard: 0.2 + i * 0.22 }); arpege([523, 659, 784, 1047], { type: 'sine', v: 0.06, pas: 0.16, duree: 0.9 }); };
+MOTIFS.clepsydre = () => { for (let i = 0; i < 6; i++) ton({ f: i % 2 ? 1568 : 2093, duree: 0.05, type: 'square', v: 0.05, retard: 0.2 + i * 0.25 }); bruit({ duree: 1.6, type: 'highpass', f: 4000, v: 0.06, a: 0.4 }); ton({ f: 98, duree: 1.4, type: 'sine', v: 0.25, retard: 1.7 }); };
+MOTIFS.meute = () => { ton({ f: 330, f2: 660, duree: 0.6, type: 'sawtooth', v: 0.06, a: 0.2, retard: 0.2 }); ton({ f: 660, f2: 440, duree: 1.1, type: 'sawtooth', v: 0.06, retard: 0.8 }); ton({ f: 415, f2: 830, duree: 0.9, type: 'triangle', v: 0.05, retard: 0.5 }); };
+const MOTIF_DE = { feu: 'forge', foudre: 'ciel', givre: 'lac', pierre: 'menhirs', encre: 'encre', onde: 'echos', 'gravité': 'puits', verre: 'miroirs', tranchant: 'epees', espace: 'horizon', glaise: 'atelier', 'végétal': 'jardin', temps: 'clepsydre', lune: 'meute' };
 // Le grain de chaque élément sur un coup (v : force).
 const TIMBRES = {
+  'végétal': (v) => bruit({ duree: 0.2, type: 'bandpass', f: 1400, f2: 600, q: 2, v: 0.28 * v }),
+  temps: (v) => { ton({ f: 2093, duree: 0.06, type: 'square', v: 0.04 * v }); ton({ f: 1568, duree: 0.06, type: 'square', v: 0.04 * v, retard: 0.09 }); },
+  lune: (v) => ton({ f: 660, f2: 990, duree: 0.25, type: 'triangle', v: 0.08 * v }),
   feu: (v) => bruit({ duree: 0.25, f: 900, f2: 2600, v: 0.2 * v }),
   foudre: (v) => { bruit({ duree: 0.06, type: 'highpass', f: 3500, v: 0.3 * v }); ton({ f: 1800, f2: 300, duree: 0.1, type: 'sawtooth', v: 0.05 * v }); },
   givre: (v) => ton({ f: 2637, duree: 0.25, type: 'sine', v: 0.07 * v }),

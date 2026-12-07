@@ -141,7 +141,7 @@ export const SUCCES = [
   s('sceau-geant', 'sceau', '🗿', 'Le géant tombe', 'Vaincre le Mégalithe.'),
   s('sceau-chemin', 'sceau', '🏯', 'Le Chemin des Sceaux', 'Aller au bout du Chemin des Sceaux.'),
   s('sceau-chemin-difficile', 'sceau', '👑', 'Sans détour', 'Aller au bout du Chemin en Difficile.'),
-  s('sceau-tous', 'sceau', '🎎', 'Onze sceaux', 'Aller au bout du Chemin avec chacun des onze sorciers.'),
+  s('sceau-tous', 'sceau', '🎎', 'Tous les sceaux', 'Aller au bout du Chemin avec chacun des sorciers.'),
   s('sceau-enligne', 'sceau', '🌐', 'Duelliste du réseau', 'Gagner un duel en ligne.'),
 ];
 export const PAR_ID = Object.fromEntries(SUCCES.map((x) => [x.id, x]));

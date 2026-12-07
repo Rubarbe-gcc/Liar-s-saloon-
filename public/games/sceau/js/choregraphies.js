@@ -95,6 +95,22 @@ const ENTREES = {
     const s = suite(u, [[0, { L: [0.3, 0.3, -0.6], R: [0.3, -0.3, -0.6], J: ACCROUPI }], [0.15, { L: [0.3, 0.3, -0.6], R: [0.3, -0.3, -0.6], J: ACCROUPI }], [0.45, etire], [0.6, etire], [0.72, craque], [0.85, craque], [0.95, GARDE]]);
     return { ...s, mains: u < 0.6 ? ['ouverte', 'ouverte'] : ['poing', 'griffe'], echelle: 0.75 + 0.35 * seg(u, 0.15, 0.5) - 0.1 * seg(u, 0.5, 0.65), regardHaut: -0.3 * seg(u, 0.3, 0.45) * (1 - seg(u, 0.6, 0.7)), lueur: seg(u, 0.4, 0.5) * (1 - seg(u, 0.6, 0.7)), eclat: u > 0.47 };
   },
+  oriane(u) { // accroupie, une main au sol (les ronces montent), se relève en ouvrant les bras comme une fleur
+    const fleur = { L: [-1.9, -0.75, -0.3], R: [-1.9, 0.75, -0.3], J: [[0, 0.05], [0.08, 0.08]] };
+    const s = suite(u, [[0, { L: [0.6, 0.2, -0.2], R: [0.2, -0.3, -0.8], J: ACCROUPI }], [0.3, { L: [0.6, 0.2, -0.2], R: [0.2, -0.3, -0.8], J: ACCROUPI }], [0.55, fleur], [0.75, fleur], [0.92, GARDE]]);
+    return { ...s, mains: u < 0.8 ? ['ouverte', 'ouverte'] : ['griffe', 'griffe'], regardHaut: 0.25 * (1 - seg(u, 0.3, 0.55)) - 0.2 * seg(u, 0.45, 0.6) * (1 - seg(u, 0.75, 0.9)), lueur: seg(u, 0.4, 0.55) * (1 - seg(u, 0.8, 0.9)), eclat: u > 0.5 };
+  },
+  gaspard(u) { // regarde sa montre de gousset, attend, la referme d'un coup sec
+    const montre = { L: MAIN_HANCHE_L, R: [-0.85, -0.25, -1.9], J: DEBOUT.J };
+    const s = suite(u, [[0, DEBOUT], [0.15, montre], [0.6, montre], [0.68, { ...montre, R: [-1.1, -0.2, -1.6] }], [0.92, GARDE]]);
+    return { ...s, mains: ['repos', u < 0.64 ? 'coupe' : 'poing'], p: [[0, 0, 0], [0.9, 0, 0]], regardHaut: -0.35 * seg(u, 0.1, 0.2) * (1 - seg(u, 0.62, 0.72)), lueur: u > 0.64 && u < 0.8 ? 1 : 0, eclat: u > 0.65 };
+  },
+  nell(u) { // à quatre pattes, se redresse et hurle à la lune, puis se met en garde
+    const quatre = { L: [-0.9, 0.2, -0.2], R: [-0.9, -0.2, -0.2], J: ACCROUPI };
+    const hurle = { L: [-2.55, -0.55, -0.35], R: [-2.55, 0.55, -0.35], J: [[-0.1, 0.15], [0.15, 0.1]] };
+    const s = suite(u, [[0, quatre], [0.25, quatre], [0.42, hurle], [0.72, hurle], [0.92, GARDE]]);
+    return { ...s, mains: ['griffe', 'griffe'], pencheX: 0.6 * (1 - seg(u, 0.2, 0.4)), regardHaut: -0.55 * seg(u, 0.3, 0.45) * (1 - seg(u, 0.72, 0.85)), lueur: seg(u, 0.38, 0.48) * (1 - seg(u, 0.75, 0.88)), eclat: u > 0.45 };
+  },
 };
 
 const VICTOIRES = {
@@ -108,6 +124,9 @@ const VICTOIRES = {
   aldric: (t) => { const b = 0.5 + 0.5 * Math.sin(t * 1.4); return { L: [-1.0, 0.95, -1.7], R: [-0.55, -1.3, -0.25], J: [[-0.3, 0.5], [0.4, 0.15]], mains: ['ouverte', 'ouverte'], pencheX: 0.45 * b, lueur: 0.3 }; },
   lysandre: (t) => { const b = 0.5 + 0.5 * Math.sin(t * 1.2); return { L: [0.15, -0.6, -1.6], R: mel([-1.75, -0.55, -1.75], [-0.55, 0.45, -0.05], b), J: [[-0.1, 0.15], [0.2, 0.15]], mains: ['poing', 'lame'], p: [[0, 0, 0], [0, 1.5 * b, 0]], lueur: 1 - b, regardHaut: 0.1 }; },
   ilian: (t) => ({ L: [-1.2, 0.3, -1.85], R: [-1.2, -0.3, -1.85], J: [[0, 0.05], [0.1, 0.1]], mains: ['equerre', 'equerre'], p: [[0.6, 1.5, 0], [0.6, -1.5, 0]], tordre: Math.sin(t * 0.9) * 0.25, lueur: 0.4 }),
+  oriane: (t) => ({ L: [-1.05, 0.62, -1.75], R: [-1.05, -0.62, -1.75], J: [[0, 0.05], [0.05, 0.05]], mains: ['ouverte', 'ouverte'], p: [[-0.9, 1.2, 0], [-0.9, -1.2, 0]], anim: 'eclore', tordre: Math.sin(t * 0.8) * 0.12, lueur: 0.5 + Math.sin(t * 2.4) * 0.3 }),
+  gaspard: (t) => ({ L: [-0.2, 0.9, -2.2], R: [-0.85, -0.25, -1.9], J: [[0, 0.05], [0.05, 0.05]], mains: ['poing', 'coupe'], p: [[0, 0, 0], [0.9, 0, 0]], regardHaut: -0.3, lueur: Math.sin(t * 6) > 0 ? 0.6 : 0.2 }),
+  nell: (t) => ({ L: [-2.55, -0.55, -0.35], R: [-2.55, 0.55, -0.35], J: [[-0.1, 0.15], [0.15, 0.1]], mains: ['griffe', 'griffe'], anim: 'crocs', regardHaut: -0.5 + Math.sin(t * 1.5) * 0.05, lueur: 0.6 + Math.sin(t * 3) * 0.3 }),
   vesna: (t) => ({ L: [-0.4, 0, -1.6], R: [-0.4, 0, -1.6], J: [[0, 0.05], [0.05, 0.05]], mains: ['griffe', 'griffe'], p: [[0.4, 0.9, 0], [0.4, -0.9, 0]], anim: 'petrir', regardHaut: -0.1, lueur: 0.5 + Math.sin(t * 4) * 0.2 }),
 };
 
