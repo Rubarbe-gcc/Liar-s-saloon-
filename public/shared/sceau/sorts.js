@@ -204,6 +204,7 @@ export const SORTS_PERSO = {
 };
 
 /** Le rocher du boss (même moteur que les projectiles des sorciers). */
+export const PERLE_BOSS = { nom: 'Perle d’orage', genre: 'projectile', dg: 12, v: 10, r: 0.6, guide: 0.035, vie: 200, kb: 4, look: 'perle' };
 export const ROCHER_BOSS = { nom: 'Rocher', genre: 'projectile', dg: 20, v: 15, r: 0.9, guide: 0.025, ex: 2, vie: 160, kb: 7, look: 'rocher' };
 
 /** Les sorts d'un sorcier, dans l'ordre des touches. */

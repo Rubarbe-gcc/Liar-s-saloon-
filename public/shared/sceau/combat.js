@@ -23,9 +23,9 @@
  */
 
 import { ARENES, areneValide } from './arenes.js';
-import { FPS, T, MASQUE, ARENE, CORPS, MOUV, DASH, FRAPPE, FELURE, SORTS, TERRITOIRE, MANCHE, PASSIFS, REGLES_T, dureeIntro, hasard, clamp, dist2 } from './regles.js';
+import { FPS, T, MASQUE, ARENE, CORPS, MOUV, DASH, FRAPPE, FELURE, SORTS, TERRITOIRE, MANCHE, PASSIFS, REGLES_T, COMBO, dureeIntro, hasard, clamp, dist2 } from './regles.js';
 import { SORCIER, BOSS, DIFFICULTES } from './sorciers.js';
-import { sortsDe, ROCHER_BOSS } from './sorts.js';
+import { sortsDe, ROCHER_BOSS, PERLE_BOSS } from './sorts.js';
 import { decider, deciderBoss } from './ia.js';
 
 export { FPS, T, SORTS, TERRITOIRE, MANCHE };
@@ -47,7 +47,7 @@ function creerSorcier(id, e, ctrl, niveau) {
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, fx: 0, fy: 1, sol: true, sauts: 0,
     pv, pvMax: pv, dash: DASH.charges + s.mult.dash, dashMax: DASH.charges + s.mult.dash, dashT: 0, iframe: 0,
     action: null, rec: rec0(), lent: 0, lentK: 0, etourdi: 0, jauge: 0, eveil: 0,
-    derImpact: -99, preFelure: -99, suite: 0, suiteFelure: false, chaine: 0, reso: 0, resoT: 0, orbite: null, capture: 0,
+    derImpact: -99, preFelure: -99, suite: 0, suiteFelure: false, chaine: 0, combo: 0, comboT: -999, comboK: '', reso: 0, resoT: 0, orbite: null, capture: 0,
     prec: 0, ia: { t: 0, vu: 0, plan: null, strafe: 1, feuT: 0, boucT: 0, saut: 0, vuAction: 0 },
     stats: { degats: 0, felures: 0, territoires: 0, parades: 0, sorts: 0 },
   };
@@ -125,7 +125,7 @@ function placer(m) {
   m.c.forEach((c, e) => {
     Object.assign(c, { x: 0, y: e === 0 ? -d : d, z: 0, vx: 0, vy: 0, vz: 0, fx: 0, fy: e === 0 ? 1 : -1, sol: true, action: null, etourdi: 0, lent: 0, iframe: 0, dashT: 0, saigne: null });
     c.pv = c.pvMax;
-    if (c.kind === 'sorcier') { c.rec = rec0(); c.dash = c.dashMax; c.eveil = 0; c.suite = 0; c.suiteFelure = false; c.derImpact = -99; c.sauts = 0; c.reso = 0; c.resoT = 0; c.orbite = null; c.capture = 0; }
+    if (c.kind === 'sorcier') { c.rec = rec0(); c.dash = c.dashMax; c.eveil = 0; c.suite = 0; c.suiteFelure = false; c.derImpact = -99; c.combo = 0; c.comboT = -999; c.comboK = ''; c.sauts = 0; c.reso = 0; c.resoT = 0; c.orbite = null; c.capture = 0; }
   });
   m.proj = []; m.murs = []; m.mines = []; m.runes = []; m.ondes = []; m.echos = []; m.zones = [];
   m.territoire = null;
@@ -517,6 +517,15 @@ function toucher(m, src, cible, dg, o = {}) {
   if (possede(m, cible) === 'atelier') dg *= PASSIFS.atelier.recu;
   dg *= (regleDe(m, cible).recu || 1) * (regleDe(m, src).dg || 1);
   if (src.kind === 'boss') dg *= DIFFICULTES[src.diff].dg;
+  // Le combo : une autre attaque que la précédente, assez vite, monte d'un cran.
+  if (src.kind === 'sorcier' && dg > 0 && !o.echo) {
+    const k = o.type || 'coup', vite = m.tj - src.comboT <= COMBO.fenetre;
+    if (!vite) src.combo = 0;
+    else if (k !== src.comboK && src.combo < COMBO.max) { src.combo += 1; ev(m, 'combo', { joueur: src.e, n: src.combo + 1, x: cible.x, y: cible.y, z: cible.z + cible.h + 0.4 }); }
+    src.comboT = m.tj; src.comboK = k;
+    dg *= 1 + src.combo * COMBO.bonus;
+  }
+  if (cible.combo && dg >= COMBO.casse) cible.combo = 0;
   dg = Math.round(dg * 10) / 10;
   cible.pv = Math.max(0, cible.pv - dg);
   src.stats.degats += dg;
@@ -1352,7 +1361,15 @@ const ATTAQUES = {
   pluie: { armer: 30, fin: 30 },
   charge: { armer: 40, fin: 40 },
   rugir: { armer: 60, fin: 10 },
+  fouet: { armer: 36, fin: 30 },
+  perles: { armer: 32, fin: 30 },
+  foudre: { armer: 34, fin: 34 },
+  aspire: { armer: 30, fin: 80 },
+  plonge: { armer: 54, fin: 40 },
 };
+
+/** Les éventails de perles : des rotations toutes faites (cos, sin), pas de trigonométrie dans le moteur. */
+const EVENTAIL = [[1, 0], [0.9394, 0.3429], [0.9394, -0.3429], [0.7648, 0.6442], [0.7648, -0.6442]];
 
 function boss(m, b) {
   if (!vivant(b)) return;
@@ -1380,6 +1397,12 @@ function boss(m, b) {
     const A = ATTAQUES[k];
     b.action = { k, t: 0, armer: Math.round(A.armer * W / ralenti), fin: A.fin, n: 0 };
     if (k === 'charge') { b.action.dx = b.fx; b.action.dy = b.fy; }
+    if (k === 'plonge') {
+      // Elle s'élève, un cercle marque où elle va retomber : là où est le sorcier.
+      const L = Math.sqrt(p.x * p.x + p.y * p.y), lim = m.R - b.r - 0.5, s = L > lim ? lim / L : 1;
+      b.action.cx = p.x * s; b.action.cy = p.y * s;
+      m.runes.push({ id: nouvelId(m), x: b.action.cx, y: b.action.cy, r: 3, t: b.action.armer, dg: 0, genre: 'plonge' });
+    }
     ev(m, 'boss-arme', { nom: k, x: b.x, y: b.y });
     return;
   }
@@ -1407,6 +1430,67 @@ function boss(m, b) {
       break;
     case 'rocher':
       if (coup || (b.phaseB >= 2 && a.t === a.armer + 22)) projectile(m, b, ROCHER_BOSS, 1);
+      break;
+    case 'fouet':
+      // Un fouet de tentacules au ras du sol, devant elle : on le saute. Phase III : un revers.
+      if (coup || (b.phaseB >= 3 && a.t === a.armer + 16)) {
+        ev(m, 'boss-fouet', { x: b.x, y: b.y, n: a.t === a.armer ? 1 : 2 });
+        const dx = p.x - b.x, dy = p.y - b.y, L = Math.sqrt(dx * dx + dy * dy) || 1;
+        if (L < 5 + p.r && (dx * b.fx + dy * b.fy) / L > -0.3 && p.z < 0.8) {
+          toucher(m, b, p, 16, { type: 'boss', kbx: (dx / L) * 10, kby: (dy / L) * 10, kbz: 4, etourdi: 20, parable: true });
+        }
+        for (const ob of m.decor) if (ob.pv > 0 && dist2(b.x, b.y, ob.x, ob.y) < 5 + ob.r) abimerDecor(m, ob, 30, 1);
+      }
+      break;
+    case 'perles':
+      // Un éventail de perles d'orage qui suivent : on les renvoie au bouclier.
+      if (coup || (b.phaseB >= 3 && a.t === a.armer + 18)) {
+        const n = b.phaseB >= 2 ? 5 : 3, fx = b.fx, fy = b.fy;
+        for (let i = 0; i < n; i++) {
+          const [co, si] = EVENTAIL[i];
+          b.fx = fx * co - fy * si; b.fy = fx * si + fy * co;
+          projectile(m, b, PERLE_BOSS, 0);
+        }
+        b.fx = fx; b.fy = fy;
+        ev(m, 'boss-perles', { x: b.x, y: b.y, n });
+      }
+      break;
+    case 'foudre':
+      // La foudre tombe en ligne, d'elle vers le sorcier et au-delà ; phase III : un cercle autour de lui.
+      if (coup) {
+        const dx = p.x - b.x, dy = p.y - b.y, L = Math.sqrt(dx * dx + dy * dy) || 1;
+        for (let i = 1; i <= 7; i++) {
+          const x = b.x + (dx / L) * (b.r + i * 2.2), y = b.y + (dy / L) * (b.r + i * 2.2);
+          if (x * x + y * y > (m.R - 0.5) * (m.R - 0.5)) break;
+          m.runes.push({ id: nouvelId(m), x, y, r: 1.5, t: Math.round(36 * W) + i * 5, dg: 14, genre: 'foudre' });
+        }
+        if (b.phaseB >= 3) for (const [ox, oy] of [[3, 0], [-3, 0], [0, 3], [0, -3]]) m.runes.push({ id: nouvelId(m), x: p.x + ox, y: p.y + oy, r: 1.5, t: Math.round(60 * W), dg: 14, genre: 'foudre' });
+        ev(m, 'pluie', { n: 7, genre: 'foudre' });
+      }
+      break;
+    case 'aspire':
+      // Elle aspire le sorcier vers elle, puis tout éclate autour d'elle : s'éloigner ou esquiver au bon moment.
+      if (a.t > a.armer && a.t < a.armer + 60 && vivant(p)) {
+        const dx = b.x - p.x, dy = b.y - p.y, L = Math.sqrt(dx * dx + dy * dy) || 1;
+        if (L > b.r + p.r + 0.5) { p.x += (dx / L) * (3 + b.phaseB * 0.6) / FPS; p.y += (dy / L) * (3 + b.phaseB * 0.6) / FPS; }
+        if (a.t === a.armer + 1) ev(m, 'boss-aspire', { x: b.x, y: b.y });
+      }
+      if (a.t === a.armer + 60) {
+        ev(m, 'boss-eclate', { x: b.x, y: b.y });
+        const dx = p.x - b.x, dy = p.y - b.y, L = Math.sqrt(dx * dx + dy * dy) || 1;
+        if (L < 5.5 + p.r) toucher(m, b, p, 24, { type: 'boss', kbx: (dx / L) * 12, kby: (dy / L) * 12, kbz: 6, etourdi: 26 });
+        for (const ob of m.decor) if (ob.pv > 0 && dist2(b.x, b.y, ob.x, ob.y) < 5.5 + ob.r) abimerDecor(m, ob, 50, 1);
+      }
+      break;
+    case 'plonge':
+      if (coup) {
+        b.x = a.cx; b.y = a.cy; b.vx = 0; b.vy = 0;
+        ev(m, 'boss-plonge', { x: b.x, y: b.y });
+        const dx = p.x - b.x, dy = p.y - b.y, L = Math.sqrt(dx * dx + dy * dy) || 1;
+        if (L < 3 + p.r && p.z < 2) toucher(m, b, p, 24, { type: 'boss', kbx: (dx / L) * 11, kby: (dy / L) * 11, kbz: 6, etourdi: 26 });
+        m.ondes.push({ id: nouvelId(m), e: 1, x: b.x, y: b.y, r: 3, v: 11, dg: 10, touche: false, portee: 12 });
+        for (const ob of m.decor) if (ob.pv > 0 && dist2(b.x, b.y, ob.x, ob.y) < 3 + ob.r) abimerDecor(m, ob, 60, 1);
+      }
       break;
     case 'pluie':
       if (coup) {
@@ -1438,7 +1522,7 @@ function boss(m, b) {
       break;
     default:
   }
-  if (a.t >= a.armer + a.fin + (a.k === 'onde' && b.phaseB >= 3 ? 24 : 0) + (a.k === 'rocher' && b.phaseB >= 2 ? 22 : 0)) {
+  if (a.t >= a.armer + a.fin + (a.k === 'onde' && b.phaseB >= 3 ? 24 : 0) + (a.k === 'rocher' && b.phaseB >= 2 ? 22 : 0) + ((a.k === 'fouet' || a.k === 'perles') && b.phaseB >= 3 ? 18 : 0)) {
     b.action = null;
     b.attente = Math.round((50 - b.phaseB * 8) * W);
   }
@@ -1467,9 +1551,9 @@ function majBossObjets(m) {
   for (const r of m.runes) {
     r.t -= 1;
     if (r.t > 0) { garder.push(r); continue; }
-    ev(m, 'rune-boom', { n: r.id, x: r.x, y: r.y });
-    if (vivant(p) && dist2(r.x, r.y, p.x, p.y) < r.r + p.r && p.z < 2) toucher(m, b, p, r.dg, { type: 'boss', kbz: 6, etourdi: 16 });
-    for (const ob of m.decor) if (ob.pv > 0 && dist2(r.x, r.y, ob.x, ob.y) < r.r + ob.r) abimerDecor(m, ob, 30, 1);
+    ev(m, 'rune-boom', { n: r.id, x: r.x, y: r.y, genre: r.genre || '' });
+    if (r.dg > 0 && vivant(p) && dist2(r.x, r.y, p.x, p.y) < r.r + p.r && p.z < 2) toucher(m, b, p, r.dg, { type: 'boss', kbz: 6, etourdi: 16 });
+    if (r.dg > 0) for (const ob of m.decor) if (ob.pv > 0 && dist2(r.x, r.y, ob.x, ob.y) < r.r + ob.r) abimerDecor(m, ob, 30, 1);
   }
   m.runes = garder;
 }

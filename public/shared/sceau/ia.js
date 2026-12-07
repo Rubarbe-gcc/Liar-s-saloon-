@@ -133,9 +133,17 @@ export function decider(m, c) {
 /** L'attaque suivante d'un boss (selon la distance et sa phase). */
 export function deciderBoss(m, b, d) {
   const ph = b.phaseB;
-  const opts = d < 5.5 ? [['poing', 3], ['onde', 2]] : [['rocher', 3], ['onde', 2]];
-  if (d >= 5.5 && ph >= 2) opts.push(['pluie', 2]);
-  if (d >= 5.5 && ph >= 3) opts.push(['charge', 2.5]);
+  let opts;
+  if (b.id === 'meduse') {
+    // Nébuline : le fouet de près, les perles de loin ; la foudre et l'aspiration ensuite, le plongeon partout à la fin.
+    opts = d < 5 ? [['fouet', 3], ['perles', 1]] : [['perles', 3], ['plonge', ph >= 2 ? 1.5 : 0.8]];
+    if (ph >= 2) opts.push(['foudre', 2], ['aspire', d < 9 ? 1.6 : 0.6]);
+    if (ph >= 3) opts.push(['plonge', 1.2], ['foudre', 1]);
+  } else {
+    opts = d < 5.5 ? [['poing', 3], ['onde', 2]] : [['rocher', 3], ['onde', 2]];
+    if (d >= 5.5 && ph >= 2) opts.push(['pluie', 2]);
+    if (d >= 5.5 && ph >= 3) opts.push(['charge', 2.5]);
+  }
   const liste = opts.filter(([k]) => k !== b.derniere || opts.length === 1);
   let total = 0;
   for (const [, p] of liste) total += p;

@@ -20,9 +20,9 @@
  *   → creer { nom, stade }             ← salle { code, n: 0, stade }
  *   → rapide { nom }                   ← salle { code, n: 0, rapide: true } (on attend), ou salon (un adversaire attendait)
  *   → rejoindre { code, nom }          ← salon { n, code, noms, equipes, prets, stade } (aux deux)
- *   → equipe { equipe }                ← salon (aux deux), ou erreur si l'autre l'a déjà prise
+ *   → equipe { equipe, tenue }         ← salon (aux deux), ou erreur si l'autre l'a déjà prise ; tenue : true = la seconde tenue (affichage seulement)
  *   → pret { pret }                    ← salon (aux deux), puis debut quand les deux sont prêts
- *   ← debut { n, graine, equipes, noms, stade, manche } (aux deux)
+ *   ← debut { n, graine, equipes, tenues, noms, stade, manche } (aux deux)
  *   → stade { stade }                  ← stade { stade } (aux deux) : l'hôte choisit le stade (avant un match, ou pour la revanche)
  *   → entrees { f, e[], fc, vu, av }   ← entrees (à l'autre) : ses touches, et où il en est
  *   → hash { f, h }                    ← hash { f, h } (à l'autre : repérer une désynchronisation)
@@ -77,7 +77,7 @@ export function handleOpen(conn) {
 
 /** Où en est le salon (les équipes choisies, qui est prêt) : à chacun des deux. */
 function salon(s) {
-  s.joueurs.forEach((j, n) => envoyer(j, { t: 'salon', n, code: s.code, noms: s.noms, equipes: s.equipes, prets: s.prets, stade: s.stade }));
+  s.joueurs.forEach((j, n) => envoyer(j, { t: 'salon', n, code: s.code, noms: s.noms, equipes: s.equipes, tenues: s.tenues || [false, false], prets: s.prets, stade: s.stade }));
 }
 
 function demarrer(s) {
@@ -87,7 +87,7 @@ function demarrer(s) {
   s.manche += 1;
   s.vu = Date.now();
   const stade = s.stade === 'hasard' ? ARENES_IDS[rnd(ARENES_IDS.length)] : s.stade;
-  s.joueurs.forEach((j, n) => envoyer(j, { t: 'debut', n, graine: s.graine, equipes: s.equipes, noms: s.noms, stade, manche: s.manche }));
+  s.joueurs.forEach((j, n) => envoyer(j, { t: 'debut', n, graine: s.graine, equipes: s.equipes, tenues: s.tenues || [false, false], noms: s.noms, stade, manche: s.manche }));
 }
 
 function quitter(c) {
@@ -137,7 +137,7 @@ export function handleMessage(conn, m) {
       }
       quitter(c);
       const code = nouveauCode();
-      salles.set(code, { code, rapide: true, joueurs: [c, null], equipes: [null, null], prets: [false, false], enJeu: false, noms: [nettoyerNom(m.nom), null], stade: 'hasard', manche: 0, graine: 0, revanche: [false, false], cree: Date.now(), vu: Date.now() });
+      salles.set(code, { code, rapide: true, joueurs: [c, null], equipes: [null, null], tenues: [false, false], prets: [false, false], enJeu: false, noms: [nettoyerNom(m.nom), null], stade: 'hasard', manche: 0, graine: 0, revanche: [false, false], cree: Date.now(), vu: Date.now() });
       c.code = code;
       c.n = 0;
       fileRapide = c;
@@ -146,7 +146,7 @@ export function handleMessage(conn, m) {
     case 'creer': {
       quitter(c);
       const code = nouveauCode();
-      const salle = { code, joueurs: [c, null], equipes: [null, null], prets: [false, false], enJeu: false, noms: [nettoyerNom(m.nom), null], stade: stadeValide(m.stade), manche: 0, graine: 0, revanche: [false, false], cree: Date.now(), vu: Date.now() };
+      const salle = { code, joueurs: [c, null], equipes: [null, null], tenues: [false, false], prets: [false, false], enJeu: false, noms: [nettoyerNom(m.nom), null], stade: stadeValide(m.stade), manche: 0, graine: 0, revanche: [false, false], cree: Date.now(), vu: Date.now() };
       salles.set(code, salle);
       c.code = code;
       c.n = 0;
@@ -171,6 +171,7 @@ export function handleMessage(conn, m) {
       if (!id) return;
       if (s.equipes[1 - c.n] === id) return envoyer(c, { t: 'erreur', msg: 'Ton adversaire a déjà pris ce sorcier.' });
       s.equipes[c.n] = id;
+      (s.tenues ||= [false, false])[c.n] = m.tenue === true;
       s.prets[c.n] = false;
       return salon(s);
     }

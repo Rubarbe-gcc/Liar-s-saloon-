@@ -130,6 +130,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .plaque { display: flex; gap: 8px; align-items: center; background: linear-gradient(90deg, rgba(7, 6, 26, .85), rgba(7, 6, 26, .55)); border: 1px solid color-mix(in srgb, var(--c1, #555) 50%, transparent); border-radius: 12px; padding: 6px 10px; }
 .plaque.p1 { flex-direction: row-reverse; text-align: right; background: linear-gradient(270deg, rgba(7, 6, 26, .85), rgba(7, 6, 26, .55)); }
 .plaque .infos { flex: 1; min-width: 0; }
+.plaque { position: relative; }
+.plaque .combo { position: absolute; top: 100%; margin-top: 4px; left: 10px; font: 900 15px/1 system-ui, sans-serif; letter-spacing: .06em; color: #fff; text-shadow: 0 0 8px var(--c1, #fff), 0 2px 0 rgba(0, 0, 0, .6); pointer-events: none; }
+.plaque.p1 .combo { left: auto; right: 10px; }
+.plaque .combo.fort { color: #ffd23a; font-size: 18px; animation: combo-vibre .25s ease-in-out infinite alternate; }
+@keyframes combo-vibre { from { transform: scale(1); } to { transform: scale(1.12); } }
 .plaque b { display: block; font-family: var(--titre); font-size: .85em; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .barre { position: relative; height: 12px; border-radius: 4px; background: rgba(255, 255, 255, .1); margin-top: 4px; overflow: hidden; }
 .barre i { position: absolute; top: 0; bottom: 0; left: 0; width: 100%; }

@@ -361,4 +361,10 @@ export const BOSS = {
     couleurs: { pierre: '#77705f', mousse: '#4d6b30', rune: '#ffb347' },
     texte: 'Un géant de pierres levées, réveillé par les runes gravées dans ses os. Saute ses ondes, renvoie ses rochers au bouclier.',
   },
+  meduse: {
+    id: 'meduse', nom: 'Nébuline', titre: 'la Méduse d’Orage',
+    pv: [1000, 1450, 2000], r: 2.2, h: 6, vitesse: 2.7, vole: true,
+    couleurs: { pierre: '#3a2a6a', mousse: '#c8a0ff', rune: '#8ff4ff', cloche: '#7a5cff' },
+    texte: 'Une méduse géante née d’un nuage d’orage. Saute son fouet, renvoie ses perles au bouclier, et quand elle t’aspire, esquive au dernier moment.',
+  },
 };

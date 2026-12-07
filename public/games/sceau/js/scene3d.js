@@ -22,7 +22,7 @@ import { themeDe, textureSol, decorLointain, flottants as creerFlottants, bouger
 const LOOKS = {
   feu: ['#fff1b0', '#ff7a1a'], etincelle: ['#fff3a0', '#ff9a2a'], flamme: ['#ffd36a', '#ff5a10'], braise: ['#ffd36a', '#ff5a10'],
   givre: ['#dff8ff', '#7fe0ff'], aiguille: ['#effcff', '#9fe9ff'], glace: ['#dff8ff', '#7fd8ff'],
-  pierre: ['#a89c88', '#ffb347'], rocher: ['#8a7d68', '#ff8a2a'], meteore: ['#ffe0c0', '#ff6ad8'],
+  pierre: ['#a89c88', '#ffb347'], rocher: ['#8a7d68', '#ff8a2a'], perle: ['#effeff', '#8ff4ff'], meteore: ['#ffe0c0', '#ff6ad8'],
   encre: ['#2a1640', '#b04aff'], foudre: ['#ffffff', '#7fd8ff'], statique: ['#e8fbff', '#5ac8ff'],
   onde: ['#fff1c0', '#ffc94a'], gravite: ['#e8d8ff', '#9a6aff'], puits: ['#c8b0ff', '#6a3aff'],
   eclat: ['#f0fffa', '#9ffcd8'], prisme: ['#ffffff', '#ffb8f0'], miroir: ['#e8fffa', '#b8fff0'],
@@ -324,7 +324,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
     scene.add(g);
     return g;
   }
-  const FAMILLE = { feu: 'boule', etincelle: 'boule', encre: 'boule', givre: 'pointe', aiguille: 'pointe', eclat: 'pointe', pierre: 'roc', rocher: 'roc', meteore: 'roc', glaise: 'roc', lame: 'croissant', epee: 'epee', portail: 'anneau', epine: 'pointe', sable: 'boule', horloge: 'anneau', loup: 'boule', vent: 'croissant', ombre: 'pointe', fer: 'pointe', plume: 'pointe', papier: 'pointe', carte: 'pointe', chaine: 'anneau', corbeau: 'boule' };
+  const FAMILLE = { perle: 'boule', feu: 'boule', etincelle: 'boule', encre: 'boule', givre: 'pointe', aiguille: 'pointe', eclat: 'pointe', pierre: 'roc', rocher: 'roc', meteore: 'roc', glaise: 'roc', lame: 'croissant', epee: 'epee', portail: 'anneau', epine: 'pointe', sable: 'boule', horloge: 'anneau', loup: 'boule', vent: 'croissant', ombre: 'pointe', fer: 'pointe', plume: 'pointe', papier: 'pointe', carte: 'pointe', chaine: 'anneau', corbeau: 'boule' };
   function nouveauProj(p) {
     const g = new THREE.Group();
     const lk = look(p.k);
@@ -376,8 +376,9 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
   }
   function nouvelleRune(r) {
     const g = new THREE.Group();
-    const anneau = new THREE.Mesh(new THREE.RingGeometry(r.r - 0.12, r.r, 40), new THREE.MeshBasicMaterial({ color: '#ff6a2a', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
-    const rempli = new THREE.Mesh(new THREE.CircleGeometry(r.r, 40), new THREE.MeshBasicMaterial({ map: textureSceau(), color: '#ff6a2a', transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const cr = r.genre === 'plonge' ? '#c8a0ff' : r.genre === 'foudre' ? '#8ff4ff' : '#ff6a2a';
+    const anneau = new THREE.Mesh(new THREE.RingGeometry(r.r - 0.12, r.r, 40), new THREE.MeshBasicMaterial({ color: cr, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+    const rempli = new THREE.Mesh(new THREE.CircleGeometry(r.r, 40), new THREE.MeshBasicMaterial({ map: textureSceau(), color: cr, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
     anneau.rotation.x = rempli.rotation.x = -Math.PI / 2;
     anneau.position.y = 0.06; rempli.position.y = 0.05;
     g.add(anneau, rempli);
@@ -927,8 +928,19 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
           else { fx.gerbe(ici.clone().setY(0.3), 18, { vitesse: 4, couleurs: ['#3a6a20', '#6aa040', '#ff5a9a'], taille: 0.22, vie: 0.6, haut: 6 }); secouer(0.15); }
           break;
         case 'brule': fx.gerbe(ici.clone().setY(0.6), 8, { vitesse: 2, couleurs: ['#ff7a1a', '#ffd36a'], taille: 0.25, vie: 0.5, haut: 2 }); break;
-        case 'onde': fx.debris(ici, 6, '#77705f', { taille: 0.9 }); fx.anneau(ici.clone().setY(0.1), { couleur: '#c8a070', rayon: 2.5, duree: 0.35 }); secouer(0.6); break;
-        case 'rune-boom': fx.eclair(ici.clone().setY(16), ici.clone().setY(0), '#ffb347', { epaisseur: 0.3, duree: 0.3 }); fx.gerbe(ici.clone().setY(0.5), 50, { vitesse: 9, couleurs: ['#ffb347', '#ff6a2a'], taille: 0.5, vie: 0.6, haut: 6 }); fx.anneau(ici.clone().setY(0.1), { couleur: '#ff6a2a', rayon: 3, duree: 0.4 }); secouer(0.35); break;
+        case 'onde':
+          if (mm.c[1]?.id === 'meduse') { fx.anneau(ici.clone().setY(0.1), { couleur: '#8ff4ff', rayon: 3, duree: 0.35 }); secouer(0.4); break; }
+          fx.debris(ici, 6, '#77705f', { taille: 0.9 }); fx.anneau(ici.clone().setY(0.1), { couleur: '#c8a070', rayon: 2.5, duree: 0.35 }); secouer(0.6); break;
+        case 'boss-fouet': fx.anneau(ici.clone().setY(0.2), { couleur: '#c8a0ff', rayon: 5.5, duree: 0.35 }); fx.gerbe(ici.clone().setY(0.4), 40, { vitesse: 9, couleurs: ['#c8a0ff', '#8ff4ff'], taille: 0.3, vie: 0.5 }); secouer(0.5); break;
+        case 'boss-perles': fx.gerbe(ici.clone().setY(4.5), 30, { vitesse: 5, couleurs: ['#effeff', '#8ff4ff'], taille: 0.35, vie: 0.5 }); break;
+        case 'boss-aspire': fx.anneau(ici.clone().setY(0.15), { couleur: '#8ff4ff', rayon: 1, depart: 9, duree: 1, opacite: 0.7 }); fx.anneau(ici.clone().setY(0.15), { couleur: '#c8a0ff', rayon: 1, depart: 6, duree: 0.8, opacite: 0.7 }); break;
+        case 'boss-eclate': fx.anneau(ici.clone().setY(0.2), { couleur: '#8ff4ff', rayon: 6.5, duree: 0.45 }); fx.eclat(ici.clone().setY(4), '#8ff4ff', 110, 0.6, 30); fx.gerbe(ici.clone().setY(2), 80, { vitesse: 12, couleurs: ['#effeff', '#8ff4ff', '#c8a0ff'], taille: 0.4, vie: 0.6 }); secouer(0.9); break;
+        case 'boss-plonge': fx.anneau(ici.clone().setY(0.1), { couleur: '#c8a0ff', rayon: 5, duree: 0.5 }); fx.gerbe(ici.clone().setY(0.5), 70, { vitesse: 10, couleurs: ['#c8a0ff', '#8ff4ff', '#ffffff'], taille: 0.45, vie: 0.7, haut: 5 }); secouer(1); break;
+        case 'combo': if (e.n >= 3) fx.anneau(vers3d(e.x, e.y, e.z), { couleur: e.n >= 4 ? '#ffd23a' : '#ffffff', rayon: 1.6 + e.n * 0.3, duree: 0.35, plat: false, face: camera.position }); break;
+        case 'rune-boom':
+          if (e.genre === 'plonge') break;
+          if (e.genre === 'foudre') { fx.eclair(ici.clone().setY(16), ici.clone().setY(0), '#8ff4ff', { epaisseur: 0.25, duree: 0.25 }); fx.gerbe(ici.clone().setY(0.5), 30, { vitesse: 8, couleurs: ['#effeff', '#8ff4ff'], taille: 0.4, vie: 0.5, haut: 5 }); fx.anneau(ici.clone().setY(0.1), { couleur: '#8ff4ff', rayon: 2, duree: 0.3 }); secouer(0.25); break;
+          } fx.eclair(ici.clone().setY(16), ici.clone().setY(0), '#ffb347', { epaisseur: 0.3, duree: 0.3 }); fx.gerbe(ici.clone().setY(0.5), 50, { vitesse: 9, couleurs: ['#ffb347', '#ff6a2a'], taille: 0.5, vie: 0.6, haut: 6 }); fx.anneau(ici.clone().setY(0.1), { couleur: '#ff6a2a', rayon: 3, duree: 0.4 }); secouer(0.35); break;
         case 'boss-poing': fx.anneau(ici.clone().setY(0.1), { couleur: '#ffb347', rayon: 4.5, duree: 0.45 }); fx.debris(ici, 12, '#77705f', { taille: 1.2, vitesse: 8 }); fx.gerbe(ici.clone().setY(0.3), 40, { vitesse: 6, couleur: '#a89c88', taille: 0.9, vie: 0.8, alpha: 0.4 }); secouer(0.9); break;
         case 'boss-mur': fx.debris(ici, 10, '#77705f', { taille: 1.2 }); secouer(0.7); break;
         case 'boss-sonne': fx.gerbe(ici.clone().setY(5), 50, { vitesse: 8, couleur: '#ffffff', taille: 0.5, vie: 0.5 }); break;

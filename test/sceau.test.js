@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { creerCombat, pas, empreinte, simuler, reparerDecor, T, SORTS, TERRITOIRE, MANCHE } from '../public/shared/sceau/combat.js';
 import { SORCIERS, SORCIER, TERRITOIRES, BOSS } from '../public/shared/sceau/sorciers.js';
 import { SORTS_PERSO } from '../public/shared/sceau/sorts.js';
-import { FELURE, PASSIFS, REGLES_T } from '../public/shared/sceau/regles.js';
+import { FELURE, PASSIFS, REGLES_T, COMBO } from '../public/shared/sceau/regles.js';
 import { creerSession } from '../public/shared/rollback.js';
 import * as serveur from '../server/sceau.js';
 import { creerChemin, TENUES, FINS, RIVAUX, tenueDe } from '../public/games/sceau/js/arcade.js';
@@ -267,10 +267,10 @@ test('le boss : ses ondes se sautent, son rocher se renvoie', () => {
   assert.ok(m.c[1].pv <= pv - 50, `${pv} → ${m.c[1].pv}`);
 });
 
-test('le boss à trois difficultés va au bout', () => {
-  for (const d of [0, 1, 2]) {
-    const m = simuler({ mode: 'boss', sorciers: ['selene'], difficulte: d, graine: 11 });
-    assert.equal(m.phase, 'fin');
+test('les deux boss, à trois difficultés, vont au bout', () => {
+  for (const boss of Object.keys(BOSS)) for (const d of [0, 1, 2]) {
+    const m = simuler({ mode: 'boss', sorciers: ['selene'], boss, difficulte: d, graine: 11 });
+    assert.equal(m.phase, 'fin', boss + ' ' + d);
   }
 });
 
@@ -341,10 +341,11 @@ test('le serveur : salle à code, sorciers, prêts, touches sur 14 bits', () => 
   b.dit({ t: 'equipe', equipe: 'ysolde' });
   assert.match(b.dernier('erreur').msg, /sorcier/);
   b.dit({ t: 'equipe', equipe: 'pas-un-sorcier' });
-  b.dit({ t: 'equipe', equipe: 'maelle' });
+  b.dit({ t: 'equipe', equipe: 'maelle', tenue: true });
   a.dit({ t: 'pret' }); b.dit({ t: 'pret' });
   const d = a.dernier('debut');
   assert.deepEqual(d.equipes, ['ysolde', 'maelle']);
+  assert.deepEqual(d.tenues, [false, true], 'la tenue de chacun');
   assert.equal(d.g, 'sceau');
   a.dit({ t: 'entrees', f: 10, e: [T.U | T.I, 0xffff] });
   assert.deepEqual(b.dernier('entrees').e, [T.U | T.I, 0x3fff]);
@@ -635,7 +636,7 @@ test('Chemin des Sceaux : quatre adversaires différents, jamais soi-même, puis
       const ids = ch.etapes.slice(0, 4).map((e) => e.id);
       assert.equal(new Set(ids).size, 4);
       assert.ok(!ids.includes(s.id));
-      assert.deepEqual(ch.etapes[4], { k: 'boss', id: 'megalithe', diff: d });
+      assert.ok(ch.etapes[4].k === 'boss' && BOSS[ch.etapes[4].id] && ch.etapes[4].diff === d);
       for (const e of ch.etapes.slice(0, 4)) assert.ok(e.niveau >= 0 && e.niveau <= 2);
       // Le rival attend au quatrième duel, et lui seul.
       assert.equal(ch.etapes[3].id, RIVAUX[s.id].id);
@@ -680,4 +681,50 @@ test('les seize Territoires à règles (REGLES_T) : chacun agit et le combat res
     if (rt.lentK) assert.ok(m.c[1].lentK > 0, `${k} : l’autre est ralenti`);
     if (rt.brule || rt.pluie || rt.piege) assert.ok(m.c[1].pv < m.c[1].pvMax, `${k} : l’autre est touché`);
   }
+});
+
+test('Nébuline : le fouet se saute, la perle se renvoie, le plongeon retombe sur la marque', () => {
+  const boss = (k, ecart = 4) => {
+    const m = creerCombat({ mode: 'boss', sorciers: ['ysolde'], controles: ['humain'], boss: 'meduse', difficulte: 1, graine: 5 });
+    m.phase = 'combat'; m.decor = [];
+    m.c[0].x = 0; m.c[0].y = -ecart / 2; m.c[1].x = 0; m.c[1].y = ecart / 2; m.c[1].fx = 0; m.c[1].fy = -1;
+    m.c[1].attente = 0; m.c[1].action = { k, t: 0, armer: 20, fin: 30, n: 0 };
+    return m;
+  };
+  // Le fouet : touché au sol, raté en l'air.
+  let m = boss('fouet');
+  jouer(m, 25);
+  assert.ok(m.c[0].pv < m.c[0].pvMax, 'fouetté');
+  m = boss('fouet');
+  jouer(m, 25, (i) => (i === 10 ? T.J : 0));
+  assert.equal(m.c[0].pv, m.c[0].pvMax, 'sauté');
+  // Les perles : renvoyées au bouclier, elles sonnent la méduse.
+  m = boss('perles', 9);
+  const evs = jouer(m, 120, () => (m.proj.some((p) => p.e === 1 && Math.sqrt((p.x - m.c[0].x) ** 2 + (p.y - m.c[0].y) ** 2) < 1.9) ? T.B : 0));
+  assert.ok(evs.some((e) => e.type === 'boss-perles'));
+  assert.ok(evs.some((e) => e.type === 'boss-sonne') || evs.some((e) => e.type === 'parade'), 'une perle parée');
+  // Le plongeon : la marque, puis elle retombe dessus.
+  m = boss('plonge', 10);
+  m.c[1].action = null; m.c[1].attente = 0;
+  m.c[1].derniere = 'x';
+  let vu = null;
+  for (let i = 0; i < 400 && !vu; i++) { for (const e of pas(m, [0, 0])) if (e.type === 'boss-plonge') vu = e; if (m.c[1].action && m.c[1].action.k !== 'plonge') { m.c[1].action = null; m.c[1].attente = 0; } }
+  if (vu) assert.ok(Math.abs(vu.x - m.c[1].x) < 0.01 && Math.abs(vu.y - m.c[1].y) < 0.01);
+});
+
+test('les combos : une autre attaque, assez vite, monte le combo et les dégâts ; un gros coup reçu le casse', () => {
+  const m = face(2, ['corentin', 'tobias']);
+  const c = m.c[0];
+  // La frappe puis un éclair : le combo monte.
+  jouer(m, 30, (i) => (i === 0 ? T.A : 0));
+  assert.ok(m.c[1].pv < m.c[1].pvMax, 'frappé');
+  const avant = m.c[1].pv;
+  const evs = jouer(m, 20, (i) => (i === 0 ? T.E : 0));
+  assert.ok(evs.some((e) => e.type === 'combo' && e.joueur === 0 && e.n === 2), 'combo ×2');
+  assert.equal(c.combo, 1);
+  assert.ok(avant - m.c[1].pv > 0);
+  // Trop tard : le combo retombe.
+  jouer(m, COMBO.fenetre + 5);
+  jouer(m, 30, (i) => (i === 0 ? T.A : 0));
+  assert.equal(c.combo, 0, 'retombé');
 });

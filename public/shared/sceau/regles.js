@@ -98,6 +98,9 @@ export const PASSIFS = {
  * Pour l'adversaire : lentK (ralenti), brule { toutes, dg } (dégâts réguliers), attire (m/s vers le sorcier ; négatif : repoussé),
  * pluie { toutes, dg, look, bord (sort du bord, sinon tombe du ciel), v, guide, r, etourdi, kb, lent, lentK }, piege { toutes, dg, look } (une mine sous lui).
  */
+/** Les combos : chaque coup qui touche avec une autre attaque que le précédent, moins de `fenetre` images après, monte le combo d'un cran ; chaque cran ajoute `bonus` aux dégâts (jusqu'à `max` crans). Un coup de 8 dégâts ou plus reçu le casse. */
+export const COMBO = { fenetre: 80, bonus: 0.1, max: 3, casse: 8 };
+
 export const REGLES_T = {
   zenith: { rec: 0.7, pluie: { toutes: 55, dg: 5, look: 'soleil', v: 28, r: 0.5, etourdi: 14, kb: 2 } },
   tempete: { vitesse: 1.2, attire: -1.6, pluie: { toutes: 60, dg: 4, look: 'vent', bord: true, v: 20, guide: 0.04, r: 0.35, kb: 6 } },

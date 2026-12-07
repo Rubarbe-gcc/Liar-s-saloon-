@@ -11,7 +11,7 @@ import { SORCIERS, SORCIER, BOSS, DIFFICULTES, TERRITOIRES } from '../../../shar
 import { sortsDe } from '../../../shared/sceau/sorts.js';
 import { creerCombat, pas, chronoTexte, tempsTexte, reparerDecor, FPS, MANCHE, TERRITOIRE } from '../../../shared/sceau/combat.js';
 import { NIVEAUX } from '../../../shared/sceau/ia.js';
-import { CINE } from '../../../shared/sceau/regles.js';
+import { CINE, COMBO } from '../../../shared/sceau/regles.js';
 import { creerScene } from './scene3d.js';
 import * as son from './sons.js';
 import * as touches from './touches.js';
@@ -37,10 +37,11 @@ function aller(nom) {
 /* ------------------------------------------------------------------ */
 
 const CLE = 'sceau.config';
-const conf = { moi: 'ysolde', lui: 'corentin', niveau: 1, diff: 1, adv: 'mannequin', arene: 'hasard', tenue: {}, qualite: matchMedia('(pointer: coarse)').matches ? 'moyenne' : 'haute' };
+const conf = { moi: 'ysolde', lui: 'corentin', boss: 'megalithe', niveau: 1, diff: 1, adv: 'mannequin', arene: 'hasard', tenue: {}, qualite: matchMedia('(pointer: coarse)').matches ? 'moyenne' : 'haute' };
 try { Object.assign(conf, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch { /* ignore */ }
 if (!SORCIER[conf.moi]) conf.moi = 'ysolde';
 if (!SORCIER[conf.lui]) conf.lui = 'corentin';
+if (!BOSS[conf.boss]) conf.boss = 'megalithe';
 if (!conf.tenue || typeof conf.tenue !== 'object') conf.tenue = {};
 if (conf.arene !== 'hasard' && !ARENES[conf.arene]) conf.arene = 'hasard';
 /** L'arène du combat : celle choisie, ou une au hasard. */
@@ -133,6 +134,7 @@ function portrait(s, taille = 56) {
 }
 function portraitBoss(b, taille = 56) {
   const c = b.couleurs;
+  if (b.id === 'meduse') return `<svg viewBox="0 0 64 64" width="${taille}" height="${taille}" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#0c0a24"/><path d="M10 34 Q12 10 32 10 Q52 10 54 34 Z" fill="${c.cloche}" opacity=".85"/><path d="M10 34 Q32 40 54 34" stroke="${c.rune}" stroke-width="2.5" fill="none"/><circle cx="32" cy="24" r="5" fill="${c.rune}"/><rect x="22" y="28" width="6" height="2" fill="#fff"/><rect x="36" y="28" width="6" height="2" fill="#fff"/>${[14, 22, 30, 38, 46].map((x, i) => `<path d="M${x + 2} 36 q${i % 2 ? 4 : -4} 8 0 14 q${i % 2 ? -4 : 4} 6 0 10" stroke="${c.mousse}" stroke-width="2.5" fill="none"/>`).join('')}</svg>`;
   return `<svg viewBox="0 0 64 64" width="${taille}" height="${taille}" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#1a140c"/><rect x="18" y="14" width="28" height="30" rx="3" fill="${c.pierre}"/><rect x="14" y="40" width="36" height="24" fill="${c.pierre}"/>
     <rect x="23" y="25" width="7" height="3" fill="${c.rune}"/><rect x="34" y="25" width="7" height="3" fill="${c.rune}"/><path d="M28 52 L32 46 L36 52 L32 58Z" fill="${c.rune}"/><rect x="18" y="12" width="28" height="4" fill="${c.mousse}"/></svg>`;
 }
@@ -170,13 +172,13 @@ function rendreChoix() {
   const mode = choix.mode;
   const deux = mode === 'duel' || (mode === 'bac' && conf.adv === 'sorcier');
   if (!deux) choix.pour = 'moi';
-  $('choix-titre').textContent = { duel: 'Duel', boss: 'Boss : Mégalithe', bac: 'Bac à sable', arcade: 'Le Chemin des Sceaux' }[mode];
+  $('choix-titre').textContent = { duel: 'Duel', boss: `Boss : ${BOSS[conf.boss].nom}`, bac: 'Bac à sable', arcade: 'Le Chemin des Sceaux' }[mode];
   carteDuel($('duel-moi'), conf.moi, 'Toi', altDe(conf.moi));
   $('duel-moi').classList.toggle('choisi', choix.pour === 'moi' && deux);
   $('duel-lui').classList.toggle('cache', !deux && mode !== 'boss');
   $('vs').classList.toggle('cache', !deux && mode !== 'boss');
   if (mode === 'boss') {
-    const b = BOSS.megalithe;
+    const b = BOSS[conf.boss];
     $('duel-lui').style.setProperty('--c1', b.couleurs.rune);
     $('duel-lui').innerHTML = `${portraitBoss(b, 52)}<span><span class="role">Boss</span><span class="nom">${b.nom}</span><small>${b.titre}</small></span>`;
     $('duel-lui').classList.remove('choisi');
@@ -184,7 +186,7 @@ function rendreChoix() {
     carteDuel($('duel-lui'), conf.lui, 'Adversaire');
     $('duel-lui').classList.toggle('choisi', choix.pour === 'lui');
   }
-  $('choix-consigne').textContent = mode === 'arcade' ? 'Quatre sorciers tirés au sort, de plus en plus forts, puis le Mégalithe. Au bout : la fin de ton sorcier et sa seconde tenue.' : mode === 'boss' ? BOSS.megalithe.texte : deux ? (choix.pour === 'moi' ? 'Choisis ton sorcier (touche une carte du haut pour choisir l’adversaire).' : 'Choisis le sorcier de l’adversaire.') : 'Choisis ton sorcier : rien ici ne compte, tout se casse.';
+  $('choix-consigne').textContent = mode === 'arcade' ? 'Quatre sorciers tirés au sort, de plus en plus forts, puis un des deux boss. Au bout : la fin de ton sorcier et sa seconde tenue.' : mode === 'boss' ? BOSS[conf.boss].texte : deux ? (choix.pour === 'moi' ? 'Choisis ton sorcier (touche une carte du haut pour choisir l’adversaire).' : 'Choisis le sorcier de l’adversaire.') : 'Choisis ton sorcier : rien ici ne compte, tout se casse.';
   $('grille').innerHTML = SORCIERS.map((s) => {
     const a = conf.moi === s.id, b = deux && conf.lui === s.id;
     const fait = cheminsAccomplis()[s.id] != null;
@@ -194,8 +196,9 @@ function rendreChoix() {
   let opts = '';
   if (mode === 'duel' || (mode === 'bac' && conf.adv === 'sorcier')) opts += `<div class="option"><span>Ordinateur</span>${segments('seg-niveau', NIVEAUX.map((n, i) => [i, n.nom]), conf.niveau)}</div>`;
   if (mode === 'boss') {
+    opts += `<div class="option"><span>Boss</span>${segments('seg-boss', Object.values(BOSS).map((x) => [x.id, x.nom]), conf.boss)}</div>`;
     opts += `<div class="option"><span>Difficulté</span>${segments('seg-diff', DIFFICULTES.map((d, i) => [i, d.nom]), conf.diff)}</div>`;
-    opts += `<div class="option"><span>Meilleurs temps</span><span class="record">${DIFFICULTES.map((d, i) => `${d.nom} : ${recordDe('megalithe', i) ? tempsTexte(recordDe('megalithe', i)) : '—'}`).join(' · ')}</span></div>`;
+    opts += `<div class="option"><span>Meilleurs temps</span><span class="record">${DIFFICULTES.map((d, i) => `${d.nom} : ${recordDe(conf.boss, i) ? tempsTexte(recordDe(conf.boss, i)) : '—'}`).join(' · ')}</span></div>`;
   }
   if (mode === 'arcade') {
     opts += `<div class="option"><span>Difficulté</span>${segments('seg-diff', DIFFICULTES.map((d, i) => [i, d.nom]), conf.diff)}</div>`;
@@ -210,7 +213,7 @@ function rendreChoix() {
   if (mode !== 'arcade') opts += `<div class="option"><span>Arène</span>${menuArenes('sel-arene', conf.arene)}<span class="record">${ARENES[conf.arene]?.lieu || 'Une des dix arènes, tirée au sort.'}</span></div>`;
   if (mode === 'bac') opts += `<div class="option"><span>En face</span>${segments('seg-adv', [['mannequin', 'Un mannequin'], ['sorcier', 'Un sorcier (ordinateur)']], conf.adv)}</div>`;
   $('options').innerHTML = opts;
-  $('b-lancer').querySelector('b').textContent = { duel: 'Au combat', boss: 'Réveiller le géant', bac: 'Entrer dans l’arène', arcade: 'Prendre le Chemin' }[mode];
+  $('b-lancer').querySelector('b').textContent = { duel: 'Au combat', boss: conf.boss === 'meduse' ? 'Réveiller la méduse' : 'Réveiller le géant', bac: 'Entrer dans l’arène', arcade: 'Prendre le Chemin' }[mode];
 }
 
 function ouvrirChoix(mode) {
@@ -242,6 +245,7 @@ function brancherChoix() {
     const seg = b.parentElement.id;
     if (seg === 'seg-niveau') conf.niveau = +b.dataset.v;
     if (seg === 'seg-diff') conf.diff = +b.dataset.v;
+    if (seg === 'seg-boss' && BOSS[b.dataset.v]) conf.boss = b.dataset.v;
     if (seg === 'seg-adv') conf.adv = b.dataset.v;
     if (seg === 'seg-tenue') conf.tenue[conf.moi] = b.dataset.v === '1';
     garder();
@@ -261,7 +265,7 @@ function lancerDepuisChoix() {
   const mode = choix.mode;
   if (mode === 'arcade') { chemin = creerChemin(conf.moi, conf.diff); lancerEtape(); return; }
   if (mode === 'duel') lancerCombat({ mode, sorciers: [conf.moi, conf.lui], controles: ['humain', 'ia'], niveaux: [1, conf.niveau] });
-  else if (mode === 'boss') lancerCombat({ mode, sorciers: [conf.moi], controles: ['humain'], difficulte: conf.diff });
+  else if (mode === 'boss') lancerCombat({ mode, sorciers: [conf.moi], controles: ['humain'], boss: conf.boss, difficulte: conf.diff });
   else lancerCombat({ mode, sorciers: [conf.moi, conf.lui], controles: ['humain', 'ia'], niveaux: [1, conf.niveau], adversaire: conf.adv });
 }
 
@@ -270,15 +274,15 @@ function lancerDepuisChoix() {
 let chemin = null;
 function lancerEtape() {
   const e = chemin.etapes[chemin.etape];
-  if (e.k === 'boss') lancerCombat({ mode: 'boss', sorciers: [chemin.moi], controles: ['humain'], difficulte: e.diff, arcade: true });
+  if (e.k === 'boss') lancerCombat({ mode: 'boss', sorciers: [chemin.moi], controles: ['humain'], boss: e.id, difficulte: e.diff, arcade: true });
   else lancerCombat({ mode: 'duel', sorciers: [chemin.moi, e.id], controles: ['humain', 'ia'], niveaux: [1, e.niveau], arcade: true });
 }
 /** L'échelle du Chemin : les adversaires, ceux qui sont tombés, celui qui attend. */
 function echelleHTML() {
   return chemin.etapes.map((e, i) => {
     const etat = i < chemin.etape ? 'fait' : i === chemin.etape ? 'ici' : '';
-    const p = e.k === 'boss' ? portraitBoss(BOSS.megalithe, 44) : portrait(SORCIER[e.id], 44);
-    return `<span class="marche ${etat}${e.rival ? ' rival' : ''}" title="${e.k === 'boss' ? BOSS.megalithe.nom : SORCIER[e.id].nom}${e.rival ? ' (ton rival)' : ''}">${p}${etat === 'fait' ? '<i>✓</i>' : e.rival ? '<em>⚔</em>' : ''}</span>`;
+    const p = e.k === 'boss' ? portraitBoss(BOSS[e.id], 44) : portrait(SORCIER[e.id], 44);
+    return `<span class="marche ${etat}${e.rival ? ' rival' : ''}" title="${e.k === 'boss' ? BOSS[e.id].nom : SORCIER[e.id].nom}${e.rival ? ' (ton rival)' : ''}">${p}${etat === 'fait' ? '<i>✓</i>' : e.rival ? '<em>⚔</em>' : ''}</span>`;
   }).join('<b class="fleche">›</b>');
 }
 
@@ -306,11 +310,11 @@ const iconesDe = (s) => [['dash', '💨', 'dash', 'Esquive'], ['frappe', '👊',
 
 function lancerCombat(o) {
   arreterCombat();
-  const m = creerCombat({ mode: o.mode, sorciers: o.sorciers, graine: o.graine ?? (Math.random() * 2 ** 31) | 0, controles: o.controles, niveaux: o.niveaux, difficulte: o.difficulte, adversaire: o.adversaire, arene: o.arene || areneDe(o.arcade ? 'hasard' : conf.arene) });
+  const m = creerCombat({ mode: o.mode, sorciers: o.sorciers, graine: o.graine ?? (Math.random() * 2 ** 31) | 0, controles: o.controles, niveaux: o.niveaux, boss: o.boss, difficulte: o.difficulte, adversaire: o.adversaire, arene: o.arene || areneDe(o.arcade ? 'hasard' : conf.arene) });
   const local = o.local ?? 0;
   aller('match');
   let scene;
-  const tenues = o.enligne ? [] : m.c.map((c, e) => e === local && c.kind === 'sorcier' && altDe(c.id));
+  const tenues = o.enligne ? m.c.map((c, e) => !!o.tenues?.[e] && !!TENUES[c.id]) : m.c.map((c, e) => e === local && c.kind === 'sorcier' && altDe(c.id));
   try { scene = creerScene($('scene'), m, { local, qualite: conf.qualite, tenues }); } catch (err) { console.error(err); aller('menu'); alert('La 3D n’a pas pu démarrer sur cet appareil (WebGL).'); return; }
   P = { o, m, scene, local, acc: 0, avant: m.c.map((c) => ({ x: c.x, y: c.y, z: c.z })), dernier: performance.now(), ralenti: 0, finT: 0, finie: false, recMax: {} };
   // Le tableau.
@@ -519,12 +523,17 @@ function reagir(evs) {
         else setTimeout(() => { if (P?.m === m) bandeau(`Manche pour ${nomCourt(ev.joueur)}`, `${m.victoires[0]} – ${m.victoires[1]}`, couleurDe(m.c[ev.joueur])); }, 1100);
         break;
       case 'fin': ((ev.joueur === L) ? S.victoire : S.defaite)(); break;
-      case 'phase': S.rugir(); bandeau(`Phase ${ROMAINS[ev.n]}`, ev.n === 3 ? 'Il charge, et la pluie de runes redouble' : 'Il accélère : la pluie de runes arrive', '#ff3b1a'); break;
+      case 'phase': S.rugir(); bandeau(`Phase ${ROMAINS[ev.n]}`, m.c[1]?.id === 'meduse' ? (ev.n === 3 ? 'Elle plonge partout, ses perles redoublent' : 'L’orage gronde : la foudre et l’aspiration arrivent') : ev.n === 3 ? 'Il charge, et la pluie de runes redouble' : 'Il accélère : la pluie de runes arrive', '#ff3b1a'); break;
+      case 'boss-fouet': S.pas(); break;
+      case 'boss-perles': S.feu(false); break;
+      case 'boss-aspire': S.rugir(); bandeau('Elle aspire !', 'Éloigne-toi, ou esquive au dernier moment', '#8ff4ff'); break;
+      case 'boss-eclate': case 'boss-plonge': S.explosion(false); break;
+      case 'combo': if (ev.joueur === L && ev.n >= 3) S.timbre?.(SORCIER[m.c[L].id]?.element, ev.n >= 4); break;
       case 'onde': S.pas(); break;
       case 'boss-poing': S.explosion(false); break;
       case 'boss-mur': S.explosion(false); bandeau('Il s’écrase !', 'Frappe-le, il est sonné'); break;
       case 'rocher': S.feu(false); break;
-      case 'renvoi-rocher': bandeau('Renvoyé !', 'Son rocher revient vers lui', couleurDe(m.c[ev.joueur])); break;
+      case 'renvoi-rocher': bandeau('Renvoyé !', m.c[1]?.id === 'meduse' ? 'Sa perle revient vers elle' : 'Son rocher revient vers lui', couleurDe(m.c[ev.joueur])); break;
       case 'rune-boom': S.explosion(false); break;
       case 'boss-sonne': bandeau('Sonné !', '', '#ffb347'); break;
       case 'repare': bandeau('Le décor revient', ''); break;
@@ -568,6 +577,9 @@ function afficher(dt) {
     $(`hud-pv${e}`).style.width = pv;
     $(`hud-trace${e}`).style.width = pv;
     if (c.kind === 'sorcier') {
+      const cb = $(`hud-combo${e}`), vif = c.combo > 0 && m.tj - c.comboT <= COMBO.fenetre;
+      cb.textContent = vif ? `COMBO ×${c.combo + 1}` : '';
+      cb.classList.toggle('fort', vif && c.combo >= COMBO.max);
       $(`hud-jauge${e}`).style.width = `${c.jauge}%`;
       $(`hud-jauge${e}`).parentElement.classList.toggle('pleine', c.jauge >= 100);
     }
@@ -637,7 +649,7 @@ function finDuCombat() {
   if (!o.enligne && m.mode !== 'bac' && m.c[L].stats.felures >= 3) succes.debloquer('sceau-felures');
   if (o.arcade && chemin) {
     const n = chemin.etapes.length, e = chemin.etapes[chemin.etape];
-    const qui = e.k === 'boss' ? BOSS.megalithe.nom : SORCIER[e.id].nom;
+    const qui = e.k === 'boss' ? BOSS[e.id].nom : SORCIER[e.id].nom;
     if (gagne && chemin.etape === n - 1) {
       const neuve = accomplir(chemin.moi, chemin.diff);
       chemin.etape = n;
@@ -655,10 +667,10 @@ function finDuCombat() {
       chemin.etape++;
       const suite = chemin.etapes[chemin.etape];
       titre.textContent = `Étape ${chemin.etape} / ${n} franchie`;
-      sous.textContent = `${qui} est tombé${e.k === 'duel' && SORCIER[e.id] && ['maelle', 'selene', 'isaure', 'ysolde', 'vesna', 'lysandre', 'oriane', 'nell', 'clarisse', 'margaux', 'ombeline', 'rosalind', 'melisse', 'pernelle', 'lucie', 'wilhelmine'].includes(e.id) ? 'e' : ''}. Prochain : ${suite.k === 'boss' ? `${BOSS.megalithe.nom}, ${BOSS.megalithe.titre}` : `${SORCIER[suite.id].nom} (ordinateur ${NIVEAUX[suite.niveau].nom.toLowerCase()})`}.`;
+      sous.textContent = `${qui} est tombé${e.k === 'duel' && SORCIER[e.id] && ['maelle', 'selene', 'isaure', 'ysolde', 'vesna', 'lysandre', 'oriane', 'nell', 'clarisse', 'margaux', 'ombeline', 'rosalind', 'melisse', 'pernelle', 'lucie', 'wilhelmine'].includes(e.id) ? 'e' : ''}. Prochain : ${suite.k === 'boss' ? `${BOSS[suite.id].nom}, ${BOSS[suite.id].titre}` : `${SORCIER[suite.id].nom} (ordinateur ${NIVEAUX[suite.niveau].nom.toLowerCase()})`}.`;
       const chute = e.rival ? `<p class="riv-chute">${SORCIER[e.id].nom.split(' ')[0]} : « ${RIVAUX[chemin.moi].chute} »</p>` : '';
       $('fin-chemin').innerHTML = `<div class="echelle">${echelleHTML()}</div>${chute}${suite.rival ? rivaliteHTML(suite.id) : ''}`;
-      bouton(suite.k === 'boss' ? 'Affronter le géant' : suite.rival ? 'Affronter ton rival' : 'Combat suivant', 'violet', () => lancerEtape());
+      bouton(suite.k === 'boss' ? (suite.id === 'meduse' ? 'Affronter la méduse' : 'Affronter le géant') : suite.rival ? 'Affronter ton rival' : 'Combat suivant', 'violet', () => lancerEtape());
       bouton('Abandonner le Chemin', '', () => { arreterCombat(); chemin = null; aller('menu'); });
     } else {
       titre.textContent = 'Le Chemin s’arrête ici…';
@@ -668,16 +680,16 @@ function finDuCombat() {
       bouton('Abandonner le Chemin', '', () => { arreterCombat(); chemin = null; aller('menu'); });
     }
   } else if (m.mode === 'boss') {
-    const d = m.c[1].diff;
+    const d = m.c[1].diff, bid = m.c[1].id, elle = bid === 'meduse';
     if (gagne) {
       const t = m.resultat.temps;
-      const avant = recordDe('megalithe', d);
+      const avant = recordDe(bid, d);
       const nouveau = !avant || t < avant;
-      if (nouveau) { records.megalithe = records.megalithe || [null, null, null]; records.megalithe[d] = t; try { localStorage.setItem(CLE_REC, JSON.stringify(records)); } catch { /* ignore */ } }
-      titre.textContent = 'Le géant est tombé !';
+      if (nouveau) { records[bid] = records[bid] || [null, null, null]; records[bid][d] = t; try { localStorage.setItem(CLE_REC, JSON.stringify(records)); } catch { /* ignore */ } }
+      titre.textContent = elle ? 'La méduse est tombée !' : 'Le géant est tombé !';
       sous.textContent = `${DIFFICULTES[d].nom} · ${tempsTexte(t)}${nouveau ? ' · NOUVEAU RECORD !' : ` · record : ${tempsTexte(avant)}`}`;
     } else {
-      titre.textContent = 'Le géant l’emporte';
+      titre.textContent = elle ? 'La méduse l’emporte' : 'Le géant l’emporte';
       sous.textContent = `Il lui restait ${Math.ceil((m.c[1].pv / m.c[1].pvMax) * 100)} % de vie, phase ${ROMAINS[m.c[1].phaseB]}.`;
     }
     bouton('Recommencer', 'violet', () => lancerCombat({ ...o, graine: undefined }));
@@ -807,7 +819,7 @@ function rendreSalon(s) {
   $('salle-attente').textContent = !present ? (net.salle.rapide ? 'On cherche un adversaire…' : 'En attente d’un adversaire… Donne-lui ce code.')
     : s.prets[lui] && !pret ? `${s.noms[lui]} est prêt : à toi !`
       : pret && !s.prets[lui] ? `En attente de ${s.noms[lui]}…` : 'Choisissez vos sorciers (pas le même), puis « Prêt ! ».';
-  if (!autoChoix && !s.equipes[moi] && s.equipes[lui] !== conf.moi) { autoChoix = true; net.choisirEquipe(conf.moi); }
+  if (!autoChoix && !s.equipes[moi] && s.equipes[lui] !== conf.moi) { autoChoix = true; net.choisirEquipe(conf.moi, altDe(conf.moi)); }
 }
 
 function ouvrirEnLigne() {
@@ -862,7 +874,7 @@ function ouvrirEnLigne() {
 function lancerEnLigne(d) {
   son.reveiller();
   $('fin-attente').textContent = '';
-  lancerCombat({ mode: 'duel', sorciers: d.equipes, controles: ['humain', 'humain'], niveaux: [1, 1], graine: d.graine, arene: ARENES[d.stade] ? d.stade : 'cirque', local: d.n, noms: d.noms, enligne: true });
+  lancerCombat({ mode: 'duel', sorciers: d.equipes, controles: ['humain', 'humain'], niveaux: [1, 1], graine: d.graine, arene: ARENES[d.stade] ? d.stade : 'cirque', local: d.n, noms: d.noms, tenues: d.tenues, enligne: true });
   if (P) net.demarrerSession({ m: P.m, n: d.n });
 }
 
@@ -878,7 +890,7 @@ function brancherEnLigne() {
     S.bip();
     conf.moi = b.dataset.id;
     garder();
-    net.choisirEquipe(b.dataset.id);
+    net.choisirEquipe(b.dataset.id, altDe(b.dataset.id));
   });
   $('salon-pret').addEventListener('click', () => { const s = net.salle.salon; if (!s) return; son.reveiller(); net.pret(!s.prets[s.n]); });
   const rejoindre = () => {
@@ -900,8 +912,8 @@ function brancherEnLigne() {
 /* ------------------------------------------------------------------ */
 
 function majMenu() {
-  const r = DIFFICULTES.map((d, i) => recordDe('megalithe', i)).map((t, i) => (t ? `${DIFFICULTES[i].nom[0]} ${tempsTexte(t)}` : null)).filter(Boolean);
-  $('boss-info').textContent = r.length ? `Mégalithe · records : ${r.join(' · ')}` : 'Mégalithe, le Géant des Runes · trois difficultés';
+  const r = Object.keys(BOSS).flatMap((bid) => DIFFICULTES.map((d, i) => recordDe(bid, i)).map((t, i) => (t ? `${BOSS[bid].nom[0]}${DIFFICULTES[i].nom[0]} ${tempsTexte(t)}` : null))).filter(Boolean);
+  $('boss-info').textContent = r.length ? `Records : ${r.join(' · ')}` : 'Le Mégalithe et Nébuline · trois difficultés';
   const ch = Object.keys(cheminsAccomplis()).length;
   $('arcade-info').textContent = ch ? `${ch} / ${SORCIERS.length} chemins accomplis · secondes tenues à débloquer` : 'Trois duels, ton rival, puis le géant : une fin et une seconde tenue pour chaque sorcier';
   $('b-son').textContent = son.estActif() ? '🔊 Son' : '🔇 Muet';

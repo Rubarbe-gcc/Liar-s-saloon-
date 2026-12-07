@@ -34,7 +34,119 @@ function pierre(l, h, p, couleur, rugueux = 0.07) {
   return m;
 }
 
+/** Nébuline, la Méduse d'Orage : une cloche translucide qui flotte, un cœur d'éclairs, des tentacules en chaîne. */
+function creerMeduse3d(b) {
+  const c = b.couleurs;
+  const racine = new THREE.Group();
+  const corps = new THREE.Group();
+  racine.add(corps);
+  const clocheMat = new THREE.MeshStandardMaterial({ color: c.cloche, emissive: c.cloche, emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.72, side: THREE.DoubleSide, depthWrite: false });
+  const cloche = new THREE.Mesh(new THREE.SphereGeometry(2.4, 36, 18, 0, Math.PI * 2, 0, Math.PI * 0.55), clocheMat);
+  corps.add(cloche);
+  // Des nervures lumineuses sur la cloche.
+  const runeMat = new THREE.MeshBasicMaterial({ color: c.rune, transparent: true, opacity: 0.9 });
+  for (let i = 0; i < 8; i++) {
+    const n = new THREE.Mesh(new THREE.TorusGeometry(2.42, 0.035, 4, 24, Math.PI * 0.5), runeMat);
+    n.rotation.y = (i / 8) * Math.PI * 2; n.rotation.z = Math.PI / 2;
+    cloche.add(n);
+  }
+  const bord = new THREE.Mesh(new THREE.TorusGeometry(2.36, 0.13, 8, 48), runeMat);
+  bord.rotation.x = Math.PI / 2; bord.position.y = -0.37; cloche.add(bord);
+  // Le cœur : une boule d'orage et quatre anneaux qui tournent.
+  const coeurMat = new THREE.MeshBasicMaterial({ color: c.rune });
+  const coeur = new THREE.Mesh(new THREE.IcosahedronGeometry(0.75, 1), coeurMat); coeur.position.y = 0.7; corps.add(coeur);
+  const organes = new THREE.Group(); organes.position.y = 0.5; corps.add(organes);
+  const orgMat = new THREE.MeshBasicMaterial({ color: c.mousse, transparent: true, opacity: 0.8 });
+  for (let i = 0; i < 4; i++) { const o = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.09, 6, 16), orgMat); o.position.set(Math.cos(i * 1.57) * 0.9, 0, Math.sin(i * 1.57) * 0.9); o.rotation.x = Math.PI / 2; organes.add(o); }
+  // Les yeux : deux fentes de lumière à l'avant de la cloche.
+  for (const k of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), coeurMat); o.scale.set(1.6, 0.6, 0.6); o.position.set(k * 0.55, 0.9, 2.15); corps.add(o); }
+  // Les tentacules : des chaînes de segments, chacun pivote sur le précédent.
+  const tentMat = new THREE.MeshStandardMaterial({ color: c.mousse, emissive: c.cloche, emissiveIntensity: 0.6, roughness: 0.3, transparent: true, opacity: 0.85 });
+  const tentacules = [];
+  const N = 12, SEG = 9;
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2;
+    const base = new THREE.Group(); base.position.set(Math.cos(a) * 2.1, -0.35, Math.sin(a) * 2.1); base.rotation.y = -a; corps.add(base);
+    const segs = [];
+    let parent = base;
+    for (let s = 0; s < SEG; s++) {
+      const g = new THREE.Group(); g.position.y = s === 0 ? 0 : -0.48; parent.add(g);
+      const r = 0.12 * (1 - s / SEG) + 0.03;
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 0.8, 0.5, 6), tentMat); m.position.y = -0.24; g.add(m);
+      if (s % 3 === 2) { const p = new THREE.Mesh(new THREE.SphereGeometry(r * 1.4, 6, 4), coeurMat); p.position.y = -0.48; g.add(p); }
+      segs.push(g); parent = g;
+    }
+    tentacules.push({ segs, a, avant: Math.sin(a) > 0.3 });
+  }
+  // Les bras du centre : quatre rubans plus longs.
+  const bras = [];
+  for (let i = 0; i < 4; i++) {
+    const base = new THREE.Group(); base.position.set(Math.cos(i * 1.57 + 0.78) * 0.5, -0.2, Math.sin(i * 1.57 + 0.78) * 0.5); corps.add(base);
+    const segs = []; let parent = base;
+    for (let s = 0; s < 7; s++) { const g = new THREE.Group(); g.position.y = s === 0 ? 0 : -0.55; parent.add(g); const m = new THREE.Mesh(new THREE.BoxGeometry(0.35 - s * 0.03, 0.55, 0.05), orgMat); m.position.y = -0.27; g.add(m); segs.push(g); parent = g; }
+    bras.push(segs);
+  }
+  const ombre = new THREE.Mesh(new THREE.CircleGeometry(2.4, 24), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: 0.35, depthWrite: false }));
+  ombre.rotation.x = -Math.PI / 2; ombre.position.y = 0.02;
+  racine.add(ombre);
+  const lueur = new THREE.PointLight(c.rune, 6, 14, 1.8); lueur.position.y = 0.6; corps.add(lueur);
+
+  let angle = 0, chute = 0, hauteur = 4.4, ecart = 0, fouet = 0, tour = 0;
+  const couleurRune = new THREE.Color(c.rune), rage = new THREE.Color('#ff5ad8');
+  return {
+    racine, couleur: couleurRune,
+    maj(p, m, dt, t) {
+      const cible = Math.atan2(p.fx, p.fy);
+      let d = cible - angle;
+      while (d > Math.PI) d -= Math.PI * 2;
+      while (d < -Math.PI) d += Math.PI * 2;
+      angle += d * Math.min(1, dt * 2.5);
+      const v = Math.hypot(p.vx, p.vy);
+      let haut = 4.4 + Math.sin(t * 1.6) * 0.3, brille = 0.7 + Math.sin(t * 3) * 0.2, ouvre = 0, fouetC = 0, tourne = 0, pulse = 1;
+      const a = p.action;
+      if (a) {
+        const u = Math.min(1, a.t / a.armer), apres = a.t - a.armer;
+        if (a.k === 'fouet') { fouetC = apres < 0 ? -0.9 * u : apres < 14 ? 1.5 : 0.3; brille = 1.1; }
+        else if (a.k === 'perles') { pulse = apres < 0 ? 1 - 0.18 * u : 1.15; brille = 1.4; }
+        else if (a.k === 'foudre') { brille = 1 + (Math.sin(t * 40) > 0 ? 0.8 : 0); ouvre = 0.4 * u; }
+        else if (a.k === 'aspire') { ouvre = apres < 0 ? 0.9 * u : apres < 60 ? 1 : -0.3; tourne = apres > 0 && apres < 60 ? 6 : 0; brille = 1.3; pulse = apres >= 60 && apres < 70 ? 1.25 : 1; }
+        else if (a.k === 'plonge') { haut = apres < 0 ? 4.4 + 9 * u * u : apres < 8 ? 4.4 + 9 * (1 - apres / 8) : 3.6; ouvre = apres < 0 ? -0.4 * u : 0.8; brille = 1.2; }
+        else if (a.k === 'rugir' || a.k === 'onde') { pulse = 1 + 0.2 * u; brille = 1.5; ouvre = 0.6 * u; }
+      }
+      if (p.etourdi > 0) { haut = 2.8; brille = 0.25; ouvre = -0.2; }
+      const k = Math.min(1, dt * 6);
+      hauteur = lerp(hauteur, haut, a && a.k === 'plonge' ? 1 : k);
+      ecart = lerp(ecart, ouvre, k); fouet = lerp(fouet, fouetC, Math.min(1, dt * 14));
+      tour += tourne * dt;
+      racine.rotation.y = angle + tour;
+      chute = lerp(chute, p.pv <= 0 ? 1 : 0, Math.min(1, dt * 1.2));
+      corps.position.y = hauteur * (1 - chute * 0.8);
+      corps.rotation.x = Math.sin(t * 0.9) * 0.06 + Math.min(0.25, v * 0.04) + chute * 0.5;
+      const battement = 1 + Math.sin(t * 3) * 0.06;
+      cloche.scale.set(battement * pulse, 0.85 / battement * (2 - pulse), battement * pulse);
+      for (const T of tentacules) {
+        T.segs.forEach((g, s) => {
+          const vague = Math.sin(t * 2.2 - s * 0.6 + T.a * 2) * (0.12 + s * 0.02);
+          g.rotation.x = vague + (s === 0 ? -ecart * 0.9 + Math.min(0.5, v * 0.08) : 0) + (T.avant && s < 3 ? -fouet * 0.6 : 0);
+          g.rotation.z = Math.cos(t * 1.7 - s * 0.5 + T.a) * 0.08;
+        });
+      }
+      bras.forEach((segs, i) => segs.forEach((g, s) => { g.rotation.x = Math.sin(t * 1.4 - s * 0.7 + i) * 0.2; g.rotation.z = Math.cos(t * 1.1 - s * 0.6 + i * 2) * 0.15; }));
+      organes.rotation.y = t * 0.8;
+      coeur.rotation.y = t * 2; coeur.rotation.x = t * 1.3;
+      const col = couleurRune.clone().lerp(rage, (p.phaseB - 1) / 2);
+      coeurMat.color.copy(col).multiplyScalar(brille);
+      runeMat.color.copy(col).multiplyScalar(0.6 + brille * 0.4);
+      clocheMat.emissiveIntensity = 0.35 + brille * 0.3;
+      lueur.intensity = 3 + brille * 5;
+      clocheMat.opacity = 0.72 * (1 - chute * 0.6);
+      ombre.scale.setScalar(Math.max(0.4, 1.4 - hauteur * 0.1));
+    },
+  };
+}
+
 export function creerBoss3d(b) {
+  if (b.id === 'meduse') return creerMeduse3d(b);
   const c = b.couleurs;
   const racine = new THREE.Group();
   const corps = new THREE.Group();

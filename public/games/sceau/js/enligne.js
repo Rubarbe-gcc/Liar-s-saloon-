@@ -143,7 +143,7 @@ export const creer = (nom, stade) => envoyer({ t: 'creer', nom, stade });
 export const rapide = (nom) => envoyer({ t: 'rapide', nom });
 export const rejoindre = (code, nom) => envoyer({ t: 'rejoindre', code, nom });
 /** Dans la salle : son équipe (pas celle de l'autre), puis « prêt ». */
-export const choisirEquipe = (equipe) => envoyer({ t: 'equipe', equipe });
+export const choisirEquipe = (equipe, tenue = false) => envoyer({ t: 'equipe', equipe, tenue: !!tenue });
 export const pret = (oui = true) => envoyer({ t: 'pret', pret: oui });
 export const choisirStade = (stade) => envoyer({ t: 'stade', stade });
 export const revanche = () => envoyer({ t: 'revanche' });

@@ -150,6 +150,6 @@ export function creerChemin(moi, diff, alea = Math.random) {
   const niveaux = [[0, 0, 0, 1], [0, 1, 1, 2], [1, 2, 2, 2]][diff];
   const ids = riv ? [...autres.slice(0, 3), riv] : autres.slice(0, 4);
   const etapes = ids.map((id, i) => ({ k: 'duel', id, niveau: niveaux[i], ...(id === riv ? { rival: true } : {}) }));
-  etapes.push({ k: 'boss', id: 'megalithe', diff });
+  etapes.push({ k: 'boss', id: alea() < 0.5 ? 'megalithe' : 'meduse', diff });
   return { moi, diff, etapes, etape: 0, reprises: 0 };
 }
