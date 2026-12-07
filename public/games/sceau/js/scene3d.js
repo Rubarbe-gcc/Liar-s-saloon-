@@ -966,7 +966,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
         case 'boss-sonne': fx.gerbe(ici.clone().setY(5), 50, { vitesse: 8, couleur: '#ffffff', taille: 0.5, vie: 0.5 }); break;
         case 'phase': fx.anneau(vers3d(e.x, e.y, 3), { couleur: '#ff3b1a', rayon: 14, duree: 1.2, plat: false, face: camera.position }); fx.eclat(vers3d(e.x, e.y, 5), '#ff3b1a', 120, 1, 40); secouer(1); break;
         case 'ko': fx.gerbe(ici.clone().setY(1), 80, { vitesse: 12, couleurs: ['#ffffff', persos[e.src].couleur], taille: 0.4, vie: 0.8 }); fx.anneau(ici.clone().setY(0.1), { couleur: persos[e.src].couleur, rayon: 6, duree: 0.7 }); secouer(0.8); break;
-        case 'releve': fx.gerbe(vers3d(mm.c[1].x, mm.c[1].y, 1), 30, { vitesse: 4, couleur: '#ffd27a', taille: 0.4, vie: 0.6 }); break;
+        case 'releve': fx.gerbe(vers3d(mm.c[e.joueur ?? 1].x, mm.c[e.joueur ?? 1].y, 1), 30, { vitesse: 4, couleur: '#ffd27a', taille: 0.4, vie: 0.6 }); break;
         default:
       }
     }

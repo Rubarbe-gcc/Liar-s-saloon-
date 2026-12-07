@@ -748,3 +748,19 @@ test('dans son Territoire : les sorts s’éveillent, et la technique secrète p
   ouvrir(m, 1, 'menhirs');
   assert.ok(!jouer(m, 30, (i) => (i === 0 ? T.U : 0)).some((e) => e.type === 'secret'));
 });
+
+test('bac à sable : un sorcier KO se relève', () => {
+  const m = creerCombat({ mode: 'bac', sorciers: ['lucie', 'aldric'], controles: ['humain', 'ia'], adversaire: 'sorcier', graine: 3 });
+  assert.equal(m.c[1].kind, 'sorcier');
+  for (let i = 0; i < 300; i++) pas(m, [0, 0]);
+  // Le joueur tombe sous les coups de l'ordinateur, puis se relève à sa place.
+  let tombe = false, releve = false;
+  for (let i = 0; i < 12000 && !releve; i++) {
+    const evs = pas(m, [0, 0]);
+    if (evs.some((e) => e.type === 'ko' && e.joueur === 0)) tombe = true;
+    if (tombe && evs.some((e) => e.type === 'releve' && e.joueur === 0)) releve = true;
+  }
+  assert.ok(tombe, 'le joueur doit tomber');
+  assert.ok(releve, 'le joueur doit se relever');
+  assert.equal(m.c[0].pv, m.c[0].pvMax);
+});

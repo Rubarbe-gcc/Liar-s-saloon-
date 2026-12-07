@@ -214,6 +214,7 @@ export function pas(m, entrees = [0, 0]) {
   for (const c of m.c) viser(m, c);
   for (let e = 0; e < 2; e++) {
     const c = m.c[e];
+    if (m.mode === 'bac') relever(m, c);
     if (c.kind === 'sorcier') controler(m, c, k[e]);
     else if (c.kind === 'boss') boss(m, c);
     else mannequin(m, c);
@@ -593,7 +594,7 @@ function toucher(m, src, cible, dg, o = {}) {
 
 function ko(m, cible, src) {
   ev(m, 'ko', { joueur: cible.e, src: src.e, x: cible.x, y: cible.y });
-  if (m.mode === 'bac') { if (cible.kind === 'mannequin') cible.releve = 90; return; }
+  if (m.mode === 'bac') { cible.releve = 90; return; }
   if (m.mode === 'boss') { finir(m, cible.e === 1 ? 0 : 1); return; }
   if (m.phase !== 'combat') return;
   m.victoires[src.e] += 1;
@@ -1379,7 +1380,7 @@ function regleTerritoire(m, tr, c, v, rt) {
 /* ------------------------------------------------------------------ */
 
 function mannequin(m, c) {
-  if (c.pv <= 0 && c.releve > 0 && --c.releve === 0) { c.pv = c.pvMax; c.x = 0; c.y = 6; ev(m, 'releve', { joueur: 1 }); }
+  // Il se relève avec relever().
 }
 
 /* ------------------------------------------------------------------ */
@@ -1620,4 +1621,11 @@ export function simuler(opts) {
   let garde = 0;
   while (m.phase !== 'fin' && garde++ < 200000) pas(m, [0, 0]);
   return m;
+}
+
+/** Au bac à sable, celui qui tombe (sorcier ou mannequin) se relève 1,5 s plus tard à sa place de départ. */
+function relever(m, c) {
+  if (!(c.pv <= 0 && c.releve > 0 && --c.releve === 0)) return;
+  Object.assign(c, { pv: c.pvMax, x: 0, y: c.e === 0 ? -7 : 7, z: 0, vx: 0, vy: 0, vz: 0, action: null, etourdi: 0, lent: 0, saigne: null, iframe: 60 });
+  ev(m, 'releve', { joueur: c.e });
 }
