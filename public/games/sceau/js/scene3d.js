@@ -721,14 +721,22 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [],
       camera.position.add(new THREE.Vector3((R() - 0.5) * s, (R() - 0.5) * s, (R() - 0.5) * s));
     }
     camera.lookAt(cam.vise);
+    // L'angle penché des cinématiques (plan.roulis, en radians).
+    cam.roulis = (cam.roulis || 0) + ((plan.roulis || 0) - (cam.roulis || 0)) * (plan.vif ? 1 : Math.min(1, dt * 4));
+    if (Math.abs(cam.roulis) > 0.001) camera.rotateZ(cam.roulis);
     if (Math.abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix(); }
     // Un pilier entre la caméra et son sorcier devient transparent.
-    const cp = camera.position, pl = P[local];
-    const sx = pl.x - cp.x, sz = pl.z - cp.z, L2 = sx * sx + sz * sz || 1;
+    // (Dans une cinématique : entre la caméra et chacun des deux, et le milieu.)
+    const cp = camera.position;
+    const cibles = regieF && P.length > 1 ? [P[0], P[1], P[0].clone().lerp(P[1], 0.5)] : [P[local]];
+    const masque = (d, pl) => {
+      const sx = pl.x - cp.x, sz = pl.z - cp.z, L2 = sx * sx + sz * sz || 1;
+      const u = clamp(((d.ob.x - cp.x) * sx + (d.ob.y - cp.z) * sz) / L2, 0, 1);
+      return u < 0.98 && Math.hypot(d.ob.x - (cp.x + sx * u), d.ob.y - (cp.z + sz * u)) < d.ob.r + 0.8 + (1 - u) * 1.4;
+    };
     for (const d of decors.values()) {
       if (d.ob.pv <= 0) continue;
-      const u = clamp(((d.ob.x - cp.x) * sx + (d.ob.y - cp.z) * sz) / L2, 0, 1);
-      const cache = u < 0.98 && Math.hypot(d.ob.x - (cp.x + sx * u), d.ob.y - (cp.z + sz * u)) < d.ob.r + 0.8 + (1 - u) * 1.4;
+      const cache = cibles.some((pl) => masque(d, pl));
       const op = d.op + ((cache ? 0.2 : 1) - d.op) * Math.min(1, dt * 8);
       if (Math.abs(op - d.op) < 0.002 && (op === 1 || cache)) continue;
       d.op = Math.abs(1 - op) < 0.01 ? 1 : op;

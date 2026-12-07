@@ -479,3 +479,30 @@ select.arenes:focus { outline: 2px solid #b9a8ff; }
 .cine-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: rgba(255, 255, 255, .08); z-index: 3; pointer-events: none; }
 .cine-prog s { display: block; height: 100%; width: 0; background: #bfe6ff; }
 @media (max-width: 600px) { .cfilm { grid-template-columns: 1fr; } .cf-affiche { aspect-ratio: 16 / 9; } .cep { grid-template-columns: 34px 1fr 26px; } .cep-faces { display: none; } .cinema-onglet { padding: 8px 12px; } }
+
+/* ---------------- Le calque manga du Cinéma ---------------- */
+.manga-calque { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+.cine-scene.impact > canvas:not(.manga-calque), .scene.impact > canvas:not(.manga-calque) { filter: var(--impact); }
+.manga-mots { position: absolute; inset: 0; pointer-events: none; z-index: 2; overflow: hidden; }
+.manga-mot { position: absolute; transform: translate(-50%, -50%) rotate(var(--r)); font-family: Impact, 'Arial Black', sans-serif; font-weight: 900; font-style: italic; letter-spacing: -.01em; white-space: nowrap;
+  color: var(--c); -webkit-text-stroke: .07em #0a0610; paint-order: stroke fill; text-shadow: .06em .07em 0 #0a0610, 0 0 .4em color-mix(in srgb, var(--c) 60%, transparent); animation: mangaMot 1.1s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+@keyframes mangaMot {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--r)) scale(2.6); }
+  12% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--r)) scale(.92); }
+  22% { transform: translate(-50%, -50%) rotate(var(--r)) scale(1.06); }
+  75% { opacity: 1; transform: translate(-50%, -52%) rotate(var(--r)) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -60%) rotate(var(--r)) scale(1.12); }
+}
+.manga-vs { position: absolute; inset: 0; z-index: 3; pointer-events: none; transition: opacity .5s; }
+.manga-vs.part { opacity: 0; }
+.manga-vs > div { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 7%;
+  background: linear-gradient(160deg, color-mix(in srgb, var(--c) 75%, #000), #07040c 75%), #000; }
+.mv-a { clip-path: polygon(0 0, 60% 0, 40% 100%, 0 100%); animation: vsA .45s cubic-bezier(.2, 1.3, .4, 1) both; }
+.mv-b { clip-path: polygon(60% 0, 100% 0, 100% 100%, 40% 100%); align-items: flex-end; text-align: right; animation: vsB .45s .12s cubic-bezier(.2, 1.3, .4, 1) both; }
+.manga-vs b { font-family: Impact, 'Arial Black', sans-serif; font-style: italic; font-size: clamp(26px, 6vw, 72px); line-height: 1; color: #fff; -webkit-text-stroke: .05em #000; paint-order: stroke fill; text-shadow: .06em .06em 0 #000, 0 0 .5em var(--c); max-width: 46%; }
+.mv-a b, .mv-a small { margin-top: -14vh; } .mv-b b, .mv-b small { margin-bottom: -14vh; }
+.manga-vs small { font-size: clamp(13px, 2vw, 22px); letter-spacing: .2em; color: color-mix(in srgb, var(--c) 60%, #fff); margin-top: 6px; }
+.manga-vs i { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-8deg); font-family: Impact, 'Arial Black', sans-serif; font-weight: 900; font-size: clamp(60px, 16vw, 200px); color: #ffd23a; -webkit-text-stroke: .05em #000; paint-order: stroke fill; text-shadow: .05em .06em 0 #000, 0 0 .4em #ff8a2a; animation: vsI .5s .3s cubic-bezier(.2, 1.8, .4, 1) both; }
+@keyframes vsA { from { transform: translateX(-100%); } }
+@keyframes vsB { from { transform: translateX(100%); } }
+@keyframes vsI { from { opacity: 0; transform: translate(-50%, -50%) rotate(-8deg) scale(3); } }

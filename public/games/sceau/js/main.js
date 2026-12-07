@@ -23,6 +23,7 @@ import { CHAPITRES, CHAPITRE, chapitreOuvert, debloqueAu, combatDe } from '../..
 import { jouerScenes } from './cinematique.js';
 import { initVoyage, brancherVoyage, ouvrirVoyage, ouvrirVille, voyageEvs, voyageFin, revenirVoyage, profil as profilVoyage, regler as reglerVoyage, cineVoyage } from './voyage-ui.js';
 import { niveauDe as niveauVoyage, VILLE as VILLES_V, definirHeros } from '../../../shared/sceau/voyage.js';
+import { creerManga } from './manga.js';
 import { initCinema, ouvrirCinema, regarder as regarderFilm, majOnglet, cinemaEnCours } from './cinema-ui.js';
 import * as succes from '../../../shared/succes.js';
 import * as voix from './voix.js';
@@ -348,7 +349,7 @@ function lancerCombat(o) {
   let scene;
   const tenues = o.tenuesForcees ? m.c.map((c, e) => !!o.tenuesForcees[e]) : o.enligne ? m.c.map((c, e) => !!o.tenues?.[e] && !!TENUES[c.id]) : m.c.map((c, e) => e === local && c.kind === 'sorcier' && altDe(c.id));
   try { scene = creerScene($('scene'), m, { local, qualite: conf.qualite, tenues }); } catch (err) { console.error(err); aller('menu'); alert('La 3D n’a pas pu démarrer sur cet appareil (WebGL).'); return; }
-  P = { o, m, scene, local, acc: 0, avant: m.c.map((c) => ({ x: c.x, y: c.y, z: c.z })), dernier: performance.now(), ralenti: 0, finT: 0, finie: false, recMax: {} };
+  P = { o, m, scene, mg: creerManga($('scene'), scene), mgMot: 0, local, acc: 0, avant: m.c.map((c) => ({ x: c.x, y: c.y, z: c.z })), dernier: performance.now(), ralenti: 0, finT: 0, finie: false, recMax: {} };
   // Le tableau.
   const hautBoss = m.mode === 'boss';
   document.querySelector('.hud-haut').classList.toggle('boss', hautBoss);
@@ -389,7 +390,7 @@ function arreterCombat() {
   voix.taire();
   if (P?.o.enligne) net.finirSession();
   $('attente-net').classList.add('cache');
-  if (P) { P.scene.detruire(); P = null; }
+  if (P) { P.mg?.detruire(); P.scene.detruire(); P = null; }
   son.couperAmbiance();
   $('v-pause').classList.add('cache');
   document.body.classList.remove('en-pause');
@@ -594,6 +595,36 @@ function reagir(evs) {
     }
   }
   P.scene.evenements(evs, m);
+  mangaJeu(evs, m);
+}
+
+/** Les effets manga d'un vrai combat : plus discrets qu'au Cinéma (pas de ralenti ni de changement de caméra). */
+function mangaJeu(evs, m) {
+  const mg = P?.mg;
+  if (!mg) return;
+  const now = performance.now() / 1000;
+  const cc = (e) => couleurDe(m.c[e] || m.c[0]);
+  const mot = (k, ev, o = {}) => {
+    if (now - P.mgMot < 0.4 && !o.force) return;
+    P.mgMot = now;
+    const c = m.c[ev.joueur ?? 0] || m.c[0];
+    mg.onomatoSur(k, ev.x ?? c.x, ev.y ?? c.y, ev.z ?? 1.4, { taille: 0.75, ...o });
+  };
+  for (const ev of evs) {
+    switch (ev.type) {
+      case 'touche':
+        if (ev.dg >= 14) { mg.impact(2); mg.lignesSur(ev.x, ev.y, ev.z, 0.8, { couleur: cc(ev.src) }); mot('fort', ev, { couleur: cc(ev.src), taille: 0.95 }); }
+        else if (ev.dg >= 8) { mg.lignesSur(ev.x, ev.y, ev.z, 0.4, { couleur: cc(ev.src) }); if (Math.random() < 0.4) mot('coup', ev, { couleur: cc(ev.src) }); }
+        break;
+      case 'felure': mg.impact(3); mg.trame(0.8); mg.lignesSur(ev.x, ev.y, ev.z, 1, { noir: true }); mot('felure', ev, { couleur: cc(ev.joueur), taille: 1.1, force: true }); break;
+      case 'ko': mg.impact(4); mg.trame(1.2); mg.lignesSur(ev.x, ev.y, 1, 1.1, { noir: true }); mot('ko', ev, { couleur: cc(ev.src), taille: 1.4, force: true }); break;
+      case 'secret': mg.impact(3); mg.trame(1); mg.lignesSur(ev.x, ev.y, 1.4, 1, { couleur: cc(ev.joueur) }); break;
+      case 'territoire': mg.impact(2); mg.trame(1); mg.lignes(0.9, 0.5, 0.45, { couleur: cc(ev.joueur) }); mot('territoire', ev, { couleur: cc(ev.joueur), force: true }); break;
+      case 'choc': case 'bataille': mg.impact(2); mg.trame(0.8); mg.lignes(1, 0.5, 0.5, { noir: true }); mot('choc', ev, { force: true }); break;
+      case 'parade': case 'contre': mg.lignesSur(ev.x, ev.y, ev.z, 0.5, { couleur: cc(ev.joueur) }); if (Math.random() < 0.6) mot('parade', ev, { couleur: cc(ev.joueur) }); break;
+      case 'explosion': if (ev.texte === 'max') { mg.lignesSur(ev.x, ev.y, ev.z, 0.6, { couleur: cc(ev.joueur ?? 0) }); mot('explosion', ev); } break;
+    }
+  }
 }
 
 /* ---------------- Le tableau ---------------- */
@@ -623,6 +654,7 @@ function majTerritoire(m) {
 
 function afficher(dt) {
   const m = P.m;
+  P.mg?.maj(dt);
   const a = Math.min(1, P.acc / (P.periode || PAS));
   P.scene.maj(m, dt, Object.assign(P.avant.slice(), { a }));
   m.c.forEach((c, e) => {

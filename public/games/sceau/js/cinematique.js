@@ -10,6 +10,7 @@ import { creerCombat, pas } from '../../../shared/sceau/combat.js';
 import { definirHeros, nouveauProfil } from '../../../shared/sceau/voyage.js';
 import { SORCIER, BOSS } from '../../../shared/sceau/sorciers.js';
 import { creerScene } from './scene3d.js';
+import { creerManga } from './manga.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const lisse = (u) => u * u * (3 - 2 * u);
@@ -34,10 +35,97 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
 
   let iScene = depart - 1, iPlan = 0, tp = 0, m = null, scene = null, plan = null, raf = 0, avant = performance.now(), fin = false;
   let ecrit = 0, texteComplet = '', attente = 0, noir = 1, acc = 0, herosChange = false;
+  // Le calque manga, l'arrêt sur image (gelT), le ralenti (ralT), les lignes qui tiennent tout un plan.
+  let mg = null, gelT = 0, ralT = 0, dernierMot = -1, horloge = 0, lignesPlan = null;
+
+  /* ---------------- Le réalisateur des combats filmés ---------------- */
+  // Il coupe toutes les 2,5 à 5 s entre des plans de cinéma ; un gros coup, une Fêlure ou un K.O. imposent un gros plan.
+  const PLANS_ACTION = ['suivi', 'suivi', 'cote', 'epaule0', 'epaule1', 'contre0', 'contre1', 'orbite', 'plongee'];
+  const dir = { k: 'suivi', t: 0, duree: 3, coupe: false, cible: 0, a0: 0 };
+  function couper(k, duree) { dir.k = k; dir.t = 0; dir.duree = duree; dir.coupe = true; dir.a0 = Math.random() * 6.28; }
+  function realisateur(mm, P) {
+    const tr = mm.territoire;
+    if (mm.c.length < 2 || (tr && (tr.phase === 'dome' || tr.phase === 'choc' || tr.phase === 'signe'))) return null;
+    if (dir.t >= dir.duree) { let k; do k = PLANS_ACTION[Math.floor(Math.random() * PLANS_ACTION.length)]; while (k === dir.k); couper(k, 2.6 + Math.random() * 2.6); }
+    const vif = dir.coupe; dir.coupe = false;
+    const mil = P[0].clone().lerp(P[1], 0.5), d = P[0].distanceTo(P[1]);
+    const face = (i) => V(mm.c[i].fx, 0, mm.c[i].fy).normalize();
+    const cote = (i) => { const f = face(i); return V(-f.z, 0, f.x); };
+    const tete = (i) => P[i].clone().add(V(0, 1.5, 0));
+    const u = clamp(dir.t / dir.duree, 0, 1);
+    const k = dir.k, i = +k.slice(-1) || 0;
+    if (k === 'cote') {
+      const ab = P[1].clone().sub(P[0]).setY(0).normalize();
+      const c2 = V(-ab.z, 0, ab.x).multiplyScalar(dir.a0 > 3.14 ? 1 : -1);
+      return { voulu: mil.clone().addScaledVector(c2, d * 0.9 + 5.5 - u * 1.5).add(V(0, 1.8, 0)), vise: mil.clone().add(V(0, 1.1, 0)), fov: 44, vif };
+    }
+    if (k.startsWith('epaule')) return { voulu: P[i].clone().addScaledVector(face(i), -3).addScaledVector(cote(i), 1.1).add(V(0, 2.1, 0)), vise: tete(1 - i), fov: 52, vif };
+    if (k.startsWith('contre')) return { voulu: P[i].clone().addScaledVector(face(i), 3.4 - u).addScaledVector(cote(i), 1.2).add(V(0, 0.25, 0)), vise: tete(i).add(V(0, 0.5, 0)), fov: 50, vif, roulis: (i ? -1 : 1) * 0.12 };
+    if (k === 'orbite') { const a = dir.a0 + dir.t * 0.45, r = d * 0.6 + 6.5; return { voulu: mil.clone().add(V(Math.cos(a) * r, 3.2, Math.sin(a) * r)), vise: mil.clone().add(V(0, 1.1, 0)), fov: 46, vif }; }
+    if (k === 'plongee') return { voulu: mil.clone().add(V(Math.cos(dir.a0) * 3, d * 0.8 + 10 - u * 2, Math.sin(dir.a0) * 3)), vise: mil.clone(), fov: 50, vif };
+    if (k === 'impact') { const c = dir.cible; return { voulu: tete(c).addScaledVector(cote(c), 2.3).addScaledVector(face(c), 1.6).add(V(0, 0.1, 0)), vise: tete(c).add(V(0, -0.2, 0)), fov: 36 - u * 6, vif, roulis: 0.2 }; }
+    return null;   // « suivi » : la caméra du jeu
+  }
+  const grosPlan = (e, duree) => { dir.cible = e; couper('impact', duree); };
+
+  /** Les effets manga d'un combat filmé : arrêts sur image, ralentis, lignes, onomatopées, gros plans. */
+  function mangaEvs(evs) {
+    if (!mg) return;
+    const cc = (e) => couleurDe(m.c[e] || m.c[0]);
+    const mot = (k, ev, o = {}) => {
+      if (horloge - dernierMot < 0.35 && !o.force) return;
+      dernierMot = horloge;
+      const c = m.c[ev.joueur ?? 0] || m.c[0];
+      mg.onomatoSur(k, ev.x ?? c.x, ev.y ?? c.y, ev.z ?? 1.4, o);
+    };
+    for (const ev of evs) {
+      switch (ev.type) {
+        case 'touche':
+          if (ev.dg >= 14 || ev.visuel === 'felure') {
+            gelT = Math.max(gelT, 0.11); mg.impact(3); scene.secouer(0.7);
+            mg.lignesSur(ev.x, ev.y, ev.z, 1, { couleur: cc(ev.src) });
+            mot('fort', ev, { couleur: cc(ev.src), taille: 1.2 });
+            if (dir.k !== 'impact' && Math.random() < 0.5) grosPlan(ev.joueur, 0.9);
+          } else if (ev.dg >= 7) {
+            gelT = Math.max(gelT, 0.05); scene.secouer(0.3);
+            mg.lignesSur(ev.x, ev.y, ev.z, 0.55, { couleur: cc(ev.src) });
+            if (Math.random() < 0.55) mot('coup', ev, { couleur: cc(ev.src) });
+          } else if (Math.random() < 0.25) mg.lignesSur(ev.x, ev.y, ev.z, 0.3, { couleur: cc(ev.src) });
+          break;
+        case 'felure':
+          gelT = Math.max(gelT, 0.22); ralT = Math.max(ralT, 1.2); mg.impact(4); mg.trame(1);
+          mg.lignesSur(ev.x, ev.y, ev.z, 1.2, { noir: true });
+          mot('felure', ev, { couleur: cc(ev.joueur), taille: 1.4, force: true });
+          grosPlan(1 - ev.joueur, 1.4);
+          break;
+        case 'ko':
+          gelT = Math.max(gelT, 0.25); ralT = Math.max(ralT, 2.2); mg.impact(5); mg.trame(1.4); scene.secouer(1);
+          mg.lignesSur(ev.x, ev.y, 1, 1.2, { noir: true });
+          mot('ko', ev, { couleur: cc(ev.src), taille: 1.7, force: true });
+          grosPlan(ev.joueur, 2.4);
+          break;
+        case 'secret':
+          ralT = Math.max(ralT, 1.6); mg.impact(4); mg.trame(1.2);
+          mg.lignesSur(ev.x, ev.y, 1.4, 1.2, { couleur: cc(ev.joueur) });
+          dernierMot = horloge; mg.onomato(`✦ ${String(ev.texte || '').toUpperCase()} ✦`, undefined, undefined, { couleur: cc(ev.joueur), taille: 0.7 });
+          grosPlan(ev.joueur, 1.6);
+          break;
+        case 'signe': mg.trame(0.8); mg.lignes(0.7, 0.5, 0.45, { couleur: cc(ev.joueur) }); break;
+        case 'territoire': mg.trame(1.2); mg.impact(3); mg.lignes(1.1, 0.5, 0.45, { couleur: cc(ev.joueur) }); mot('territoire', ev, { couleur: cc(ev.joueur), taille: 1.2, force: true }); break;
+        case 'choc': case 'bataille': mg.impact(3); mg.trame(1); mg.lignes(1.2, 0.5, 0.5, { noir: true }); mot('choc', ev, { taille: 1.3, force: true }); break;
+        case 'bataille-fin': mg.impact(4); ralT = Math.max(ralT, 1); mg.trame(1); mg.lignes(1, 0.5, 0.45, { couleur: cc(ev.joueur) }); break;
+        case 'explosion': if (ev.texte === 'max') { mg.impact(2); mg.lignesSur(ev.x, ev.y, ev.z, 0.8, { couleur: cc(ev.joueur ?? 0) }); mot('explosion', ev, { taille: 1.2 }); } break;
+        case 'parade': case 'contre': gelT = Math.max(gelT, 0.08); mg.impact(2); mg.lignesSur(ev.x, ev.y, ev.z, 0.7, { couleur: cc(ev.joueur) }); mot('parade', ev, { couleur: cc(ev.joueur) }); break;
+        case 'dash': case 'esquive': if (Math.random() < 0.2) mot('dash', ev); break;
+        case 'combo': if (ev.n >= 3) { dernierMot = horloge; const p = scene.ecranDe(ev.x, ev.y, ev.z); mg.onomato(`COMBO ×${ev.n} !`, p.devant ? p.x : undefined, p.devant ? p.y : undefined, { couleur: cc(ev.joueur), taille: 0.75 }); } break;
+      }
+    }
+  }
 
   /* ---------------- La caméra ---------------- */
   const regie = (mm, temps, P, Rar) => {
-    if (!plan || !plan.cam || plan.cam === 'jeu') return null;
+    if (!plan) return null;
+    if (!plan.cam || plan.cam === 'jeu') return realisateur(mm, P);
     const u = lisse(clamp(tp / plan.d, 0, 1));
     const vif = tp < 0.05;
     const n = mm.c.length;
@@ -87,8 +175,10 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
 
   /* ---------------- Les scènes ---------------- */
   function construire(sc) {
+    if (mg) { mg.detruire(); mg = null; }
     if (scene) { scene.detruire(); scene = null; }
     hote.innerHTML = '';
+    gelT = 0; ralT = 0; lignesPlan = null;
     const ids = sc.acteurs;
     const ar = sc.arene || arene;
     acc = 0;
@@ -113,6 +203,13 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
       try {
         scene = creerScene(hote, m, { qualite, tenues: sc.tenues || [false, false], regie });
         scene.redimensionner();
+        mg = creerManga(hote, scene);
+        // La carte VS : le combat attend qu'elle soit passée ; on ouvre sur un plan large.
+        const fiche = (c) => ({ nom: SORCIER[c.id].nom, surnom: `« ${SORCIER[c.id].surnom} »`, couleur: couleurDe(c) });
+        mg.vs(fiche(m.c[0]), fiche(m.c[1]));
+        sonner('flash');
+        gelT = 1.9;
+        couper('cote', 3.5);
       } catch (err) { console.error(err); terminer(); }
       return;
     }
@@ -129,6 +226,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     try {
       scene = creerScene(hote, m, { qualite, tenues: sc.tenues || [false, false], regie });
       scene.redimensionner();
+      mg = creerManga(hote, scene);
     } catch (err) { console.error(err); terminer(); }
   }
 
@@ -159,6 +257,19 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
       else if (plan.fx === 'secousse') { scene.secouer(0.6); sonner('secousse'); }
       else if (plan.fx === 'flash') { scene.flash(0.9); sonner('flash'); }
       else if (plan.fx === 'bataille' && (iPlan === 0 || scene0().plans[iPlan - 1].fx !== 'bataille')) { scene.flash(0.8); scene.secouer(0.5); sonner('bataille'); }
+    }
+    // Le manga des dialogues : impact sur les chocs, lignes de concentration sur les cris, trame sur les entrées.
+    lignesPlan = null;
+    if (mg && !scene0().combat) {
+      const qui = plan.q !== undefined ? m.c[plan.q] : null;
+      const coul = qui ? couleurDe(qui) : '#ffffff';
+      const poses = plan.pose ? Object.values(plan.pose) : [];
+      const premier = (fx) => iPlan === 0 || scene0().plans[iPlan - 1].fx !== fx;
+      if (['fissure', 'vide', 'secousse', 'flash'].includes(plan.fx)) { mg.impact(plan.fx === 'flash' ? 2 : 3); mg.lignes(1, 0.5, 0.45, { noir: plan.fx === 'vide' || plan.fx === 'fissure' }); mg.trame(1); }
+      else if (plan.fx === 'territoire0' || plan.fx === 'territoire1' || plan.fx === 'bataille') { if (premier(plan.fx)) { mg.impact(3); mg.trame(1.2); } lignesPlan = { f: 0.55, o: { couleur: coul } }; }
+      else if (qui && /!/.test(texteComplet)) { lignesPlan = { f: /!!|!$/.test(texteComplet) ? 0.6 : 0.4, o: { couleur: coul } }; if (texteComplet.length < 34) mg.trame(0.7); }
+      else if (poses.includes('signe')) { lignesPlan = { f: 0.5, o: { couleur: coul } }; mg.trame(0.8); }
+      else if (poses.includes('entree')) { mg.trame(0.7); mg.lignes(0.5, 0.5, 0.45, { couleur: '#ffffff' }); }
     }
   }
 
@@ -233,18 +344,27 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     $('.cine-noir').style.opacity = noir;
     if (fin || !scene) return;
     if (progres) $('.cine-prog s').style.width = `${clamp(progres(iScene, iPlan, tp) * 100, 0, 100)}%`;
+    horloge += dt;
+    let dtv = dt;
     if (scene0().combat) {
-      // Le combat se joue à 60 images par seconde, quoi qu'il arrive à l'écran.
-      acc += dt;
-      for (let n = 0; acc >= 1 / 60 && n < 4; n++) {
-        acc -= 1 / 60;
-        const evs = pas(m, [0, 0]);
-        if (evs.length) { scene.evenements(evs, m); bruits(evs, m); }
+      // Le combat se joue à 60 images par seconde ; un arrêt sur image le fige, un ralenti le passe à 30 %.
+      dir.t += dt;
+      ralT = Math.max(0, ralT - dt);
+      const vit = ralT > 0 ? 0.3 : 1;
+      if (gelT > 0) { gelT -= dt; dtv = dt * 0.04; } else {
+        dtv = dt * vit;
+        acc += dtv;
+        for (let n = 0; acc >= 1 / 60 && n < 4; n++) {
+          acc -= 1 / 60;
+          const evs = pas(m, [0, 0]);
+          if (evs.length) { scene.evenements(evs, m); bruits(evs, m); mangaEvs(evs); if (fin || !scene) return; }
+        }
       }
       const bars = el.querySelectorAll('.cine-pv s');
       m.c.forEach((c, e) => { bars[e].style.width = `${Math.max(0, (c.pv / c.pvMax) * 100)}%`; });
     } else poser();
-    scene.maj(m, dt, null);
+    if (mg) { if (lignesPlan) mg.lignes(lignesPlan.f, 0.5, 0.42, lignesPlan.o); mg.maj(dt); }
+    scene.maj(m, dtv, null);
   }
 
   function avancer() {
@@ -260,6 +380,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     cancelAnimationFrame(raf);
     window.removeEventListener('keydown', touche, true);
     window.removeEventListener('resize', retailler);
+    if (mg) { mg.detruire(); mg = null; }
     if (scene) { scene.detruire(); scene = null; }
     if (herosChange) restaurer();
     el.remove();
@@ -270,7 +391,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); terminer(); }
     else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); avancer(); }
   }
-  const retailler = () => scene && scene.redimensionner();
+  const retailler = () => { if (scene) scene.redimensionner(); if (mg) mg.retailler(); };
 
   el.addEventListener('click', (e) => { if (e.target.closest('.cine-passer')) terminer(); else avancer(); });
   window.addEventListener('keydown', touche, true);
