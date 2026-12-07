@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { creerCombat, pas, empreinte, simuler, reparerDecor, T, SORTS, TERRITOIRE, MANCHE } from '../public/shared/sceau/combat.js';
 import { SORCIERS, SORCIER, TERRITOIRES, BOSS } from '../public/shared/sceau/sorciers.js';
 import { SORTS_PERSO } from '../public/shared/sceau/sorts.js';
-import { FELURE, PASSIFS } from '../public/shared/sceau/regles.js';
+import { FELURE, PASSIFS, REGLES_T } from '../public/shared/sceau/regles.js';
 import { creerSession } from '../public/shared/rollback.js';
 import * as serveur from '../server/sceau.js';
 import { creerChemin, TENUES, FINS, RIVAUX, tenueDe } from '../public/games/sceau/js/arcade.js';
@@ -528,7 +528,7 @@ test('chaque sorcier a quatre sorts à lui, aucun en commun', () => {
   }
 });
 
-test('tous les sorts partent (44), chacun avec sa recharge', () => {
+test('tous les sorts partent (120), chacun avec sa recharge', () => {
   for (const s of SORCIERS) {
     [T.E, T.F, T.I, T.M].forEach((bit, i) => {
       const m = face(4, [s.id, 'tobias']);
@@ -663,4 +663,21 @@ test('les dix arènes : obstacles dans le cercle, symétriques, loin des départ
   assert.equal(creerCombat({ arene: 'nimporte' }).arene, 'cirque');
   const m = simuler({ mode: 'duel', sorciers: ['nell', 'gaspard'], graine: 5, arene: 'toits' });
   assert.equal(m.phase, 'fin');
+});
+
+test('les seize Territoires à règles (REGLES_T) : chacun agit et le combat reste sain', () => {
+  assert.equal(SORCIERS.length, 30);
+  for (const s of SORCIERS) {
+    const k = s.territoire.cle ?? s.territoire.k ?? s.territoire.id;
+    if (!REGLES_T[k]) continue;
+    const rt = REGLES_T[k];
+    const m = face(8, [s.id, 'tobias']);
+    ouvrir(m, 0, k);
+    const evs = jouer(m, 150);
+    for (const c of m.c) for (const v of [c.x, c.y, c.pv]) assert.ok(Number.isFinite(v), `${k} : nombre cassé`);
+    if (rt.pluie) assert.ok(evs.some((e) => e.type === 'tir'), `${k} : la pluie tombe`);
+    if (rt.piege) assert.ok(evs.some((e) => e.type === 'mine'), `${k} : les pièges sortent`);
+    if (rt.lentK) assert.ok(m.c[1].lentK > 0, `${k} : l’autre est ralenti`);
+    if (rt.brule || rt.pluie || rt.piege) assert.ok(m.c[1].pv < m.c[1].pvMax, `${k} : l’autre est touché`);
+  }
 });

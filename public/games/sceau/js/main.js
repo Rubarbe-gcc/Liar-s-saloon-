@@ -75,6 +75,22 @@ const SIGNES_NOMS = {
   eclosion: ['l’Éclosion', 'les poignets joints sous le menton, les doigts qui s’ouvrent comme une fleur'],
   sablier: ['le Sablier', 'une main au-dessus de l’autre, le sable qui file entre les doigts'],
   hurle: ['le Hurlement', 'les bras levés en V, les griffes vers la lune, la tête en arrière'],
+  disque: ['le Disque solaire', 'les bras en cercle au-dessus de la tête, les doigts ouverts comme des rayons'],
+  spirale: ['la Spirale', 'une main qui tourne au-dessus de la tête, l’autre qui pousse le vent devant soi'],
+  fiole: ['la Fiole', 'deux doigts portent une fiole invisible aux lèvres, l’autre main en coupe dessous'],
+  conque: ['la Conque', 'les deux mains en coquillage devant la bouche, comme pour appeler la mer'],
+  voile: ['le Voile', 'une paume sur les yeux, l’autre main qui tombe dans le dos'],
+  poles: ['les Deux Pôles', 'les bras écartés, deux poings qui tremblent de se repousser'],
+  papillon: ['le Papillon', 'les poignets croisés devant la poitrine, les doigts qui battent comme des ailes'],
+  alveole: ['l’Alvéole', 'les pouces et les index forment une alvéole devant le visage'],
+  aile: ['l’Envergure', 'les bras rejetés en arrière, les doigts écartés comme des plumes'],
+  pli: ['le Pli', 'deux mains plates, l’une plie l’autre comme une feuille'],
+  cadenas: ['le Cadenas', 'les poignets croisés comme enchaînés, les poings serrés'],
+  spore: ['la Spore', 'les paumes ouvertes sous le menton, on souffle dessus'],
+  eventail: ['l’Éventail', 'une main déploie des cartes invisibles, l’autre reste dans le dos'],
+  lanterne: ['la Lanterne', 'une main lève une lanterne invisible, l’autre se pose sur le cœur'],
+  volute: ['la Volute', 'les mains qui roulent la fumée à hauteur de hanche'],
+  baguette: ['la Baguette', 'une main bat la mesure, l’autre s’ouvre vers l’orchestre'],
 };
 const CHAPEAUX = {
   pointu: (c) => `<ellipse cx="32" cy="23" rx="17" ry="3.5" fill="${c.robe}"/><path d="M22 23 L42 23 L37 6 L44 2 L31 5 Z" fill="${c.robe}"/><rect x="23" y="19" width="18" height="3" fill="${c.accent}"/>`,
@@ -90,6 +106,22 @@ const CHAPEAUX = {
   ronces: (c) => `<path d="M20 24 Q32 16 44 24" stroke="#3a5a20" stroke-width="2.5" fill="none"/><path d="M22 22 L20 18 M27 19 L26 15 M32 18 L32 14 M37 19 L38 15 M42 22 L44 18" stroke="#3a5a20" stroke-width="1.3"/><circle cx="41" cy="21" r="3" fill="${c.accent}"/><circle cx="41" cy="21" r="1.2" fill="#ffd0e0"/>`,
   sablier: (c) => `<path d="M28 4 L36 4 L32 10 Z M28 16 L36 16 L32 10 Z" fill="${c.accent}" opacity=".85"/><rect x="27" y="3" width="10" height="1.5" fill="#c8a050"/><rect x="27" y="15.5" width="10" height="1.5" fill="#c8a050"/><circle cx="35.5" cy="32" r="3" fill="none" stroke="#c8a050" stroke-width="1"/>`,
   oreilles: (c) => `<path d="M21 26 L22 12 L29 22 Z M43 26 L42 12 L35 22 Z" fill="${c.cheveux}"/><path d="M23 23 L23.5 15 L27 21 Z M41 23 L40.5 15 L37 21 Z" fill="#c89090"/><path d="M30 25 A3 3 0 1 0 34 25 A2.2 2.2 0 1 1 30 25" fill="${c.accent}"/>`,
+  soleil: (c) => `<circle cx="32" cy="30" r="21" fill="none" stroke="${c.accent}" stroke-width="1.5" opacity=".9"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = i * 0.785; return `<line x1="${32 + Math.cos(a) * 22}" y1="${30 + Math.sin(a) * 22}" x2="${32 + Math.cos(a) * 27}" y2="${30 + Math.sin(a) * 27}" stroke="${c.accent}" stroke-width="2"/>`; }).join('')}`,
+  plume: (c) => `<rect x="20" y="22" width="24" height="3" rx="1.5" fill="${c.accent}"/><path d="M42 23 Q52 8 46 2 Q44 12 40 22 Z" fill="#ffffff" opacity=".9"/>`,
+  fiole: (c) => `<circle cx="19" cy="38" r="2.2" fill="${c.accent}"/><circle cx="45" cy="38" r="2.2" fill="${c.accent}"/><path d="M36 16 L44 8" stroke="#c8c8c8" stroke-width="1.5"/>`,
+  coquille: (c) => `<path d="M20 22 Q32 17 44 22" stroke="#c8b8a0" stroke-width="2" fill="none"/><path d="M28 19 L32 12 L36 19 Z" fill="#f4e0d0"/><circle cx="32" cy="20" r="1.6" fill="${c.accent}"/>`,
+  voilette: (c) => `<path d="M20 26 Q32 22 44 26 L44 33 Q32 30 20 33 Z" fill="#08060c" opacity=".75"/><path d="M30 20 A3 3 0 1 0 34 20 A2.2 2.2 0 1 1 30 20" fill="${c.accent}"/>`,
+  fer: (c) => `<rect x="19" y="20" width="26" height="3" fill="#2a1a10"/><circle cx="27" cy="21" r="3.5" fill="#ff4a3a" stroke="#6a6a70"/><circle cx="37" cy="21" r="3.5" fill="#4a8aff" stroke="#6a6a70"/>`,
+  nuage: (c) => `<path d="M22 10 Q22 4 28 5 Q31 0 36 4 Q42 3 42 9 Q46 12 41 13 L23 13 Q18 12 22 10 Z" fill="#f4ecff"/><circle cx="18" cy="8" r="1.2" fill="${c.accent}"/><circle cx="46" cy="6" r="1.2" fill="${c.accent}"/>`,
+  ruche: (c) => `<ellipse cx="21" cy="20" rx="3" ry="2" fill="${c.accent}" stroke="#2a1a08"/><ellipse cx="43" cy="18" rx="3" ry="2" fill="${c.accent}" stroke="#2a1a08"/><path d="M32 20 Q30 24 32 25 Q34 24 32 20 Z" fill="${c.accent}"/>`,
+  bec: (c) => `<path d="M19 24 L22 10 L25 22 L28 8 L31 21 L34 8 L37 21 L40 9 L43 22 L46 12 L45 25 Z" fill="#0a0a10"/><path d="M28 8 L31 21 L30 10 Z M40 9 L43 22 L42 12 Z" fill="${c.accent}"/>`,
+  pli: (c) => `<path d="M34 12 L46 6 L42 14 L50 10 L40 18 Z" fill="#fff8ec" stroke="#c8b8a0" stroke-width=".5"/><circle cx="32" cy="24" r="1.4" fill="${c.accent}"/>`,
+  cadenas: (c) => `<path d="M20 50 Q32 56 44 50" stroke="${c.accent}" stroke-width="2" stroke-dasharray="2 1.5" fill="none"/><rect x="29" y="53" width="6" height="5" fill="${c.accent}"/><path d="M30 53 Q32 49 34 53" stroke="${c.accent}" fill="none"/>`,
+  champignon: (c) => `<path d="M14 24 Q32 0 50 24 Z" fill="#c84a3a"/><circle cx="24" cy="16" r="2" fill="${c.accent}"/><circle cx="34" cy="10" r="2.2" fill="${c.accent}"/><circle cx="42" cy="18" r="1.8" fill="${c.accent}"/>`,
+  'haut-de-forme': (c) => `<ellipse cx="32" cy="21" rx="18" ry="3" fill="#141014"/><rect x="22" y="3" width="20" height="18" fill="#141014"/><rect x="22" y="16" width="20" height="3" fill="${c.accent}"/><rect x="38" y="9" width="5" height="7" fill="#fff8f0" transform="rotate(20 40 12)"/>`,
+  lanterne: (c) => `<path d="M17 40 Q15 12 32 11 Q49 12 47 40 L43 40 Q43 18 32 17 Q21 18 21 40 Z" fill="#1a2a3a"/><rect x="50" y="18" width="7" height="9" rx="1" fill="none" stroke="#2a3a4a"/><circle cx="53.5" cy="22.5" r="2.5" fill="${c.accent}"/>`,
+  pipe: (c) => `<path d="M34 41 L44 44" stroke="#4a2a1a" stroke-width="1.8"/><rect x="43" y="41" width="4" height="5" fill="#4a2a1a"/><circle cx="45" cy="40" r="1.4" fill="${c.accent}"/><circle cx="48" cy="34" r="2.5" fill="none" stroke="#9a9a9a" opacity=".6"/>`,
+  baguette: (c) => `${[[14, 18], [50, 16], [20, 6], [44, 4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="${c.accent}"/><rect x="${x + 1.4}" y="${y - 6}" width="1" height="6" fill="${c.accent}"/>`).join('')}`,
   glaise: (c) => `<path d="M18 64 L20 50 Q24 46 26 50 L25 64Z M46 64 L44 50 Q40 46 38 50 L39 64Z" fill="#8a6a4a"/><path d="M20 54 L24 52 M41 53 L44 56" stroke="${c.accent}" stroke-width="1"/>`,
 };
 function portrait(s, taille = 56) {
@@ -107,7 +139,7 @@ function portraitBoss(b, taille = 56) {
 const portraitDe = (c) => (c.kind === 'boss' ? portraitBoss(BOSS[c.id]) : c.kind === 'mannequin' ? '<svg viewBox="0 0 64 64" width="56" height="56"><circle cx="32" cy="32" r="31" fill="#3a2a14"/><circle cx="32" cy="34" r="14" fill="#c9a45a"/><circle cx="32" cy="34" r="7" fill="#d63a2a"/><circle cx="32" cy="34" r="3" fill="#f4ead2"/></svg>' : portrait(SORCIER[c.id]));
 const nomDe = (c) => (c.kind === 'boss' ? BOSS[c.id].nom : c.kind === 'mannequin' ? 'Mannequin' : SORCIER[c.id].nom);
 const couleurDe = (c) => (c.kind === 'boss' ? BOSS[c.id].couleurs.rune : c.kind === 'mannequin' ? '#ffd27a' : SORCIER[c.id].couleurs.accent);
-const ELEMENTS = { feu: '🔥 Feu', foudre: '⚡ Foudre', givre: '❄️ Givre', pierre: '🪨 Pierre', encre: '🖋️ Encre', onde: '🔔 Onde', 'gravité': '🪐 Gravité', verre: '🔷 Verre', tranchant: '🗡️ Tranchant', espace: '🌀 Espace', glaise: '🏺 Glaise', 'végétal': '🌿 Végétal', temps: '⏳ Temps', lune: '🌙 Lune' };
+const ELEMENTS = { feu: '🔥 Feu', foudre: '⚡ Foudre', givre: '❄️ Givre', pierre: '🪨 Pierre', encre: '🖋️ Encre', onde: '🔔 Onde', 'gravité': '🪐 Gravité', verre: '🔷 Verre', tranchant: '🗡️ Tranchant', espace: '🌀 Espace', glaise: '🏺 Glaise', 'végétal': '🌿 Végétal', temps: '⏳ Temps', lune: '🌙 Lune', soleil: '☀️ Soleil', vent: '🌬️ Vent', poison: '🧪 Poison', 'marée': '🌊 Marée', ombre: '🌑 Ombre', aimant: '🧲 Aimant', 'rêve': '💭 Rêve', essaim: '🐝 Essaim', corbeaux: '🐦‍⬛ Corbeaux', papier: '📜 Papier', 'chaînes': '⛓️ Chaînes', spores: '🍄 Spores', chance: '🃏 Chance', spectre: '👻 Spectre', 'fumée': '🌫️ Fumée', musique: '🎵 Musique' };
 
 /* ------------------------------------------------------------------ */
 /* Le choix des sorciers                                                */
@@ -473,7 +505,7 @@ function reagir(evs) {
         c.className = 'cine mains';
         break;
       }
-      case 'territoire-actif': $('cine').classList.add('cache'); son.ambiance({ forge: 49, ciel: 73, lac: 82, menhirs: 41, encre: 46, echos: 52, puits: 38, miroirs: 87, epees: 58, horizon: 92, atelier: 44, jardin: 65, clepsydre: 47, meute: 55 }[ev.nom] || 55, 0.06); break;
+      case 'territoire-actif': $('cine').classList.add('cache'); son.ambiance({ forge: 49, ciel: 73, lac: 82, menhirs: 41, encre: 46, echos: 52, puits: 38, miroirs: 87, epees: 58, horizon: 92, atelier: 44, jardin: 65, clepsydre: 47, meute: 55, zenith: 98, tempete: 62, marais: 39, maree: 44, eclipse: 33, pole: 50, reverie: 78, ruche: 69, nuee: 46, origami: 87, geole: 41, sporee: 58, grandjeu: 73, limbes: 36, brouillard: 43, concert: 65 }[ev.nom] || 55, 0.06); break;
       case 'territoire-fin': son.ambiance(55, 0.035); if (m.phase === 'combat') bandeau('Le dôme se brise', '', '#ffffff'); break;
       case 'choc': S.choc(); alerte(''); $('choc').classList.remove('cache'); $('choc').style.setProperty('--c1', couleurDe(m.c[0])); $('choc').style.setProperty('--c2', couleurDe(m.c[1])); break;
       case 'choc-fin': if (ev.joueur === L && !P.o.enligne) succes.debloquer('sceau-choc'); $('choc').classList.add('cache'); bandeau(`${nomCourt(ev.joueur)} l’emporte`, `Choc des Territoires · ${ev.texte}`, couleurDe(m.c[ev.joueur])); break;
@@ -623,7 +655,7 @@ function finDuCombat() {
       chemin.etape++;
       const suite = chemin.etapes[chemin.etape];
       titre.textContent = `Étape ${chemin.etape} / ${n} franchie`;
-      sous.textContent = `${qui} est tombé${e.k === 'duel' && SORCIER[e.id] && ['maelle', 'selene', 'isaure', 'ysolde', 'vesna', 'lysandre', 'oriane', 'nell'].includes(e.id) ? 'e' : ''}. Prochain : ${suite.k === 'boss' ? `${BOSS.megalithe.nom}, ${BOSS.megalithe.titre}` : `${SORCIER[suite.id].nom} (ordinateur ${NIVEAUX[suite.niveau].nom.toLowerCase()})`}.`;
+      sous.textContent = `${qui} est tombé${e.k === 'duel' && SORCIER[e.id] && ['maelle', 'selene', 'isaure', 'ysolde', 'vesna', 'lysandre', 'oriane', 'nell', 'clarisse', 'margaux', 'ombeline', 'rosalind', 'melisse', 'pernelle', 'lucie', 'wilhelmine'].includes(e.id) ? 'e' : ''}. Prochain : ${suite.k === 'boss' ? `${BOSS.megalithe.nom}, ${BOSS.megalithe.titre}` : `${SORCIER[suite.id].nom} (ordinateur ${NIVEAUX[suite.niveau].nom.toLowerCase()})`}.`;
       const chute = e.rival ? `<p class="riv-chute">${SORCIER[e.id].nom.split(' ')[0]} : « ${RIVAUX[chemin.moi].chute} »</p>` : '';
       $('fin-chemin').innerHTML = `<div class="echelle">${echelleHTML()}</div>${chute}${suite.rival ? rivaliteHTML(suite.id) : ''}`;
       bouton(suite.k === 'boss' ? 'Affronter le géant' : suite.rival ? 'Affronter ton rival' : 'Combat suivant', 'violet', () => lancerEtape());

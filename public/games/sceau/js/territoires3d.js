@@ -12,7 +12,8 @@ import { LUEUR } from './effets3d.js';
 
 const R = Math.random;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
-const MODES = { forge: 0, ciel: 1, lac: 2, menhirs: 3, encre: 4, echos: 5, puits: 6, miroirs: 7, epees: 8, horizon: 9, atelier: 10, jardin: 11, clepsydre: 12, meute: 13 };
+const MODES = { forge: 0, ciel: 1, lac: 2, menhirs: 3, encre: 4, echos: 5, puits: 6, miroirs: 7, epees: 8, horizon: 9, atelier: 10, jardin: 11, clepsydre: 12, meute: 13,
+  zenith: 14, tempete: 15, marais: 16, maree: 17, eclipse: 18, pole: 19, reverie: 20, ruche: 21, nuee: 22, origami: 23, geole: 24, sporee: 25, grandjeu: 26, limbes: 27, brouillard: 28, concert: 29 };
 
 /* ---------------- Les shaders ---------------- */
 
@@ -194,6 +195,115 @@ void main(){
     vec2 cell = floor(p * 0.9); vec2 fp = fract(p * 0.9) - 0.5;
     float patte = (1.0 - smoothstep(0.08, 0.14, length(fp + vec2(0.0, 0.08)))) * step(0.7, h21(cell)) * (dehors > 0.5 ? 0.0 : 1.0);
     col = herbe + vec3(0.7, 0.85, 1.0) * (givre * 0.8 + patte * 0.35) + vec3(0.3, 0.4, 0.6) * exp(-r * r / 60.0) * 0.2;
+  } else if (mode == 14) {
+    // Le Zénith : un marbre blanchi de soleil, des rayons qui tournent depuis le centre.
+    float ang = atan(p.y, p.x);
+    vec3 v = voro(p * (dehors > 0.5 ? 0.15 : 0.4));
+    vec3 marbre = mix(vec3(0.78, 0.66, 0.42), vec3(0.98, 0.9, 0.68), fbm(p * 0.6));
+    float joint = 1.0 - smoothstep(0.0, 0.04, v.y);
+    float rayons = pow(0.5 + 0.5 * sin(ang * 16.0 + temps * 0.5), 6.0) * exp(-r * 0.05);
+    col = marbre * (1.0 - joint * 0.3) + vec3(1.0, 0.85, 0.4) * rayons * 0.35;
+  } else if (mode == 15) {
+    // L'Œil de la Tempête : une pierre mouillée, des traînées de vent en spirale.
+    float ang = atan(p.y, p.x);
+    float sp = fbm(vec2(ang * 3.0 + r * 0.35 - temps * 1.5, r * 0.2));
+    col = mix(vec3(0.1, 0.13, 0.16), vec3(0.3, 0.38, 0.42), sp) + vec3(0.6, 0.85, 1.0) * pow(sp, 6.0) * 0.6;
+  } else if (mode == 16) {
+    // Le Marais Fiélé : une vase verte, des bulles qui crèvent.
+    vec2 q = p * (dehors > 0.5 ? 0.2 : 0.6);
+    float n = fbm(q + temps * 0.05);
+    vec3 vase = mix(vec3(0.05, 0.08, 0.02), vec3(0.18, 0.28, 0.06), n);
+    vec3 v = voro(q * 1.5 + vec2(0.0, temps * 0.1));
+    float bulle = (1.0 - smoothstep(0.02, 0.08, abs(v.x - 0.2 - 0.1 * sin(temps * 3.0 + v.z * 20.0)))) * step(0.7, v.z);
+    col = vase + vec3(0.5, 1.0, 0.2) * bulle * 0.6;
+  } else if (mode == 17) {
+    // La Marée Haute : de l'eau, et la lumière qui danse au fond.
+    vec2 q = p * (dehors > 0.5 ? 0.15 : 0.45);
+    float c1 = voro(q * 1.2 + vec2(temps * 0.2, temps * 0.13)).y;
+    float c2 = voro(q * 1.7 - vec2(temps * 0.17, -temps * 0.1)).y;
+    float caus = pow(1.0 - smoothstep(0.0, 0.12, min(c1, c2)), 2.0);
+    col = mix(vec3(0.02, 0.12, 0.22), vec3(0.05, 0.3, 0.45), fbm(q)) + vec3(0.6, 0.9, 1.0) * caus * 0.5;
+  } else if (mode == 18) {
+    // L'Éclipse : de l'obsidienne, un anneau violet qui tourne.
+    vec3 v = voro(p * (dehors > 0.5 ? 0.2 : 0.5));
+    col = vec3(0.02, 0.015, 0.03) + vec3(0.25, 0.18, 0.5) * (1.0 - smoothstep(0.0, 0.03, v.y)) * 0.6;
+    float anneau = exp(-pow(r - 6.0, 2.0) * 0.8) * (0.6 + 0.4 * sin(atan(p.y, p.x) * 8.0 - temps * 2.0));
+    col += vec3(0.5, 0.4, 1.0) * anneau * 0.5;
+  } else if (mode == 19) {
+    // Le Pôle Magnétique : des plaques de fer, les lignes du champ entre deux pôles.
+    vec2 a = p - vec2(6.0, 0.0), b = p + vec2(6.0, 0.0);
+    float champ = atan(a.y, a.x) - atan(b.y, b.x);
+    float lignes = pow(0.5 + 0.5 * sin(champ * 12.0 - temps * 2.0), 10.0);
+    vec3 v = voro(p * 0.35);
+    vec3 fer = mix(vec3(0.12, 0.11, 0.12), vec3(0.25, 0.22, 0.22), v.z) * (1.0 - (1.0 - smoothstep(0.0, 0.04, v.y)) * 0.5);
+    col = fer + mix(vec3(1.0, 0.3, 0.2), vec3(0.3, 0.5, 1.0), step(0.0, p.x)) * lignes * 0.5;
+  } else if (mode == 20) {
+    // Le Rêve Éveillé : un sol de nuages pastel.
+    vec2 q = p * (dehors > 0.5 ? 0.08 : 0.22);
+    float n = fbm(q + vec2(temps * 0.03, 0.0));
+    col = mix(vec3(0.55, 0.45, 0.75), vec3(0.95, 0.8, 0.95), n) + arcenciel(n + temps * 0.02) * 0.08;
+  } else if (mode == 21) {
+    // La Ruche d'Or : des alvéoles de cire et de miel.
+    vec2 q = p * (dehors > 0.5 ? 0.4 : 0.9);
+    vec2 sz = vec2(1.0, 1.732);
+    vec2 a = mod(q, sz) - sz * 0.5, b = mod(q - sz * 0.5, sz) - sz * 0.5;
+    vec2 g = dot(a, a) < dot(b, b) ? a : b;
+    vec2 ag = abs(g); float d = max(dot(ag, vec2(0.5, 0.866)), ag.x);
+    float id = h21(floor((q - g) * 10.0));
+    col = mix(vec3(0.7, 0.42, 0.06) * (0.7 + 0.3 * id), vec3(0.25, 0.14, 0.02), smoothstep(0.42, 0.48, d)) + vec3(1.0, 0.7, 0.2) * step(0.9, id) * 0.2;
+  } else if (mode == 22) {
+    // Le Ciel aux Corbeaux : une ardoise sombre, des plumes partout.
+    vec2 q = p * (dehors > 0.5 ? 0.15 : 0.4);
+    vec3 v = voro(q * 1.5);
+    float plume = (1.0 - smoothstep(0.0, 0.05, abs(v.x - 0.25))) * step(0.6, v.z);
+    col = mix(vec3(0.04, 0.03, 0.05), vec3(0.12, 0.1, 0.14), fbm(q)) + vec3(0.6, 0.3, 0.9) * plume * 0.25;
+  } else if (mode == 23) {
+    // La Cité de Papier : un sol plié en triangles, un sceau rouge au centre.
+    vec2 q = p * (dehors > 0.5 ? 0.2 : 0.5);
+    vec2 fq = fract(q), iq = floor(q);
+    float tri = step(fq.x, fq.y);
+    float t = h21(iq + tri * 7.0);
+    col = vec3(0.92, 0.88, 0.8) * (0.75 + 0.25 * t) - vec3(0.15) * (1.0 - smoothstep(0.0, 0.03, min(min(fq.x, fq.y), abs(fq.x - fq.y))));
+    col = mix(col, vec3(0.9, 0.2, 0.15), exp(-r * r / 8.0) * 0.4 * (dehors < 0.5 ? 1.0 : 0.0));
+  } else if (mode == 24) {
+    // La Geôle des Chaînes : des dalles et des grilles de fer.
+    vec2 q = p * (dehors > 0.5 ? 0.25 : 0.6);
+    vec2 fq = abs(fract(q) - 0.5);
+    float grille = 1.0 - smoothstep(0.42, 0.46, max(fq.x, fq.y));
+    col = mix(vec3(0.12, 0.1, 0.08) * (0.7 + 0.5 * h21(floor(q))), vec3(0.03), 1.0 - grille);
+    col += vec3(1.0, 0.7, 0.3) * exp(-r * r / 30.0) * 0.15;
+  } else if (mode == 25) {
+    // La Forêt de Spores : de la mousse, des spores qui luisent.
+    vec2 q = p * (dehors > 0.5 ? 0.2 : 0.5);
+    col = mix(vec3(0.04, 0.08, 0.05), vec3(0.1, 0.22, 0.14), fbm(q * 1.5));
+    float pt = pow(h21(floor(p * 5.0)), 40.0) * (0.5 + 0.5 * sin(temps * 2.0 + h21(floor(p * 5.0)) * 30.0));
+    vec3 v = voro(q * 0.8); float rond = (1.0 - smoothstep(0.0, 0.05, abs(v.x - 0.3))) * step(0.85, v.z);
+    col += vec3(0.4, 1.0, 0.75) * (pt * 1.2 + rond * 0.4);
+  } else if (mode == 26) {
+    // Le Grand Jeu : un tapis vert, des lignes d'or, des carreaux.
+    vec2 q = p * (dehors > 0.5 ? 0.2 : 0.4);
+    col = vec3(0.03, 0.22, 0.1) * (0.8 + 0.3 * fbm(q * 4.0));
+    float lignes = (1.0 - smoothstep(0.0, 0.05, abs(r - 9.0))) + (1.0 - smoothstep(0.0, 0.05, abs(r - 12.5)));
+    vec2 fq = fract(q) - 0.5; float los = 1.0 - smoothstep(0.08, 0.11, abs(fq.x) + abs(fq.y));
+    col += vec3(1.0, 0.8, 0.3) * lignes * 0.6 * (dehors < 0.5 ? 1.0 : 0.0) + vec3(0.8, 0.1, 0.2) * los * 0.25;
+  } else if (mode == 27) {
+    // Les Limbes Bleues : une brume bleue, des lueurs qui dérivent.
+    vec2 q = p * (dehors > 0.5 ? 0.1 : 0.3);
+    float n = fbm(q + vec2(temps * 0.04, -temps * 0.03));
+    col = mix(vec3(0.0, 0.03, 0.08), vec3(0.05, 0.25, 0.35), n * n);
+    col += vec3(0.5, 1.0, 1.0) * pow(h21(floor(p * 2.0 + temps * 0.2)), 30.0) * 0.8;
+  } else if (mode == 28) {
+    // Le Brouillard Noir : de la cendre, des braises dans les fentes.
+    vec3 v = voro(p * (dehors > 0.5 ? 0.15 : 0.45));
+    float fente = 1.0 - smoothstep(0.0, 0.04, v.y);
+    col = mix(vec3(0.06, 0.055, 0.055), vec3(0.16, 0.15, 0.15), fbm(p * 0.3)) + vec3(1.0, 0.45, 0.1) * fente * (0.5 + 0.5 * sin(temps * 2.0 + v.z * 20.0)) * 0.6;
+  } else if (mode == 29) {
+    // Le Grand Concert : un plancher de scène, une portée qui fait le tour.
+    vec2 q = p * (dehors > 0.5 ? 0.15 : 0.5);
+    float planche = fract(q.x); float idp = h21(vec2(floor(q.x), 0.0));
+    col = vec3(0.25, 0.13, 0.07) * (0.7 + 0.4 * idp) * (0.85 + 0.15 * fbm(vec2(q.x * 2.0, q.y * 0.3) * 4.0)) * (1.0 - 0.5 * (1.0 - smoothstep(0.0, 0.04, planche)));
+    float portee = 0.0; for (int i = 0; i < 5; i++) portee += 1.0 - smoothstep(0.0, 0.03, abs(r - 10.0 - float(i) * 0.35));
+    col += vec3(1.0, 0.75, 0.6) * portee * 0.4 * (dehors < 0.5 ? 1.0 : 0.0);
   } else if (mode == 7) {
     // Le Palais des Miroirs : des dalles de verre, chacune de sa couleur, qui scintillent.
     vec3 v = voro(p * (dehors > 0.5 ? 0.2 : 0.45));
@@ -326,6 +436,75 @@ void main(){
     float disque = smoothstep(0.13, 0.12, dl);
     float mers = fbm(d.xy * 40.0) * 0.25;
     col = mix(col, vec3(0.92, 0.95, 1.0) - mers, disque) + vec3(0.6, 0.75, 1.0) * exp(-dl * 4.0) * 0.5 + vec3(etoiles) * 0.8;
+  } else if (mode == 14) {
+    // Un ciel blanc et or, et le soleil arrêté au zénith.
+    col = mix(vec3(1.0, 0.85, 0.55), vec3(0.95, 0.95, 1.0), smoothstep(0.0, 0.6, y));
+    col += vec3(1.0, 0.95, 0.7) * exp(-acos(clamp(d.y, -1.0, 1.0)) * 4.0) * 1.2;
+  } else if (mode == 15) {
+    // Des nuages noirs qui tournent, des éclairs.
+    float x = atan(d.z, d.x);
+    float n = fbm(vec2(x * 3.0 - temps * 0.3, y * 5.0));
+    col = mix(vec3(0.25, 0.3, 0.35), vec3(0.05, 0.07, 0.09), n) * (1.0 - y * 0.4) + vec3(0.8, 0.95, 1.0) * eclat;
+  } else if (mode == 16) {
+    // Une brume verte et lourde.
+    col = mix(vec3(0.12, 0.2, 0.06), vec3(0.02, 0.04, 0.01), smoothstep(0.0, 0.7, y)) + vec3(0.4, 0.8, 0.2) * pow(fbm(uv * 2.0 + temps * 0.02), 3.0) * 0.3;
+  } else if (mode == 17) {
+    // Sous la mer : la surface qui ondule tout là-haut.
+    col = mix(vec3(0.03, 0.2, 0.32), vec3(0.2, 0.55, 0.7), smoothstep(0.0, 0.8, y));
+    float c = voro(uv * 2.0 + temps * 0.15).y;
+    col += vec3(0.8, 1.0, 1.0) * (1.0 - smoothstep(0.0, 0.08, c)) * 0.3 * smoothstep(0.2, 0.8, y);
+  } else if (mode == 18) {
+    // Un soleil noir, sa couronne violette.
+    vec3 sl = normalize(vec3(0.0, 0.6, -0.8)); float ds = acos(clamp(dot(d, sl), -1.0, 1.0));
+    col = vec3(0.01, 0.0, 0.02) + vec3(etoiles) * 0.5;
+    float couronne = exp(-(ds - 0.16) * 12.0) * step(0.15, ds) * (0.8 + 0.2 * sin(atan(d.x - sl.x, d.y - sl.y) * 20.0 + temps));
+    col = mix(col + vec3(0.6, 0.5, 1.0) * couronne, vec3(0.0), smoothstep(0.16, 0.15, ds));
+  } else if (mode == 19) {
+    // Des lignes de champ rouges et bleues dans le ciel.
+    col = mix(vec3(0.12, 0.05, 0.05), vec3(0.02, 0.02, 0.04), smoothstep(0.0, 0.7, y));
+    float x = atan(d.z, d.x); float l = pow(0.5 + 0.5 * sin(x * 8.0 + y * 20.0 - temps), 12.0) * smoothstep(0.1, 0.6, y);
+    col += mix(vec3(1.0, 0.3, 0.2), vec3(0.3, 0.5, 1.0), 0.5 + 0.5 * sin(x * 2.0)) * l * 0.4;
+  } else if (mode == 20) {
+    // Un ciel rose et mauve, deux lunes.
+    col = mix(vec3(0.95, 0.7, 0.85), vec3(0.4, 0.3, 0.7), smoothstep(0.0, 0.8, y)) + vec3(etoiles) * 0.8;
+    vec3 l1 = normalize(vec3(-0.4, 0.5, -0.7)), l2 = normalize(vec3(0.5, 0.3, -0.6));
+    col += vec3(1.0, 0.95, 1.0) * smoothstep(0.09, 0.08, acos(clamp(dot(d, l1), -1.0, 1.0))) + vec3(1.0, 0.8, 0.95) * smoothstep(0.05, 0.045, acos(clamp(dot(d, l2), -1.0, 1.0))) * 0.8;
+  } else if (mode == 21) {
+    // L'intérieur de la ruche : des alvéoles ambrées jusqu'au sommet.
+    vec2 q = vec2(atan(d.z, d.x) * 4.0, y * 7.0);
+    vec2 sz = vec2(1.0, 1.732); vec2 a = mod(q, sz) - sz * 0.5, b = mod(q - sz * 0.5, sz) - sz * 0.5; vec2 g = dot(a, a) < dot(b, b) ? a : b; vec2 ag = abs(g);
+    col = mix(vec3(0.8, 0.5, 0.08), vec3(0.2, 0.1, 0.0), smoothstep(0.4, 0.48, max(dot(ag, vec2(0.5, 0.866)), ag.x))) * (0.5 + 0.5 * y);
+  } else if (mode == 22) {
+    // Un ciel violet, des vols de corbeaux qui passent.
+    col = mix(vec3(0.25, 0.1, 0.3), vec3(0.03, 0.02, 0.05), smoothstep(0.0, 0.6, y));
+    col *= 1.0 - step(0.75, fbm(uv * 6.0 + vec2(temps * 0.3, 0.0))) * 0.7 * smoothstep(0.05, 0.3, y);
+  } else if (mode == 23) {
+    // Un ciel de papier plié, un soleil rouge.
+    float x = atan(d.z, d.x); vec2 q = vec2(x * 3.0, y * 6.0); vec2 fq = fract(q);
+    col = vec3(0.95, 0.9, 0.82) * (0.8 + 0.2 * h21(floor(q) + step(fq.x, fq.y) * 3.0));
+    vec3 sl = normalize(vec3(0.3, 0.35, -0.9)); col = mix(col, vec3(0.85, 0.15, 0.12), smoothstep(0.2, 0.19, acos(clamp(dot(d, sl), -1.0, 1.0))));
+  } else if (mode == 24) {
+    // Une voûte de cachot, des arcs de chaînes.
+    col = mix(vec3(0.08, 0.06, 0.04), vec3(0.01), smoothstep(0.0, 0.5, y));
+    float x = atan(d.z, d.x); col += vec3(0.3, 0.25, 0.15) * pow(0.5 + 0.5 * sin(x * 12.0), 20.0) * smoothstep(0.1, 0.5, y) * 0.3;
+  } else if (mode == 25) {
+    // Une nuit verte, des spores qui flottent.
+    col = mix(vec3(0.04, 0.12, 0.09), vec3(0.0, 0.02, 0.02), smoothstep(0.0, 0.6, y)) + vec3(0.4, 1.0, 0.7) * pow(fbm(uv * 5.0 + temps * 0.05), 5.0) * 0.6 + vec3(etoiles) * vec3(0.4, 1.0, 0.7) * 0.6;
+  } else if (mode == 26) {
+    // Un velours sombre, une lampe au-dessus de la table.
+    col = mix(vec3(0.15, 0.02, 0.06), vec3(0.03, 0.0, 0.01), smoothstep(0.0, 0.6, y));
+    col += vec3(1.0, 0.85, 0.6) * exp(-pow(acos(clamp(d.y, -1.0, 1.0)), 2.0) * 6.0) * 0.25;
+  } else if (mode == 27) {
+    // Un bleu profond, des âmes qui passent.
+    col = mix(vec3(0.02, 0.12, 0.2), vec3(0.0, 0.02, 0.05), smoothstep(0.0, 0.7, y)) + vec3(0.4, 1.0, 1.0) * pow(fbm(uv * 3.0 - temps * 0.04), 4.0) * 0.5 + vec3(etoiles) * 0.5;
+  } else if (mode == 28) {
+    // De la fumée noire, une lueur de braise à l'horizon.
+    col = mix(vec3(0.15, 0.08, 0.04), vec3(0.03), smoothstep(0.0, 0.4, y)) * (0.6 + 0.6 * fbm(uv * 1.5 + vec2(temps * 0.05, 0.0)));
+  } else if (mode == 29) {
+    // Une salle de concert dans le noir, des projecteurs.
+    float x = atan(d.z, d.x);
+    col = mix(vec3(0.12, 0.05, 0.1), vec3(0.01, 0.0, 0.02), smoothstep(0.0, 0.6, y));
+    col += vec3(1.0, 0.8, 0.7) * pow(max(0.0, sin(x * 5.0 + temps * 0.4)), 40.0) * smoothstep(0.0, 0.7, y) * 0.4 + vec3(etoiles) * 0.3;
   } else {
     // Un ciel prismatique : des voiles de couleur qui glissent.
     float x = atan(d.z, d.x);
@@ -1174,6 +1353,402 @@ export function creerTerritoires(scene, { Rar, qualite = 'haute', fx }) {
           for (const y of yeux) { const b = Math.sin(t * y.v + y.p); y.pr.visible = b > -0.2 && (t * 3 + y.p) % 4 > 0.15; }
           if (R() < 0.8 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 8), 10 + R() * 4), v: V(0.2, -0.8, 0), couleur: '#e8f2ff', taille: 0.08, vie: 6, frein: 0 });
           if (o.victime && R() < 0.25 * f) fx.emettre({ p: o.victime.clone().add(V((R() - 0.5) * 2, 0.2, (R() - 0.5) * 2)), v: V(0, 0.6, 0), couleur: '#a8d8ff', taille: 0.12, vie: 0.8, frein: 0.4 });
+        },
+      };
+    },
+    zenith() {
+      // Le Zénith Sans Ombre : des colonnes blanches couronnées de disques d'or, un soleil immense au-dessus.
+      const g = new THREE.Group();
+      const marbre = new THREE.MeshStandardMaterial({ color: '#f4ead4', roughness: 0.4, metalness: 0.05 });
+      const or = new THREE.MeshStandardMaterial({ color: '#ffd23a', roughness: 0.2, metalness: 0.8, emissive: '#ffb020', emissiveIntensity: 0.8 });
+      const disques = [];
+      for (let i = 0; i < 10; i++) {
+        const c = new THREE.Group(), h = 9 + (i % 3) * 3;
+        const fut = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, h, 16), marbre); fut.position.y = h / 2; c.add(fut);
+        const d = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.18, 8, 32), or); d.position.y = h + 1.6; c.add(d);
+        c.position.copy(autour((i / 10) * Math.PI * 2, Rar + 5 + (i % 2) * 3, 0)); g.add(c); disques.push(d);
+      }
+      const soleil = new THREE.Sprite(new THREE.SpriteMaterial({ map: LUEUR, color: '#fff2b0', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, fog: false }));
+      soleil.position.set(0, 60, 0); soleil.scale.setScalar(70); g.add(soleil);
+      return {
+        g,
+        lampes: [[V(0, 20, 0), '#fff4c8', 40, 0], [autour(0.5, Rar, 5), '#ffd23a', 14, 0], [autour(3.6, Rar, 5), '#ffd23a', 14, 0]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const d of disques) d.lookAt(0, d.getWorldPosition(V(0, 0, 0)).y, 0);
+          soleil.material.opacity = f * (0.8 + 0.2 * Math.sin(t * 2));
+          if (R() < 1.2 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * Rar, 0.2), v: V(0, 1 + R(), 0), couleur: '#fff0a0', taille: 0.1, vie: 2.5, frein: 0 });
+          if (o.victime && R() < 0.4 * f) fx.emettre({ p: o.victime.clone().setY(3), v: V(0, -6, 0), couleur: '#ffe080', taille: 0.15, vie: 0.5, frein: 0 });
+        },
+      };
+    },
+    tempete() {
+      // L'Œil de la Tempête : des trombes qui tournent au loin, des rochers emportés par le vent.
+      const g = new THREE.Group();
+      const trombeM = new THREE.MeshStandardMaterial({ color: '#9ab8c8', roughness: 1, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
+      const trombes = [];
+      for (let i = 0; i < 5; i++) { const tr = new THREE.Mesh(new THREE.CylinderGeometry(6, 1, 40, 20, 4, true), trombeM); tr.position.copy(autour((i / 5) * Math.PI * 2 + 0.4, Rar + 25 + (i % 2) * 15, 20)); g.add(tr); trombes.push(tr); }
+      const roc = new THREE.MeshStandardMaterial({ color: '#3a4448', roughness: 1, flatShading: true });
+      const rocs = [];
+      for (let i = 0; i < (pleine ? 40 : 20); i++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(0.4 + R() * 1.2, 0), roc); rocs.push({ r, a: R() * Math.PI * 2, d: Rar + 3 + R() * 14, y: 1 + R() * 12, v: 0.4 + R() * 0.6 }); g.add(r); }
+      return {
+        g,
+        lampes: [[V(0, 14, 0), '#c8e8ff', 20, 0], [autour(1, Rar, 6), '#9ad8ff', 14, 0.3], [autour(4, Rar, 6), '#ffffff', 10, 0.5]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const tr of trombes) tr.rotation.y += dt * 3;
+          for (const k of rocs) { k.a += k.v * dt; k.r.position.copy(autour(k.a, k.d, k.y + Math.sin(t + k.d) * 0.5)); k.r.rotation.x += dt; }
+          if (R() < 0.006 * f) o.flash(0.6);
+          for (let n = 0; n < 2; n++) if (R() < f) { const a = R() * Math.PI * 2, d = 3 + R() * (Rar + 4); fx.emettre({ p: autour(a, d, 0.3 + R() * 3), v: V(-Math.sin(a) * 9, 0, Math.cos(a) * 9), couleur: '#dff4ff', taille: 0.06, fin: 0.02, vie: 0.6, frein: 0 }); }
+        },
+      };
+    },
+    marais() {
+      // Le Marais Fiélé : des arbres morts, des racines tordues, des bulles vertes qui crèvent.
+      const g = new THREE.Group();
+      const bois = new THREE.MeshStandardMaterial({ color: '#2a2418', roughness: 1 });
+      for (let i = 0; i < (pleine ? 26 : 14); i++) {
+        const a = new THREE.Group(), h = 6 + R() * 8;
+        const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.7, h, 7), bois); tr.position.y = h / 2; tr.rotation.z = (R() - 0.5) * 0.3; a.add(tr);
+        for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.18, 3, 5), bois); b.position.set(0, h * (0.5 + k * 0.15), 0); b.rotation.set(R() - 0.5, R() * 3, 0.9 + R() * 0.5); a.add(b); }
+        a.position.copy(autour(R() * Math.PI * 2, Rar + 3 + R() * 25, -0.5)); g.add(a);
+      }
+      const flaqueM = new THREE.MeshBasicMaterial({ color: '#6aff2a', transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false });
+      for (let i = 0; i < 8; i++) { const fl = new THREE.Mesh(new THREE.CircleGeometry(1.5 + R() * 2, 20), flaqueM); fl.rotation.x = -Math.PI / 2; fl.position.copy(autour(R() * Math.PI * 2, Rar + 2 + R() * 10, 0.05)); g.add(fl); }
+      return {
+        g,
+        lampes: [[V(0, 10, 0), '#9aff4a', 18, 0.1], [autour(1.2, Rar, 2), '#6aff2a', 12, 0.2], [autour(4.4, Rar, 2), '#c8ff6a', 10, 0.2]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 6;
+          if (R() < 1.5 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 8), 0.1), v: V(0, 0.6, 0), couleur: '#8aff3a', taille: 0.18, fin: 0.3, vie: 0.8, frein: 0.5 });
+          if (o.victime && R() < 0.5 * f) fx.emettre({ p: o.victime.clone().add(V((R() - 0.5) * 0.8, (R() - 0.5) * 1.5, (R() - 0.5) * 0.8)), v: V(0, 0.8, 0), couleur: '#6aff1a', taille: 0.12, vie: 0.7, frein: 0.5 });
+        },
+      };
+    },
+    maree() {
+      // La Marée Haute : un mur d'eau tout autour, des colonnes d'eau qui montent, des rochers.
+      const g = new THREE.Group();
+      const eau = new THREE.MeshStandardMaterial({ color: '#2a8ac8', roughness: 0.1, metalness: 0.2, transparent: true, opacity: 0.55, emissive: '#0a3a5a', emissiveIntensity: 0.5, side: THREE.DoubleSide, depthWrite: false });
+      const mur = new THREE.Mesh(new THREE.CylinderGeometry(Rar + 18, Rar + 18, 30, 64, 6, true), eau); mur.position.y = 13; g.add(mur);
+      const colonnes = [];
+      for (let i = 0; i < 8; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.4, 10, 16, 1, true), eau); c.position.copy(autour((i / 8) * Math.PI * 2, Rar + 5, 5)); g.add(c); colonnes.push({ c, p: R() * 6 }); }
+      const roc = new THREE.MeshStandardMaterial({ color: '#1a2a34', roughness: 0.6, flatShading: true });
+      for (let i = 0; i < 14; i++) { const r = new THREE.Mesh(new THREE.DodecahedronGeometry(1 + R() * 2.5, 0), roc); r.position.copy(autour(R() * Math.PI * 2, Rar + 3 + R() * 10, 0)); g.add(r); }
+      return {
+        g,
+        lampes: [[V(0, 18, 0), '#8ae0ff', 30, 0], [autour(0.5, Rar, 3), '#2a9aff', 14, 0.1], [autour(3.6, Rar, 3), '#4affe0', 12, 0.1]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 10;
+          mur.rotation.y += dt * 0.05;
+          for (const k of colonnes) { const h = 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * 1.3 + k.p)); k.c.scale.y = h; k.c.position.y = 5 * h; }
+          if (R() < 1.2 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * Rar, 0.1), v: V(0, 1.2, 0), couleur: '#bfefff', taille: 0.1, vie: 2, frein: 0.2 });
+          if (o.victime && R() < 0.4 * f) fx.emettre({ p: o.victime.clone().setY(0.2), v: V((R() - 0.5) * 2, 2, (R() - 0.5) * 2), couleur: '#8ad8ff', taille: 0.14, vie: 0.5, grav: 8, frein: 0 });
+        },
+      };
+    },
+    eclipse() {
+      // L'Éclipse Sans Fin : des obélisques noirs, des éclats d'ombre qui flottent vers le centre.
+      const g = new THREE.Group();
+      const noir = new THREE.MeshStandardMaterial({ color: '#0a0810', roughness: 0.25, metalness: 0.6 });
+      const rune = new THREE.MeshBasicMaterial({ color: '#8a7aff', toneMapped: false });
+      for (let i = 0; i < 12; i++) {
+        const h = 8 + (i % 4) * 3;
+        const ob = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 1.0, h, 4), noir); ob.position.copy(autour((i / 12) * Math.PI * 2, Rar + 4 + (i % 2) * 4, h / 2)); g.add(ob);
+        const ra = new THREE.Mesh(new THREE.BoxGeometry(0.08, h * 0.6, 0.08), rune); ra.position.copy(ob.position).add(V(0, 0, 0)); ra.position.y = h * 0.45; ra.lookAt(0, ra.position.y, 0); ra.translateZ(0.55); g.add(ra);
+      }
+      const eclats = [];
+      for (let i = 0; i < (pleine ? 30 : 16); i++) { const e = new THREE.Mesh(new THREE.OctahedronGeometry(0.3 + R() * 0.5, 0), noir); e.scale.y = 2; eclats.push({ e, a: R() * Math.PI * 2, d: Rar + R() * 20, y: 2 + R() * 10 }); g.add(e); }
+      return {
+        g,
+        lampes: [[V(0, 12, 0), '#7a6aff', 22, 0], [autour(0.8, Rar, 3), '#a08aff', 10, 0.2], [autour(3.9, Rar, 3), '#5a4aff', 10, 0.2]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const k of eclats) { k.a += dt * 0.1; k.e.position.copy(autour(k.a, k.d, k.y + Math.sin(t + k.d) * 0.4)); k.e.rotation.y += dt; }
+          if (R() < f) { const p = autour(R() * Math.PI * 2, Rar + 2, 0.5 + R() * 3); fx.emettre({ p, v: p.clone().multiplyScalar(-0.25).setY(0), couleur: '#6a5aff', taille: 0.12, vie: 3, frein: 0 }); }
+        },
+      };
+    },
+    pole() {
+      // Le Pôle Magnétique : des aimants géants en fer à cheval, de la ferraille qui tourne autour.
+      const g = new THREE.Group();
+      const rouge = new THREE.MeshStandardMaterial({ color: '#c8281e', roughness: 0.35, metalness: 0.5 });
+      const bleu = new THREE.MeshStandardMaterial({ color: '#2a5ac8', roughness: 0.35, metalness: 0.5 });
+      const gris = new THREE.MeshStandardMaterial({ color: '#b8b8c0', roughness: 0.3, metalness: 0.9 });
+      for (let i = 0; i < 4; i++) {
+        const a = new THREE.Group();
+        const arc = new THREE.Mesh(new THREE.TorusGeometry(3, 0.9, 10, 24, Math.PI), i % 2 ? bleu : rouge); arc.position.y = 9; a.add(arc);
+        for (const k of [-1, 1]) { const b = new THREE.Mesh(new THREE.BoxGeometry(1.8, 9, 1.8), i % 2 ? bleu : rouge); b.position.set(k * 3, 4.5, 0); a.add(b); const p = new THREE.Mesh(new THREE.BoxGeometry(1.85, 1.2, 1.85), gris); p.position.set(k * 3, 0.6, 0); a.add(p); }
+        const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
+        a.position.copy(autour(ang, Rar + 7, 0)); a.lookAt(0, 0, 0); g.add(a);
+      }
+      const ferraille = [];
+      for (let i = 0; i < (pleine ? 50 : 25); i++) { const m = new THREE.Mesh(R() < 0.5 ? new THREE.BoxGeometry(0.2, 0.2, 1 + R()) : new THREE.TorusGeometry(0.3, 0.08, 4, 8), gris); ferraille.push({ m, a: R() * Math.PI * 2, d: Rar + 2 + R() * 6, y: 1 + R() * 8, v: (R() < 0.5 ? 1 : -1) * (0.3 + R() * 0.5) }); g.add(m); }
+      return {
+        g,
+        lampes: [[V(0, 12, 0), '#ff8a6a', 20, 0], [autour(Math.PI / 4, Rar, 4), '#ff4a3a', 16, 0.1], [autour(Math.PI * 1.25, Rar, 4), '#4a8aff', 16, 0.1]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const k of ferraille) { k.a += k.v * dt; k.m.position.copy(autour(k.a, k.d, k.y)); k.m.rotation.x += dt * 2; k.m.rotation.z += dt; }
+          if (R() < 0.8 * f) { const a = R() * Math.PI * 2; fx.emettre({ p: autour(a, Rar + 1, 0.3), v: V(-Math.cos(a) * 3, 0.3, -Math.sin(a) * 3), couleur: R() < 0.5 ? '#ff6a4a' : '#6a9aff', taille: 0.08, vie: 1.5, frein: 0 }); }
+          if (o.victime && R() < 0.3 * f) fx.emettre({ p: o.victime.clone().add(V((R() - 0.5) * 3, 1 + R(), (R() - 0.5) * 3)), v: V(0, 0, 0), couleur: '#d0d0d8', taille: 0.1, vie: 0.4, frein: 0 });
+        },
+      };
+    },
+    reverie() {
+      // Le Rêve Éveillé : des îles de nuages qui flottent, des escaliers qui ne mènent nulle part, des portes ouvertes sur le ciel.
+      const g = new THREE.Group();
+      const nuage = new THREE.MeshStandardMaterial({ color: '#f8ecff', roughness: 1, emissive: '#8a6ab8', emissiveIntensity: 0.3 });
+      const pierre = new THREE.MeshStandardMaterial({ color: '#d8c8f0', roughness: 0.6 });
+      const iles = [];
+      for (let i = 0; i < 9; i++) {
+        const il = new THREE.Group();
+        for (let k = 0; k < 5; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(1.5 + R() * 1.5, 12, 8), nuage); b.position.set((R() - 0.5) * 4, (R() - 0.5), (R() - 0.5) * 3); b.scale.y = 0.6; il.add(b); }
+        if (i % 3 === 0) for (let k = 0; k < 6; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.3, 0.6), pierre); m.position.set(0, 1 + k * 0.4, k * 0.6); il.add(m); }
+        if (i % 3 === 1) { const cadre = new THREE.Mesh(new THREE.TorusGeometry(1.2, 0.12, 6, 4, Math.PI), pierre); cadre.position.y = 2; il.add(cadre); }
+        il.position.copy(autour((i / 9) * Math.PI * 2, Rar + 6 + (i % 3) * 6, 4 + (i % 4) * 3)); g.add(il); iles.push({ il, y: il.position.y, p: R() * 6 });
+      }
+      return {
+        g,
+        lampes: [[V(0, 14, 0), '#ffc8f0', 24, 0], [autour(1, Rar, 4), '#c8a0ff', 12, 0], [autour(4, Rar, 4), '#ff9ae0', 12, 0]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const k of iles) { k.il.position.y = k.y + Math.sin(t * 0.6 + k.p) * 0.8; k.il.rotation.y += dt * 0.05; }
+          if (R() < 0.9 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 6), 0.5 + R() * 5), v: V((R() - 0.5), Math.sin(t * 9) * 0.6, (R() - 0.5)), couleur: R() < 0.5 ? '#ff9ae0' : '#c8a0ff', taille: 0.16, vie: 2.5, frein: 0.2 });
+          if (o.victime && R() < 0.2 * f) fx.emettre({ p: o.victime.clone().setY(2.2), v: V(0, 0.4, 0), couleur: '#ffffff', taille: 0.2, vie: 1, frein: 0.5 });
+        },
+      };
+    },
+    ruche() {
+      // La Ruche d'Or : des colonnes de cire hexagonales, le miel qui coule, des abeilles partout.
+      const g = new THREE.Group();
+      const cire = new THREE.MeshStandardMaterial({ color: '#d89a28', roughness: 0.35, emissive: '#5a3008', emissiveIntensity: 0.5 });
+      const miel = new THREE.MeshStandardMaterial({ color: '#ffb020', roughness: 0.05, transparent: true, opacity: 0.85, emissive: '#ff8a00', emissiveIntensity: 0.5 });
+      const gouttes = [];
+      for (let i = 0; i < (pleine ? 40 : 22); i++) {
+        const a = R() * Math.PI * 2, d = Rar + 2 + R() * 14, h = 3 + R() * 14;
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, h, 6), cire); c.position.copy(autour(a, d, h / 2)); g.add(c);
+        if (i % 3 === 0) { const gt = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), miel); gt.scale.y = 1.6; gt.position.copy(autour(a, d - 1.1, h - 0.5)); g.add(gt); gouttes.push({ gt, h, p: R() }); }
+      }
+      return {
+        g,
+        lampes: [[V(0, 12, 0), '#ffc84a', 26, 0], [autour(0.7, Rar, 3), '#ffa418', 14, 0.05], [autour(3.8, Rar, 3), '#ffd06a', 14, 0.05]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const k of gouttes) { const u = (t * 0.2 + k.p) % 1; k.gt.position.y = k.h - 0.5 - u * (k.h - 0.6); }
+          for (let n = 0; n < 2; n++) if (R() < f) fx.emettre({ p: autour(R() * Math.PI * 2, Rar + R() * 6, 1 + R() * 5), v: V((R() - 0.5) * 4, (R() - 0.5) * 2, (R() - 0.5) * 4), couleur: '#ffc020', taille: 0.08, vie: 1, frein: 0 });
+        },
+      };
+    },
+    nuee() {
+      // Le Ciel aux Corbeaux : des flèches gothiques, des arbres morts couverts de corbeaux.
+      const g = new THREE.Group();
+      const ardoise = new THREE.MeshStandardMaterial({ color: '#1a1620', roughness: 0.8 });
+      const plume = new THREE.MeshStandardMaterial({ color: '#08060c', roughness: 0.4 });
+      const oeil = new THREE.MeshBasicMaterial({ color: '#d07aff', toneMapped: false });
+      for (let i = 0; i < 7; i++) {
+        const t = new THREE.Group(), h = 14 + R() * 10;
+        const tour = new THREE.Mesh(new THREE.BoxGeometry(3, h, 3), ardoise); tour.position.y = h / 2; t.add(tour);
+        const fl = new THREE.Mesh(new THREE.ConeGeometry(2.4, 8, 4), ardoise); fl.position.y = h + 4; fl.rotation.y = Math.PI / 4; t.add(fl);
+        t.position.copy(autour((i / 7) * Math.PI * 2, Rar + 18 + R() * 10, 0)); g.add(t);
+      }
+      const corbeaux = [];
+      for (let i = 0; i < (pleine ? 30 : 16); i++) {
+        const c = new THREE.Group();
+        c.add(new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), plume));
+        const tete = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), plume); tete.position.set(0, 0.2, 0.18); c.add(tete);
+        const o1 = new THREE.Mesh(new THREE.SphereGeometry(0.03, 4, 4), oeil); o1.position.set(0.06, 0.24, 0.3); c.add(o1);
+        const bec = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.2, 4), plume); bec.rotation.x = Math.PI / 2; bec.position.set(0, 0.18, 0.36); c.add(bec);
+        c.position.copy(autour(R() * Math.PI * 2, Rar + 1.5 + R() * 3, R() < 0.5 ? 0.4 : 2 + R() * 3)); c.lookAt(0, c.position.y, 0); g.add(c); corbeaux.push({ c, p: R() * 10 });
+      }
+      return {
+        g,
+        lampes: [[V(0, 12, 0), '#c07aff', 20, 0], [autour(1, Rar, 3), '#8a4aff', 10, 0.1], [autour(4, Rar, 3), '#e0a0ff', 8, 0.2]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const k of corbeaux) k.c.rotation.z = Math.sin(t * 3 + k.p) > 0.95 ? 0.3 : 0;
+          if (R() < 0.6 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 4), 9), v: V((R() - 0.5), -1, (R() - 0.5)), couleur: '#2a1a34', taille: 0.18, vie: 5, frein: 0, alpha: 0.9 });
+        },
+      };
+    },
+    origami() {
+      // La Cité de Papier : des maisons pliées, des lanternes, des grues géantes qui volent en rond.
+      const g = new THREE.Group();
+      const papier = new THREE.MeshStandardMaterial({ color: '#f4eee0', roughness: 0.85, flatShading: true, side: THREE.DoubleSide });
+      const rouge = new THREE.MeshStandardMaterial({ color: '#c83a30', roughness: 0.7, flatShading: true });
+      for (let i = 0; i < (pleine ? 24 : 14); i++) {
+        const m = new THREE.Group(), l = 3 + R() * 3, h = 3 + R() * 6;
+        const corps = new THREE.Mesh(new THREE.BoxGeometry(l, h, l), papier); corps.position.y = h / 2; m.add(corps);
+        const toit = new THREE.Mesh(new THREE.ConeGeometry(l * 0.85, 2.5, 4), i % 3 ? papier : rouge); toit.position.y = h + 1.25; toit.rotation.y = Math.PI / 4; m.add(toit);
+        m.position.copy(autour(R() * Math.PI * 2, Rar + 5 + R() * 25, 0)); m.rotation.y = R() * 3; g.add(m);
+      }
+      const grues = [];
+      for (let i = 0; i < 5; i++) {
+        const gr = new THREE.Group();
+        const corps = new THREE.Mesh(new THREE.OctahedronGeometry(1.2), papier); corps.scale.set(0.6, 0.6, 1.8); gr.add(corps);
+        const ailes = [];
+        for (const k of [-1, 1]) { const a = new THREE.Mesh(new THREE.ConeGeometry(1.6, 3.2, 3), papier); a.rotation.z = k * 1.3; a.position.x = k * 1.6; gr.add(a); ailes.push(a); }
+        gr.userData = { a: (i / 5) * Math.PI * 2, d: Rar + 8 + i * 2, y: 10 + i * 1.5, ailes };
+        g.add(gr); grues.push(gr);
+      }
+      return {
+        g,
+        lampes: [[V(0, 12, 0), '#fff0e0', 26, 0], [autour(0.6, Rar, 3), '#ff7a5a', 12, 0.05], [autour(3.7, Rar, 3), '#ffd0a0', 12, 0.05]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const gr of grues) { const u = gr.userData; u.a += dt * 0.15; gr.position.copy(autour(u.a, u.d, u.y + Math.sin(t + u.d) * 0.6)); gr.rotation.y = -u.a; u.ailes.forEach((a, k) => { a.rotation.z = (k ? 1 : -1) * (1.3 + Math.sin(t * 2.5) * 0.3); }); }
+          if (R() < 0.6 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 4), 8), v: V((R() - 0.5) * 1.5, -0.8, (R() - 0.5) * 1.5), couleur: R() < 0.8 ? '#fff8ec' : '#ff5a4a', taille: 0.14, vie: 5, frein: 0 });
+        },
+      };
+    },
+    geole() {
+      // La Geôle des Chaînes : des barreaux de fer tout autour, des chaînes qui pendent de la voûte, des torches.
+      const g = new THREE.Group();
+      const fer = new THREE.MeshStandardMaterial({ color: '#3a3430', roughness: 0.5, metalness: 0.8 });
+      const or = new THREE.MeshStandardMaterial({ color: '#b8904a', roughness: 0.4, metalness: 0.8 });
+      for (let i = 0; i < 48; i++) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 18, 6), fer); b.position.copy(autour((i / 48) * Math.PI * 2, Rar + 3, 9)); g.add(b); }
+      for (const y of [0.4, 9, 17.6]) { const c = new THREE.Mesh(new THREE.TorusGeometry(Rar + 3, 0.2, 6, 64), fer); c.rotation.x = Math.PI / 2; c.position.y = y; g.add(c); }
+      const chaines = [];
+      for (let i = 0; i < 10; i++) {
+        const ch = new THREE.Group(), n = 10 + (i % 4) * 3;
+        for (let k = 0; k < n; k++) { const m = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 4, 10), i % 3 ? fer : or); m.position.y = -k * 0.38; m.rotation.y = (k % 2) * Math.PI / 2; ch.add(m); }
+        ch.position.copy(autour(R() * Math.PI * 2, Rar * 0.5 + R() * (Rar + 4), 20)); g.add(ch); chaines.push({ ch, p: R() * 6 });
+      }
+      const torches = [];
+      for (let i = 0; i < 8; i++) torches.push(autour((i / 8) * Math.PI * 2 + 0.2, Rar + 2.6, 4));
+      return {
+        g,
+        lampes: [[V(0, 10, 0), '#ffc85a', 18, 0.1], [torches[0], '#ff9a3a', 12, 0.4], [torches[4], '#ff9a3a', 12, 0.4]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const k of chaines) k.ch.rotation.z = Math.sin(t * 0.8 + k.p) * 0.06;
+          for (const p of torches) if (R() < 0.4 * f) fx.emettre({ p: p.clone().add(V(0, (f - 1) * 8, 0)), v: V(0, 1.5, 0), couleur: '#ff8a2a', taille: 0.3, fin: 0.05, vie: 0.5 });
+          if (o.victime && R() < 0.3 * f) fx.emettre({ p: o.victime.clone().add(V((R() - 0.5) * 0.8, 0.3, (R() - 0.5) * 0.8)), v: V(0, 0.5, 0), couleur: '#ffc85a', taille: 0.08, vie: 0.6, frein: 0.5 });
+        },
+      };
+    },
+    sporee() {
+      // La Forêt de Spores : des champignons géants aux chapeaux qui luisent, des spores dans l'air.
+      const g = new THREE.Group();
+      const pied = new THREE.MeshStandardMaterial({ color: '#d8d0c0', roughness: 0.8 });
+      const couleurs = ['#5affb0', '#4ac8ff', '#c87aff'];
+      const chapeaux = [];
+      for (let i = 0; i < (pleine ? 28 : 16); i++) {
+        const c = new THREE.Group(), h = 3 + R() * 10, r = 1.5 + h * 0.3;
+        const coul = couleurs[i % 3];
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.15, r * 0.25, h, 10), pied); p.position.y = h / 2; c.add(p);
+        const ch = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#1a2a24', roughness: 0.6, emissive: coul, emissiveIntensity: 0.35 }));
+        ch.scale.y = 0.45; ch.position.y = h; c.add(ch);
+        const lames = new THREE.Mesh(new THREE.CircleGeometry(r * 0.95, 18), new THREE.MeshBasicMaterial({ color: coul, toneMapped: false, side: THREE.DoubleSide }));
+        lames.rotation.x = Math.PI / 2; lames.position.y = h - 0.02; c.add(lames);
+        c.position.copy(autour(R() * Math.PI * 2, Rar + 2 + R() * 28, 0)); g.add(c); chapeaux.push({ m: ch.material, p: R() * 6 });
+      }
+      return {
+        g,
+        lampes: [[V(0, 10, 0), '#6affc0', 18, 0], [autour(1, Rar, 3), '#4ac8ff', 12, 0.1], [autour(4, Rar, 3), '#c87aff', 12, 0.1]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const k of chapeaux) k.m.emissiveIntensity = 0.25 + 0.2 * Math.sin(t * 1.5 + k.p);
+          for (let n = 0; n < 2; n++) if (R() < f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 8), R() * 6), v: V((R() - 0.5) * 0.4, 0.2, (R() - 0.5) * 0.4), couleur: couleurs[(R() * 3) | 0], taille: 0.1, vie: 4, frein: 0.1 });
+        },
+      };
+    },
+    grandjeu() {
+      // Le Grand Jeu : des cartes géantes plantées autour de la table, des dés, des piles de jetons.
+      const g = new THREE.Group();
+      const [c, x] = canvas(256);
+      x.fillStyle = '#fff8f0'; x.fillRect(0, 0, 256, 256);
+      x.strokeStyle = '#c8a050'; x.lineWidth = 8; x.strokeRect(12, 12, 232, 232);
+      x.fillStyle = '#c81e3a'; x.font = 'bold 120px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('♦', 128, 135);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const carteM = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.6, side: THREE.DoubleSide });
+      const cartes = [];
+      for (let i = 0; i < 12; i++) { const ca = new THREE.Mesh(new THREE.PlaneGeometry(4, 6), carteM); ca.position.copy(autour((i / 12) * Math.PI * 2, Rar + 4, 3)); ca.lookAt(0, 3, 0); ca.rotateX(-0.15); g.add(ca); cartes.push(ca); }
+      const de = new THREE.MeshStandardMaterial({ color: '#f4f0e8', roughness: 0.3 });
+      const des = [];
+      for (let i = 0; i < 4; i++) { const d = new THREE.Mesh(new THREE.BoxGeometry(2.4, 2.4, 2.4), de); d.position.copy(autour(i * 1.6 + 0.4, Rar + 10, 3 + i)); g.add(d); des.push(d); }
+      const jetons = ['#c81e3a', '#1e3ac8', '#1a1a1a', '#e8c040'];
+      for (let i = 0; i < 10; i++) { const n = 4 + ((R() * 8) | 0); const pile = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, n * 0.18, 18), new THREE.MeshStandardMaterial({ color: jetons[i % 4], roughness: 0.4 })); pile.position.copy(autour(R() * Math.PI * 2, Rar + 1.5 + R() * 2, n * 0.09)); g.add(pile); }
+      return {
+        g,
+        lampes: [[V(0, 16, 0), '#ffe0b0', 32, 0], [autour(1, Rar, 3), '#ff4a8a', 10, 0], [autour(4, Rar, 3), '#ffd06a', 10, 0]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const d of des) { d.rotation.x += dt * 0.7; d.rotation.y += dt * 0.5; }
+          if (R() < 0.4 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * Rar, 7), v: V((R() - 0.5), -1.2, (R() - 0.5)), couleur: R() < 0.5 ? '#ff3a6a' : '#ffd06a', taille: 0.12, vie: 4, frein: 0 });
+        },
+      };
+    },
+    limbes() {
+      // Les Limbes Bleues : des piliers fantômes, des lanternes qui dérivent, des feux follets.
+      const g = new THREE.Group();
+      const spectre = new THREE.MeshStandardMaterial({ color: '#8ae8ff', roughness: 0.2, transparent: true, opacity: 0.25, emissive: '#2a8aa8', emissiveIntensity: 0.6, depthWrite: false });
+      for (let i = 0; i < 14; i++) { const h = 6 + R() * 12; const p = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.2, h, 8, 1, true), spectre); p.position.copy(autour((i / 14) * Math.PI * 2, Rar + 4 + R() * 10, h / 2)); g.add(p); }
+      const lanternes = [];
+      const verre = new THREE.MeshBasicMaterial({ color: '#7af4ff', toneMapped: false });
+      for (let i = 0; i < 20; i++) {
+        const l = new THREE.Group();
+        l.add(new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 0.5, 6), verre));
+        const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: LUEUR, color: '#6af0ff', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.6 })); halo.scale.setScalar(2.2); l.add(halo);
+        l.position.copy(autour(R() * Math.PI * 2, Rar + 2 + R() * 20, 2 + R() * 10)); g.add(l); lanternes.push({ l, y: l.position.y, p: R() * 6 });
+      }
+      return {
+        g,
+        lampes: [[V(0, 10, 0), '#7af4ff', 22, 0], [autour(1, Rar, 3), '#4ac8ff', 12, 0.2], [autour(4, Rar, 3), '#bfffff', 10, 0.2]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const k of lanternes) { k.l.position.y = k.y + Math.sin(t * 0.7 + k.p) * 0.6; }
+          if (R() < f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 6), 0.3 + R() * 3), v: V((R() - 0.5) * 0.5, 0.4, (R() - 0.5) * 0.5), couleur: '#8af8ff', taille: 0.18, vie: 3, frein: 0.2 });
+          if (o.victime && R() < 0.4 * f) fx.emettre({ p: o.victime.clone().add(V((R() - 0.5) * 0.6, (R() - 0.5) * 1.6, (R() - 0.5) * 0.6)), v: V(0, -0.5, 0), couleur: '#4ac8e8', taille: 0.1, vie: 0.8, frein: 0.4 });
+        },
+      };
+    },
+    brouillard() {
+      // Le Brouillard Noir : des ruines et des cheminées, des colonnes de fumée, des braises.
+      const g = new THREE.Group();
+      const brique = new THREE.MeshStandardMaterial({ color: '#2a2220', roughness: 1 });
+      const bouches = [];
+      for (let i = 0; i < 12; i++) {
+        const h = 6 + R() * 14;
+        const c = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.3, h, 8), brique); c.position.copy(autour((i / 12) * Math.PI * 2 + R() * 0.3, Rar + 6 + R() * 18, h / 2)); g.add(c);
+        bouches.push(c.position.clone().setY(h));
+      }
+      for (let i = 0; i < 10; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(2 + R() * 4, 1 + R() * 4, 0.8), brique); m.position.copy(autour(R() * Math.PI * 2, Rar + 3 + R() * 8, 0.8)); m.rotation.y = R() * 3; g.add(m); }
+      return {
+        g,
+        lampes: [[V(0, 8, 0), '#ff8a3a', 14, 0.2], [autour(1, Rar, 1), '#ff6a1a', 12, 0.4], [autour(4, Rar, 1), '#ffa04a', 10, 0.4]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          for (const b of bouches) if (R() < 0.5 * f) fx.emettre({ p: b.clone().add(V(0, (f - 1) * 8, 0)), v: V(0.3, 1.5, 0), couleur: '#4a4444', taille: 1.6, fin: 3, vie: 3, frein: 0.2, alpha: 0.35 });
+          if (R() < f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 4), 0.3), v: V((R() - 0.5), 1 + R(), (R() - 0.5)), couleur: '#ff8a3a', taille: 0.07, vie: 1.5, frein: 0 });
+          if (R() < 0.5 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * Rar, 0.5), v: V(0.4, 0.1, 0), couleur: '#3a3434', taille: 2.5, fin: 3.5, vie: 3, frein: 0, alpha: 0.25 });
+        },
+      };
+    },
+    concert() {
+      // Le Grand Concert : des tuyaux d'orgue tout autour, des lustres, des portées de lumière qui tournent.
+      const g = new THREE.Group();
+      const laiton = new THREE.MeshStandardMaterial({ color: '#c8a060', roughness: 0.25, metalness: 0.9 });
+      const bois = new THREE.MeshStandardMaterial({ color: '#4a1e10', roughness: 0.6 });
+      for (let i = 0; i < 40; i++) {
+        const a = (i / 40) * Math.PI * 2, h = 8 + Math.abs(Math.sin(i * 0.6)) * 12;
+        const t = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, h, 12), laiton); t.position.copy(autour(a, Rar + 6, h / 2)); g.add(t);
+      }
+      const socle = new THREE.Mesh(new THREE.CylinderGeometry(Rar + 7.5, Rar + 7.5, 1.5, 48, 1, true), bois); socle.position.y = 0.75; g.add(socle);
+      const lumiereM = new THREE.MeshBasicMaterial({ color: '#ffc0a0', toneMapped: false, transparent: true, opacity: 0.8 });
+      const portees = [];
+      for (let k = 0; k < 5; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(Rar + 1 + k * 0.4, 0.03, 4, 96), lumiereM); r.rotation.x = Math.PI / 2; r.position.y = 6 + k * 0.4; g.add(r); portees.push(r); }
+      const lustre = new THREE.Group();
+      for (let i = 0; i < 12; i++) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.25, 8, 6), lumiereM); b.position.copy(autour((i / 12) * Math.PI * 2, 2.5, 0)); lustre.add(b); }
+      lustre.add(new THREE.Mesh(new THREE.TorusGeometry(2.5, 0.08, 6, 32), laiton)).rotation.x = Math.PI / 2;
+      lustre.position.y = 18; g.add(lustre);
+      return {
+        g,
+        lampes: [[V(0, 16, 0), '#ffe0c8', 28, 0], [autour(1, Rar, 4), '#ff9ad0', 12, 0], [autour(4, Rar, 4), '#9ad0ff', 12, 0]],
+        maj(t, dt, f, o) {
+          g.position.y = (f - 1) * 8;
+          portees.forEach((p, k) => { p.position.y = 6 + k * 0.4 + Math.sin(t * 2 + k * 0.6) * 0.3; });
+          lustre.rotation.y += dt * 0.2;
+          if (R() < 0.8 * f) { const a = R() * Math.PI * 2; fx.emettre({ p: autour(a, Rar + 1, 6 + R() * 2), v: V(-Math.sin(a) * 2, 0.3, Math.cos(a) * 2), couleur: ['#ffb0a0', '#ffd06a', '#9ad0ff'][(R() * 3) | 0], taille: 0.2, vie: 2, frein: 0 }); }
         },
       };
     },

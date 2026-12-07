@@ -23,7 +23,7 @@
  */
 
 import { ARENES, areneValide } from './arenes.js';
-import { FPS, T, MASQUE, ARENE, CORPS, MOUV, DASH, FRAPPE, FELURE, SORTS, TERRITOIRE, MANCHE, PASSIFS, dureeIntro, hasard, clamp, dist2 } from './regles.js';
+import { FPS, T, MASQUE, ARENE, CORPS, MOUV, DASH, FRAPPE, FELURE, SORTS, TERRITOIRE, MANCHE, PASSIFS, REGLES_T, dureeIntro, hasard, clamp, dist2 } from './regles.js';
 import { SORCIER, BOSS, DIFFICULTES } from './sorciers.js';
 import { sortsDe, ROCHER_BOSS } from './sorts.js';
 import { decider, deciderBoss } from './ia.js';
@@ -148,6 +148,9 @@ const terrActif = (m) => (m.territoire && m.territoire.phase === 'actif' ? m.ter
 /** Le Territoire de l'autre (on en est la victime) : sa clé, sinon null. */
 const subit = (m, c) => { const t = terrActif(m); return t && t.e !== c.e ? t.k : null; };
 const possede = (m, c) => { const t = terrActif(m); return t && t.e === c.e ? t.k : null; };
+/** La règle commune du Territoire que ce sorcier a ouvert (sorciers 15 à 30), sinon un objet vide. */
+const regleDe = (m, c) => REGLES_T[possede(m, c)] || VIDE;
+const VIDE = {};
 
 /* ------------------------------------------------------------------ */
 /* Une image                                                            */
@@ -304,6 +307,7 @@ function controler(m, c, k) {
   if (c.lent > 0) v *= 1 - c.lentK;
   if (victime === 'lac') v *= 0.45;
   if (possede(m, c) === 'meute') v *= PASSIFS.meute.vitesse;
+  v *= regleDe(m, c).vitesse || 1;
   const a = c.action;
   if (a) v *= a.k === 'charge' ? 0.5 : a.k === 'bouclier' ? 0.4 : a.k === 'garde' ? 0.3 : a.k === 'frappe' ? 0.25 : a.k === 'lance' ? 0.5 : 1;
   c.dirx = dx; c.diry = dy;
@@ -363,7 +367,7 @@ function lancerSort(m, c, i, charge) {
     default:
   }
   const rapide = m.mode === 'bac' ? 0.3 : 1;
-  c.rec['s' + i] = possede(m, c) === 'ciel' && sp.genre === 'rayon' ? 20 : Math.round(sp.rec * rapide * (possede(m, c) === 'clepsydre' ? PASSIFS.clepsydre.rec : 1));
+  c.rec['s' + i] = possede(m, c) === 'ciel' && sp.genre === 'rayon' ? 20 : Math.round(sp.rec * rapide * (possede(m, c) === 'clepsydre' ? PASSIFS.clepsydre.rec : 1) * (regleDe(m, c).rec || 1));
 }
 
 function debuterFrappe(m, c, n, felure) {
@@ -511,6 +515,7 @@ function toucher(m, src, cible, dg, o = {}) {
   if (src.eveil > 0) dg *= FELURE.eveilDg;
   if (possede(m, cible) === 'menhirs') dg *= 0.4;
   if (possede(m, cible) === 'atelier') dg *= PASSIFS.atelier.recu;
+  dg *= (regleDe(m, cible).recu || 1) * (regleDe(m, src).dg || 1);
   if (src.kind === 'boss') dg *= DIFFICULTES[src.diff].dg;
   dg = Math.round(dg * 10) / 10;
   cible.pv = Math.max(0, cible.pv - dg);
@@ -518,6 +523,7 @@ function toucher(m, src, cible, dg, o = {}) {
   gagnerJauge(m, src, dg * TERRITOIRE.donne);
   gagnerJauge(m, cible, dg * TERRITOIRE.recu);
   if (possede(m, src) === 'encre') src.pv = Math.min(src.pvMax, src.pv + dg * 0.3);
+  { const vol = regleDe(m, src).vol; if (vol) src.pv = Math.min(src.pvMax, src.pv + dg * vol); }
   // Lysandre : l'entaille saigne (ses frappes et ses lames ; tous ses coups dans son Champ).
   const champ = possede(m, src) === 'epees';
   if (dg > 0 && !o.echo && (champ || (src.kind === 'sorcier' && SORCIER[src.id].passif === 'entaille' && (o.type === 'frappe' || o.type === 'lame')))) {
@@ -1271,6 +1277,8 @@ function majTerritoire(m) {
       m.proj.push(p);
       ev(m, 'tir', { joueur: c.e, nom: 'loup', n: p.id, x, y, z: 0.7, texte: 'meute' });
     }
+    const rt = REGLES_T[tr.k];
+    if (rt) regleTerritoire(m, tr, c, v, rt);
     if (tr.k === 'encre' && tr.t % 80 === 40) {
       const mi = { id: nouvelId(m), e: c.e, x: v.x + (hasard(m) - 0.5) * 1.2, y: v.y + (hasard(m) - 0.5) * 1.2, arme: 30, vie: 400, dg: 10 };
       m.mines.push(mi);
@@ -1278,6 +1286,51 @@ function majTerritoire(m) {
     }
   }
   if (m.territoire && tr.t >= TERRITOIRE.duree) { m.territoire = null; ev(m, 'territoire-fin', { joueur: tr.e, nom: tr.k }); }
+}
+
+/** Les Territoires faits de briques communes (REGLES_T) : une image de leur règle. */
+function regleTerritoire(m, tr, c, v, rt) {
+  if (rt.lentK) { v.lent = Math.max(v.lent, 4); v.lentK = Math.max(v.lentK, rt.lentK); }
+  if (rt.soin) c.pv = Math.min(c.pvMax, c.pv + rt.soin / FPS);
+  if (rt.attire) {
+    const dx = c.x - v.x, dy = c.y - v.y, d = Math.sqrt(dx * dx + dy * dy);
+    if (d > 1.6) {
+      v.x += (dx / d) * rt.attire / FPS; v.y += (dy / d) * rt.attire / FPS;
+      const D = Math.sqrt(v.x * v.x + v.y * v.y), lim = m.R - v.r - 0.1;
+      if (D > lim) { v.x *= lim / D; v.y *= lim / D; }
+    }
+  }
+  if (rt.brule && tr.t % rt.brule.toutes === 0) {
+    const dg = rt.brule.dg;
+    v.pv = Math.max(0, v.pv - dg);
+    c.stats.degats += dg;
+    ev(m, 'brule', { joueur: v.e, x: v.x, y: v.y, texte: tr.k });
+    if (v.pv <= 0) { ko(m, v, c); return; }
+  }
+  if (rt.piege && tr.t % rt.piege.toutes === 40) {
+    const mi = { id: nouvelId(m), e: c.e, x: v.x + (hasard(m) - 0.5) * 1.2, y: v.y + (hasard(m) - 0.5) * 1.2, arme: 30, vie: 400, dg: rt.piege.dg * multSort(c), look: rt.piege.look };
+    m.mines.push(mi);
+    ev(m, 'mine', { joueur: c.e, n: mi.id, nom: rt.piege.look, x: mi.x, y: mi.y, texte: rt.piege.look });
+  }
+  const P = rt.pluie;
+  if (P && tr.t % P.toutes === 25) {
+    let p;
+    if (P.bord) {
+      // Elle sort du bord, à 9 m de l'adversaire, et file vers lui.
+      let dx = hasard(m) - 0.5, dy = hasard(m) - 0.5; const L = Math.sqrt(dx * dx + dy * dy) || 1; dx /= L; dy /= L;
+      let x = v.x + dx * 9, y = v.y + dy * 9;
+      const D0 = Math.sqrt(x * x + y * y), lim = m.R - 1;
+      if (D0 > lim) { x *= lim / D0; y *= lim / D0; }
+      const tx = v.x - x, ty = v.y - y, T2 = Math.sqrt(tx * tx + ty * ty) || 1;
+      p = { x, y, z: 0.9, vx: (tx / T2) * P.v, vy: (ty / T2) * P.v, vz: 0, guide: P.guide || 0, vie: 90 };
+    } else {
+      // Elle tombe du ciel, un peu devant l'adversaire.
+      p = { x: v.x + v.vx * 0.35, y: v.y + v.vy * 0.35, z: 9, vx: 0, vy: 0, vz: -P.v, guide: 0, chute: true, vie: 60 };
+    }
+    Object.assign(p, { id: nouvelId(m), k: P.look, e: c.e, dg: P.dg * multSort(c), r: P.r || 0.35, v: P.v, ex: 0, charge: 0, lent: P.lent || 0, lentK: P.lentK || 0, etourdi: P.etourdi || 0, kb: P.kb || 0, rebonds: 0, renvoye: false, reflet: false });
+    m.proj.push(p);
+    ev(m, 'tir', { joueur: c.e, nom: P.look, n: p.id, x: p.x, y: p.y, z: p.z, texte: tr.k });
+  }
 }
 
 /* ------------------------------------------------------------------ */

@@ -50,6 +50,22 @@ const DESSINS = {
 DESSINS.oriane = { taille: 0.97, carrure: 0.88, f: true, cheveux: 'long', tenue: 'cape', manteau: '#1e3a1c', chemise: '#2a1018', pantalon: '#1a2416', bottes: '#2a1a10', col: 'haut', gants: 'gants', marques: ['bras', 'joues'], tete: 'ronces' };
 DESSINS.gaspard = { taille: 1.02, carrure: 1.06, cheveux: 'plaque', barbe: true, tenue: 'long', manteau: '#3a2c14', chemise: '#e8dcc0', pantalon: '#2a2014', bottes: '#1a140c', col: 'haut', gants: 'gants', epaulette: [1], marques: ['front'], tete: 'sablier' };
 DESSINS.nell = { taille: 0.97, carrure: 0.92, f: true, cheveux: 'pics', tenue: 'cape', manteau: '#20263c', chemise: '#141826', pantalon: '#1a1e2c', bottes: '#121420', col: 'fourrure', gants: 'bandes', marques: ['visage', 'bras'], tete: 'oreilles' };
+DESSINS.clarisse = { taille: 0.99, carrure: 0.88, f: true, cheveux: 'long', tenue: 'long', manteau: '#f2e4c0', chemise: '#c89a3a', pantalon: '#e8d8b0', bottes: '#a87a3a', col: 'haut', gants: 'gants', marques: ['front', 'bras'], tete: 'soleil' };
+DESSINS.theo = { taille: 1.02, carrure: 0.92, cheveux: 'pics', tenue: 'cape', manteau: '#2e4a58', chemise: '#e8f0f2', pantalon: '#2a3a44', bottes: '#1a2a30', col: 'haut', gants: 'bandes', marques: ['joues'], tete: 'plume' };
+DESSINS.margaux = { taille: 0.97, carrure: 0.88, f: true, cheveux: 'tresse', tenue: 'long', manteau: '#1a2414', chemise: '#3a1a3a', pantalon: '#141a10', bottes: '#0e120a', col: 'haut', gants: 'gants', marques: ['joues', 'bras'], tete: 'fiole' };
+DESSINS.fergus = { taille: 1.08, carrure: 1.2, cheveux: 'meches', barbe: true, tenue: 'gilet', manteau: '#14324a', chemise: '#14324a', pantalon: '#1a2a3a', bottes: '#0e1a24', col: null, gants: 'bandes', marques: ['bras', 'torse'], tete: 'coquille' };
+DESSINS.ombeline = { taille: 0.98, carrure: 0.86, f: true, cheveux: 'long', tenue: 'kimono', manteau: '#100c18', chemise: '#0a0810', pantalon: '#0a0810', bottes: '#0e0a14', col: 'haut', gants: 'gants', marques: ['visage'], tete: 'voilette' };
+DESSINS.gedeon = { taille: 1.07, carrure: 1.22, cheveux: 'crane', barbe: true, tenue: 'gilet', manteau: '#3a2e2a', chemise: '#2a2220', pantalon: '#24201e', bottes: '#141210', col: null, gants: 'gantelets', epaulette: [-1, 1], marques: ['bras'], tete: 'fer' };
+DESSINS.rosalind = { taille: 0.96, carrure: 0.86, f: true, cheveux: 'long', tenue: 'cape', manteau: '#4a2a5a', chemise: '#e8d8f0', pantalon: '#3a2a4a', bottes: '#2a1a34', col: 'fourrure', gants: 'gants', marques: ['joues'], tete: 'nuage' };
+DESSINS.melisse = { taille: 0.97, carrure: 0.92, f: true, cheveux: 'tresse', tenue: 'gi', manteau: '#5a3a10', chemise: '#3a2408', pantalon: '#2a1a08', bottes: '#1a1006', col: null, gants: 'gants', marques: ['joues'], tete: 'ruche' };
+DESSINS.cyprien = { taille: 1.05, carrure: 0.95, cheveux: 'meches', tenue: 'long', manteau: '#121218', chemise: '#2a1a30', pantalon: '#0e0e14', bottes: '#08080c', col: 'fourrure', gants: 'gants', epaulette: [1], marques: ['visage'], tete: 'bec' };
+DESSINS.pernelle = { taille: 0.97, carrure: 0.86, f: true, cheveux: 'plaque', tenue: 'kimono', manteau: '#ece4d4', chemise: '#c83a30', pantalon: '#d8d0c0', bottes: '#2a2420', col: 'haut', gants: null, marques: ['joues'], tete: 'pli' };
+DESSINS.hector = { taille: 1.1, carrure: 1.3, cheveux: 'meches', barbe: true, tenue: 'gi', manteau: '#2a2620', chemise: '#2a2620', pantalon: '#1a1814', bottes: '#100e0c', col: null, gants: 'bandes', epaulette: [-1], marques: ['bras', 'torse'], tete: 'cadenas' };
+DESSINS.lucie = { taille: 0.96, carrure: 0.9, f: true, cheveux: 'meches', tenue: 'cape', manteau: '#2a3a2a', chemise: '#4a3a2a', pantalon: '#2a2a1e', bottes: '#1a1a12', col: 'capuche', gants: 'gants', marques: ['joues', 'bras'], tete: 'champignon' };
+DESSINS.baptiste = { taille: 1.04, carrure: 0.98, cheveux: 'plaque', tenue: 'long', manteau: '#2a0a14', chemise: '#e8e0d8', pantalon: '#140a0e', bottes: '#0a0608', col: 'haut', gants: 'gants', marques: ['joues'], tete: 'haut-de-forme' };
+DESSINS.wilhelmine = { taille: 0.98, carrure: 0.86, f: true, cheveux: 'long', tenue: 'long', manteau: '#1a2a3a', chemise: '#d8e8f0', pantalon: '#142030', bottes: '#0e1620', col: 'capuche', capucheHaute: true, gants: 'gants', marques: ['visage'], tete: 'lanterne' };
+DESSINS.silas = { taille: 1.04, carrure: 1.02, cheveux: 'meches', barbe: true, tenue: 'long', manteau: '#2a2828', chemise: '#4a3a30', pantalon: '#1e1c1c', bottes: '#141212', col: 'haut', gants: 'gants', marques: ['bras'], tete: 'pipe' };
+DESSINS.octave = { taille: 1.03, carrure: 0.95, cheveux: 'meches', tenue: 'long', manteau: '#1a1a2e', chemise: '#f0e8e0', pantalon: '#121220', bottes: '#0a0a14', col: 'haut', gants: 'gants', epaulette: [1], marques: ['joues'], tete: 'baguette' };
 const DESSIN_DEFAUT = { taille: 1, carrure: 1, cheveux: 'meches', tenue: 'long', manteau: '#222222', chemise: '#111111', pantalon: '#1a1a1a', bottes: '#111111', col: 'haut', gants: null, marques: [], tete: null };
 
 /** Les poses des bras pour chaque signe des mains : [épaule x, épaule z, coude]. */
@@ -68,6 +84,22 @@ export const SIGNES = {
   eclosion: [[-1.05, 0.62, -1.75], [-1.05, -0.62, -1.75]], // les poignets joints sous le menton
   sablier: [[-1.75, 0.45, -1.55], [-0.75, -0.42, -1.45]], // une main au-dessus de l'autre, devant le cœur
   hurle: [[-2.55, -0.55, -0.35], [-2.55, 0.55, -0.35]], // les bras levés en V vers la lune
+  disque: [[-2.7, 0.35, -1.0], [-2.7, -0.35, -1.0]], // Clarisse : les bras en cercle au-dessus de la tête, un soleil
+  spirale: [[-2.4, 0.2, -0.6], [-1.2, -0.4, -0.8]], // Théo : une main qui tourne au-dessus de la tête, l'autre devant
+  fiole: [[-1.2, 0.7, -2.0], [-0.6, -0.3, -1.6]], // Margaux : une fiole invisible portée aux lèvres
+  conque: [[-1.3, 0.75, -2.1], [-1.3, -0.75, -2.1]], // Fergus : les mains en coquillage devant la bouche
+  voile: [[-1.4, 0.9, -2.2], [0.4, -0.2, -0.3]], // Ombeline : une main sur les yeux, l'autre tombe dans son dos
+  poles: [[-1.5, -0.9, -0.2], [-1.5, 0.9, -0.2]], // Gédéon : les poings écartés qui se repoussent
+  papillon: [[-1.2, 0.9, -1.6], [-1.2, -0.9, -1.6]], // Rosalind : les poignets croisés, les doigts en ailes
+  alveole: [[-1.5, 0.5, -1.6], [-1.5, -0.5, -1.6]], // Mélisse : les doigts forment une alvéole devant le visage
+  aile: [[0.3, -1.2, -0.4], [0.3, 1.2, -0.4]], // Cyprien : les bras rejetés en arrière comme des ailes
+  pli: [[-1.0, 0.5, -1.5], [-1.2, -0.5, -1.4]], // Pernelle : deux mains plates qui plient une feuille invisible
+  cadenas: [[-1.3, 0.8, -1.0], [-1.3, -0.8, -1.0]], // Hector : les poignets croisés, comme enchaînés
+  spore: [[-0.7, 0.3, -1.8], [-0.7, -0.3, -1.8]], // Lucie : les paumes sous le menton, elle souffle
+  eventail: [[-1.4, 0.4, -1.3], [0.2, -0.1, -0.4]], // Baptiste : une main en éventail de cartes, l'autre dans le dos
+  lanterne: [[-2.4, -0.2, -0.4], [-1.0, -0.6, -1.8]], // Wilhelmine : une lanterne levée, l'autre main sur le cœur
+  volute: [[-0.6, 0.5, -1.0], [-0.9, -0.5, -1.3]], // Silas : les mains qui roulent la fumée à hauteur de hanche
+  baguette: [[-2.2, 0.1, -0.8], [-1.0, -0.8, -0.6]], // Octave : la main qui dirige, l'autre ouverte vers l'orchestre
 };
 
 /**
@@ -89,6 +121,22 @@ const STYLES_FRAPPE = {
   oriane: { main: 'griffe', fin: 'pied' },
   gaspard: { main: 'poing', fin: 'pointe' },
   nell: { main: 'griffe', fin: 'genou' },
+  clarisse: { main: 'ouverte', fin: 'paume' },
+  theo: { main: 'lame', fin: 'pied' },
+  margaux: { main: 'griffe', fin: 'pointe' },
+  fergus: { main: 'poing', fin: 'marteau' },
+  ombeline: { main: 'lame', fin: 'genou' },
+  gedeon: { main: 'poing', fin: 'coude' },
+  rosalind: { main: 'ouverte', fin: 'pied' },
+  melisse: { main: 'pointe', fin: 'paume' },
+  cyprien: { main: 'griffe', fin: 'pied' },
+  pernelle: { main: 'lame', fin: 'tranche' },
+  hector: { main: 'poing', fin: 'marteau' },
+  lucie: { main: 'ouverte', fin: 'genou' },
+  baptiste: { main: 'lame', fin: 'pointe' },
+  wilhelmine: { main: 'ouverte', fin: 'paume' },
+  silas: { main: 'poing', fin: 'coude' },
+  octave: { main: 'pointe', fin: 'pied' },
 };
 
 /** Longueur des phalanges : index, majeur, annulaire, auriculaire. */
@@ -129,6 +177,22 @@ export const SIGNES_MAINS = {
   eclosion: { m: ['ouverte', 'ouverte'], p: [[-0.9, 1.2, 0], [-0.9, -1.2, 0]], anim: 'eclore' }, // Oriane : les doigts s'ouvrent comme une fleur, puis se referment en bouton
   sablier: { m: ['coupe', 'coupe'], p: [[-0.5, 3.14, 0], [0.7, 0, 0]], anim: 'sable' }, // Gaspard : la main du haut laisse filer le sable, celle du bas le recueille
   hurle: { m: ['griffe', 'griffe'], p: [[-0.4, 0, 0], [-0.4, 0, 0]], anim: 'crocs' }, // Nell : les griffes vers la lune, qui tressaillent
+  disque: { m: ['ouverte', 'ouverte'], p: [[-0.6, 0, 0], [-0.6, 0, 0]], anim: 'respire' }, // Clarisse : les doigts ouverts en rayons
+  spirale: { m: ['ouverte', 'lame'], p: [[0.2, 0, 0], [0.4, 1.2, 0]], anim: 'tourne' }, // Théo : la paume qui fait tourner le vent
+  fiole: { m: ['pince', 'coupe'], p: [[0.6, 0, 0], [0.6, 0.4, 0]], anim: 'souffle' }, // Margaux : deux doigts tiennent la fiole, l'autre main la recueille
+  conque: { m: ['coupe', 'coupe'], p: [[0.4, 0.6, 0], [0.4, -0.6, 0]], anim: 'souffle' }, // Fergus : les mains en coquillage
+  voile: { m: ['ouverte', 'griffe'], p: [[1.2, 0, 0], [0, 0, 0]], anim: 'cadre' }, // Ombeline : la paume qui voile le regard
+  poles: { m: ['poing', 'poing'], p: [[0, 0, 0], [0, 0, 0]], anim: 'serre' }, // Gédéon : deux poings qui tremblent de se repousser
+  papillon: { m: ['ouverte', 'ouverte'], p: [[-0.6, 1.2, 0], [-0.6, -1.2, 0]], anim: 'eclore' }, // Rosalind : les doigts battent comme des ailes
+  alveole: { m: ['equerre', 'equerre'], p: [[0.4, 1.2, 0], [0.4, -1.2, 0]], anim: 'cadre' }, // Mélisse : les pouces et les index forment l'alvéole
+  aile: { m: ['ouverte', 'ouverte'], p: [[0.3, 0, 0], [0.3, 0, 0]], anim: 'flammes' }, // Cyprien : les doigts écartés comme des rémiges
+  pli: { m: ['lame', 'lame'], p: [[1.4, 0, 0], [1.4, 3.14, 0]], anim: 'fil' }, // Pernelle : deux mains plates, l'une plie sur l'autre
+  cadenas: { m: ['poing', 'poing'], p: [[0.3, 0, 0], [0.3, 0, 0]], anim: 'serre' }, // Hector : les poings serrés, poignets croisés
+  spore: { m: ['coupe', 'coupe'], p: [[-0.8, 3.14, 0], [-0.8, 3.14, 0]], anim: 'respire' }, // Lucie : les paumes vers le ciel, pleines de spores
+  eventail: { m: ['ouverte', 'repos'], p: [[0.3, 1.2, 0], [0, 0, 0]], anim: 'tourne' }, // Baptiste : la main qui déploie les cartes
+  lanterne: { m: ['pince', 'ouverte'], p: [[0, 0, 0], [1.2, 0, 0]], anim: 'vibre' }, // Wilhelmine : deux doigts tiennent l'anse de la lanterne
+  volute: { m: ['ouverte', 'ouverte'], p: [[0.4, 0.9, 0], [0.4, -0.9, 0]], anim: 'petrir' }, // Silas : les doigts roulent la fumée
+  baguette: { m: ['pince', 'ouverte'], p: [[0.2, 0, 0], [0.8, -0.6, 0]], anim: 'ecrit' }, // Octave : la baguette entre deux doigts, qui bat la mesure
 };
 
 /** Les doigts qui bougent pendant le signe. Renvoie [courbures, écart, poignet] modifiés. */
@@ -337,6 +401,96 @@ function construireTete(D, c, mats) {
       const in_ = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.05, 4), new THREE.MeshStandardMaterial({ color: '#c89090', roughness: 0.9 })); in_.position.set(k * 0.065, 0.115, 0.004); in_.rotation.set(-0.15, 0, -k * 0.3); tete.add(in_);
     }
     const lune = new THREE.Mesh(new THREE.TorusGeometry(0.016, 0.004, 6, 16, Math.PI * 1.2), lumiere(c.accent)); lune.position.set(0, 0.06, 0.104); lune.rotation.z = -0.6; tete.add(lune);
+  } else if (D.tete === 'soleil') {
+    // Un disque de rayons dorés derrière la tête, qui tourne lentement.
+    orbite = new THREE.Group();
+    orbite.add(new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.006, 6, 40), lumiere(c.accent)));
+    for (let i = 0; i < 12; i++) { const r = boite(0.008, 0.06 + (i % 2) * 0.03, 0.004, lumiere(i % 2 ? '#fff4c0' : c.accent)); const a = (i / 12) * Math.PI * 2; r.position.set(Math.cos(a) * 0.19, Math.sin(a) * 0.19, 0); r.rotation.z = a - Math.PI / 2; orbite.add(r); }
+    orbite.position.set(0, 0.05, -0.12);
+    tete.add(orbite);
+  } else if (D.tete === 'plume') {
+    // Un bandeau et une grande plume qui flotte au vent.
+    const tour = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.008, 6, 30), tissu(c.accent)); tour.rotation.x = Math.PI / 2 - 0.15; tour.position.y = 0.04; tete.add(tour);
+    const plume = boule(0.03, brille('#ffffff', 0.3), 0.35, 2.6, 0.12); plume.position.set(0.1, 0.1, -0.05); plume.rotation.z = -0.5; plume.name = 'pan'; tete.add(plume);
+  } else if (D.tete === 'fiole') {
+    // Des fioles de poison en boucles d'oreilles, une épingle verte dans la tresse.
+    for (const k of [-1, 1]) { const f = new THREE.Group(); f.add(boule(0.012, brille(c.accent, 0.8))); const col = boite(0.005, 0.012, 0.005, metal('#8a8a8a')); col.position.y = 0.014; f.add(col); f.position.set(k * 0.105, -0.045, 0); tete.add(f); }
+    const ep = boite(0.006, 0.006, 0.09, metal('#c8c8c8', c.accent)); ep.position.set(0.04, 0.08, -0.07); ep.rotation.x = 0.6; tete.add(ep);
+  } else if (D.tete === 'coquille') {
+    // Un diadème de coquillages et de corail.
+    const cercle = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.007, 6, 30), metal('#c8b8a0', c.accent)); cercle.rotation.x = Math.PI / 2 - 0.2; cercle.position.y = 0.05; tete.add(cercle);
+    for (let i = -1; i <= 1; i++) { const co = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.03, 8), new THREE.MeshStandardMaterial({ color: '#f4e0d0', roughness: 0.4 })); co.position.set(Math.sin(i * 0.5) * 0.105, 0.085, Math.cos(i * 0.5) * 0.1); co.rotation.x = -0.4; tete.add(co); }
+    const perle = boule(0.012, brille(c.accent, 0.7)); perle.position.set(0, 0.06, 0.112); tete.add(perle);
+  } else if (D.tete === 'voilette') {
+    // Une voilette noire sur les yeux, une lune noire au front.
+    const voile = new THREE.Mesh(new THREE.SphereGeometry(0.104, 18, 8, Math.PI * 0.2, Math.PI * 0.6, Math.PI * 0.32, Math.PI * 0.2), new THREE.MeshStandardMaterial({ color: '#08060c', roughness: 0.6, transparent: true, opacity: 0.75, side: THREE.DoubleSide }));
+    voile.position.y = 0.005; tete.add(voile);
+    const lune = new THREE.Mesh(new THREE.TorusGeometry(0.014, 0.004, 6, 16, Math.PI * 1.3), lumiere(c.accent)); lune.position.set(0, 0.07, 0.1); lune.rotation.z = 0.8; tete.add(lune);
+  } else if (D.tete === 'fer') {
+    // Des lunettes de forgeron sur le front, aux verres rouge et bleu.
+    const bande = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.008, 6, 30), cuir('#2a1a10')); bande.rotation.x = Math.PI / 2 - 0.1; bande.position.y = 0.05; tete.add(bande);
+    [['#ff4a3a', -1], ['#4a8aff', 1]].forEach(([coul, k]) => { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.018, 16), metal('#6a6a70')); v.rotation.x = Math.PI / 2 - 0.3; v.position.set(k * 0.035, 0.065, 0.1); tete.add(v); const g = new THREE.Mesh(new THREE.CircleGeometry(0.017, 16), lumiere(coul)); g.position.set(k * 0.035, 0.068, 0.111); g.rotation.x = -0.3; tete.add(g); });
+  } else if (D.tete === 'nuage') {
+    // Un petit nuage qui flotte au-dessus de la tête, et des étoiles autour.
+    orbite = new THREE.Group();
+    for (let i = 0; i < 5; i++) { const b = boule(0.03 + (i % 2) * 0.01, brille('#f4ecff', 0.35)); b.position.set((i - 2) * 0.03, Math.sin(i) * 0.01, 0); orbite.add(b); }
+    for (let i = 0; i < 3; i++) { const e = new THREE.Mesh(new THREE.OctahedronGeometry(0.01), lumiere(c.accent)); const a = (i / 3) * Math.PI * 2; e.position.set(Math.cos(a) * 0.1, 0.03, Math.sin(a) * 0.1); orbite.add(e); }
+    orbite.position.set(0, 0.22, -0.02);
+    tete.add(orbite);
+  } else if (D.tete === 'ruche') {
+    // Des épingles en abeilles dans la tresse, une goutte de miel au front.
+    for (let i = 0; i < 3; i++) { const ab = new THREE.Group(); ab.add(boule(0.012, new THREE.MeshStandardMaterial({ color: '#2a1a08' }), 1, 1, 1.5)); const r = boule(0.0125, brille(c.accent, 0.6), 1, 1, 0.5); ab.add(r); const a = 0.6 + i * 0.5; ab.position.set(Math.cos(a) * 0.1, 0.06 + i * 0.015, -Math.sin(a) * 0.08); tete.add(ab); }
+    const goutte = boule(0.012, brille(c.accent, 0.9), 1, 1.4, 1); goutte.position.set(0, 0.06, 0.105); tete.add(goutte);
+  } else if (D.tete === 'bec') {
+    // Une couronne de plumes noires, deux plumes violettes qui brillent.
+    for (let i = 0; i < 9; i++) { const a = -0.9 + (i / 8) * 1.8; const p = boule(0.02, i % 4 === 0 ? brille(c.accent, 0.6) : new THREE.MeshStandardMaterial({ color: '#0a0a10', roughness: 0.5 }), 0.4, 2.2, 0.15); p.position.set(Math.sin(a) * 0.1, 0.1, -Math.cos(a) * 0.09); p.rotation.set(-0.5, a, 0); tete.add(p); }
+  } else if (D.tete === 'pli') {
+    // Une grue de papier posée dans le chignon.
+    const grue = new THREE.Group();
+    const papier = new THREE.MeshStandardMaterial({ color: '#fff8ec', roughness: 0.7, side: THREE.DoubleSide, flatShading: true });
+    const corps = new THREE.Mesh(new THREE.OctahedronGeometry(0.025), papier); corps.scale.set(0.6, 0.6, 1.6); grue.add(corps);
+    for (const k of [-1, 1]) { const aile = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.06, 3), papier); aile.rotation.z = k * 1.2; aile.position.x = k * 0.035; grue.add(aile); }
+    const cou = boite(0.006, 0.05, 0.006, papier); cou.position.set(0, 0.025, 0.035); cou.rotation.x = -0.6; grue.add(cou);
+    grue.position.set(0.04, 0.12, -0.05); grue.rotation.y = 0.6; tete.add(grue);
+    const sceau = boule(0.01, lumiere(c.accent)); sceau.position.set(0, 0.06, 0.106); tete.add(sceau);
+  } else if (D.tete === 'cadenas') {
+    // Une chaîne autour du cou, un cadenas qui pend sur la poitrine.
+    const or = metal('#b8904a', c.accent);
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; const ma = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.004, 4, 10), or); ma.position.set(Math.cos(a) * 0.1, -0.15 + Math.sin(a) * 0.01, Math.sin(a) * 0.085); ma.rotation.y = -a + (i % 2) * Math.PI / 2; tete.add(ma); }
+    const cad = boite(0.035, 0.03, 0.012, or); cad.position.set(0, -0.2, 0.1); tete.add(cad);
+    const anse = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.003, 4, 12, Math.PI), or); anse.position.set(0, -0.185, 0.1); tete.add(anse);
+  } else if (D.tete === 'champignon') {
+    // Un chapeau de champignon tacheté, qui luit dans le noir.
+    const chap = new THREE.Mesh(new THREE.SphereGeometry(0.15, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#c84a3a', roughness: 0.6, emissive: '#3a0a08', emissiveIntensity: 0.4 }));
+    chap.scale.y = 0.55; chap.position.y = 0.065; tete.add(chap);
+    for (let i = 0; i < 7; i++) { const a = (i / 7) * Math.PI * 2; const t = boule(0.014, lumiere(c.accent), 1, 0.4, 1); t.position.set(Math.cos(a) * 0.1, 0.11, Math.sin(a) * 0.1); tete.add(t); }
+  } else if (D.tete === 'haut-de-forme') {
+    // Un haut-de-forme, une carte glissée dans le ruban.
+    const noir = new THREE.MeshStandardMaterial({ color: '#141014', roughness: 0.5 });
+    const bord = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.008, 24), noir); bord.position.y = 0.075; tete.add(bord);
+    const cyl = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.16, 24), noir); cyl.position.y = 0.155; tete.add(cyl);
+    const ruban = new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.102, 0.025, 24, 1, true), tissu(c.accent)); ruban.position.y = 0.095; tete.add(ruban);
+    const carte = boite(0.03, 0.045, 0.002, new THREE.MeshStandardMaterial({ color: '#fff8f0' })); carte.position.set(0.07, 0.12, 0.07); carte.rotation.set(0, 0.8, 0.3); tete.add(carte);
+  } else if (D.tete === 'lanterne') {
+    // Un feu follet qui flotte près de la tête, dans une petite lanterne.
+    orbite = new THREE.Group();
+    const cage = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.03, 0.06, 6, 1, true), new THREE.MeshStandardMaterial({ color: '#2a3a4a', metalness: 0.6, roughness: 0.4, wireframe: true }));
+    const feu = boule(0.02, lumiere(c.accent));
+    orbite.add(cage, feu);
+    orbite.position.set(0.18, 0.12, 0);
+    tete.add(orbite);
+  } else if (D.tete === 'pipe') {
+    // Une longue pipe au coin des lèvres, la braise allumée.
+    const bois = new THREE.MeshStandardMaterial({ color: '#4a2a1a', roughness: 0.6 });
+    const tuyau = boite(0.006, 0.006, 0.09, bois); tuyau.position.set(0.03, -0.065, 0.14); tuyau.rotation.y = 0.4; tete.add(tuyau);
+    const fourneau = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.01, 0.028, 10), bois); fourneau.position.set(0.05, -0.055, 0.18); tete.add(fourneau);
+    const braise = boule(0.009, lumiere(c.accent)); braise.position.set(0.05, -0.04, 0.18); tete.add(braise);
+  } else if (D.tete === 'baguette') {
+    // Des notes de lumière qui tournent autour de la tête.
+    orbite = new THREE.Group();
+    for (let i = 0; i < 4; i++) { const n = new THREE.Group(); n.add(boule(0.012, lumiere(c.accent), 1.3, 1, 0.6)); const q = boite(0.003, 0.035, 0.003, lumiere(c.accent)); q.position.set(0.012, 0.018, 0); n.add(q); const a = (i / 4) * Math.PI * 2; n.position.set(Math.cos(a) * 0.17, Math.sin(a * 2) * 0.02, Math.sin(a) * 0.17); orbite.add(n); }
+    orbite.position.y = 0.12;
+    tete.add(orbite);
   } else if (D.tete === 'masque') {
     const masque = new THREE.Mesh(new THREE.SphereGeometry(0.098, 18, 10, Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.55, Math.PI * 0.3), new THREE.MeshStandardMaterial({ color: '#0d0814', roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide }));
     masque.scale.set(1.05, 1.1, 1.12); masque.position.set(0, -0.01, 0.006); tete.add(masque);

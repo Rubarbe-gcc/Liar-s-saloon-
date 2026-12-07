@@ -106,6 +106,101 @@ export const SORTS_PERSO = {
   griffes: { nom: 'Griffes', icone: '🐾', genre: 'souffle', rec: 62, dg: 6, portee: 4, angle: 0.5, kb: 6, etourdi: 10, look: 'lune', ia: { poids: 0.5, dMin: 0, dMax: 3.8 } },
   'bond-fauve': { nom: 'Bond fauve', icone: '🌕', genre: 'bond', rec: 175, vers: 'ruee', distance: 8, dg: 8, kb: 7, kbz: 3, etourdi: 16, iframe: 8, ia: { poids: 0.35, dMin: 4, dMax: 9 } },
   hurlement: { nom: 'Hurlement', icone: '🌘', genre: 'onde', rec: 250, dg: 8, v: 14, portee: 12, kbz: 2, etourdi: 28, look: 'lune', ia: { poids: 0.3, dMin: 2, dMax: 10 } },
+  /* ---- Clarisse, le soleil ---- */
+  'rayon-midi': { nom: 'Rayon de midi', icone: '☀️', genre: 'rayon', rec: 92, dg: 4, etourdi: 10, portee: 26, look: 'soleil', ia: { poids: 0.5, dMin: 0, dMax: 25 } },
+  'eclat-solaire': { nom: 'Éclat solaire', icone: '🌞', genre: 'projectile', rec: 140, charge: { duree: 60, max: 100, dgMin: 7, dgMax: 24, rMin: 0.3, rMax: 0.7 }, v: 24, guide: 0.03, ex: 1.4, exMax: 2.6, vie: 120, look: 'soleil', ia: { poids: 0.45, dMin: 5, dMax: 20 } },
+  halo: { nom: 'Halo', icone: '😇', genre: 'souffle', rec: 220, dg: 7, portee: 3.2, angle: -1, kb: 8, etourdi: 18, look: 'soleil', ia: { poids: 0.35, dMin: 0, dMax: 3 } },
+  'mirage-dore': { nom: 'Mirage doré', icone: '✨', genre: 'bond', rec: 170, vers: 'cote', distance: 4, iframe: 14, ia: { poids: 0.15, dMin: 0, dMax: 6 } },
+
+  /* ---- Théo, le vent ---- */
+  rafale: { nom: 'Rafale', icone: '🌬️', genre: 'projectile', rec: 66, dg: 4, v: 30, r: 0.22, nombre: 3, ecart: 0.15, guide: 0.01, vie: 45, kb: 4, look: 'vent', ia: { poids: 0.45, dMin: 2, dMax: 13 } },
+  tornade: { nom: 'Tornade', icone: '🌪️', genre: 'souffle', rec: 200, dg: 8, portee: 3.6, angle: -1, kb: 10, kbz: 6, etourdi: 16, look: 'vent', ia: { poids: 0.35, dMin: 0, dMax: 3.4 } },
+  courant: { nom: 'Courant d’air', icone: '🍃', genre: 'bond', rec: 140, vers: 'mouvement', distance: 6, iframe: 10, ia: { poids: 0.12, dMin: 0, dMax: 5 } },
+  bourrasque: { nom: 'Bourrasque', icone: '💨', genre: 'onde', rec: 240, dg: 7, v: 18, portee: 14, kbz: 2, etourdi: 22, look: 'vent', ia: { poids: 0.3, dMin: 2, dMax: 12 } },
+
+  /* ---- Margaux, le poison ---- */
+  dard: { nom: 'Dards', icone: '🦂', genre: 'projectile', rec: 68, dg: 4, v: 28, r: 0.2, nombre: 2, ecart: 0.05, guide: 0.02, vie: 70, lent: 40, lentK: 0.2, look: 'poison', ia: { poids: 0.45, dMin: 3, dMax: 17 } },
+  'nuee-toxique': { nom: 'Nuée toxique', icone: '☁️', genre: 'zone', rec: 260, ou: 'cible', rayon: 2.8, vie: 160, lent: 0.25, dg: 4, look: 'poison', ia: { poids: 0.3, dMin: 4, dMax: 18 } },
+  fiole: { nom: 'Fiole', icone: '🧪', genre: 'projectile', rec: 150, dg: 10, v: 18, r: 0.4, guide: 0.03, ex: 2.4, vie: 110, lent: 60, lentK: 0.35, look: 'poison', ia: { poids: 0.4, dMin: 5, dMax: 18 } },
+  mue: { nom: 'Mue', icone: '🐍', genre: 'garde', rec: 230, duree: 50, contre: 12, etourdi: 30, ia: { poids: 0, dMin: 0, dMax: 3 } },
+
+  /* ---- Fergus, la marée ---- */
+  'jet-eau': { nom: 'Jet d’eau', icone: '💧', genre: 'rayon', rec: 88, dg: 4, etourdi: 8, portee: 22, look: 'eau', ia: { poids: 0.5, dMin: 0, dMax: 21 } },
+  vague: { nom: 'Vague', icone: '🌊', genre: 'onde', rec: 220, dg: 9, v: 15, portee: 13, kbz: 2, etourdi: 20, look: 'eau', ia: { poids: 0.35, dMin: 2, dMax: 11 } },
+  remous: { nom: 'Remous', icone: '🌀', genre: 'zone', rec: 280, ou: 'cible', rayon: 3, vie: 150, lent: 0.3, attire: 1.4, look: 'eau', ia: { poids: 0.3, dMin: 4, dMax: 18 } },
+  deferlante: { nom: 'Déferlante', icone: '🏄', genre: 'bond', rec: 180, vers: 'ruee', distance: 7, dg: 9, kb: 8, kbz: 2, etourdi: 14, iframe: 8, ia: { poids: 0.35, dMin: 4, dMax: 8 } },
+
+  /* ---- Ombeline, l'ombre ---- */
+  'dague-ombre': { nom: 'Dagues d’ombre', icone: '🗡️', genre: 'projectile', rec: 64, dg: 5, v: 30, r: 0.2, nombre: 2, ecart: 0.08, guide: 0.02, vie: 60, look: 'ombre', ia: { poids: 0.45, dMin: 3, dMax: 16 } },
+  'pas-ombre': { nom: 'Pas d’ombre', icone: '👣', genre: 'bond', rec: 200, vers: 'dos', distance: 1.8, iframe: 12, ia: { poids: 0.25, dMin: 3, dMax: 12 } },
+  etreinte: { nom: 'Étreinte', icone: '🖤', genre: 'attire', rec: 240, portee: 12, dg: 5, etourdi: 26, look: 'ombre', ia: { poids: 0.35, dMin: 5, dMax: 12 } },
+  'voile-noir': { nom: 'Voile noir', icone: '🌑', genre: 'zone', rec: 270, ou: 'cible', rayon: 2.6, vie: 140, lent: 0.4, dg: 2, look: 'ombre', ia: { poids: 0.3, dMin: 4, dMax: 18 } },
+
+  /* ---- Gédéon, l'aimant ---- */
+  limaille: { nom: 'Limaille', icone: '⚙️', genre: 'projectile', rec: 70, dg: 4, v: 26, r: 0.2, nombre: 3, ecart: 0.14, guide: 0.05, vie: 70, look: 'fer', ia: { poids: 0.45, dMin: 3, dMax: 16 } },
+  aimant: { nom: 'Aimant', icone: '🧲', genre: 'attire', rec: 230, portee: 13, dg: 4, etourdi: 22, look: 'fer', ia: { poids: 0.35, dMin: 5, dMax: 13 } },
+  plaque: { nom: 'Plaque de fer', icone: '🛡️', genre: 'mur', rec: 300, pv: 80, vie: 360, look: 'fer', ia: { poids: 0.12, dMin: 6, dMax: 16 } },
+  clou: { nom: 'Clou', icone: '📌', genre: 'projectile', rec: 160, dg: 14, v: 34, r: 0.3, guide: 0.02, vie: 80, kb: 6, etourdi: 16, look: 'fer', ia: { poids: 0.4, dMin: 4, dMax: 20 } },
+
+  /* ---- Rosalind, le rêve ---- */
+  papillons: { nom: 'Papillons', icone: '🦋', genre: 'projectile', rec: 80, dg: 4, v: 16, r: 0.22, nombre: 3, ecart: 0.2, guide: 0.06, vie: 120, look: 'reve', ia: { poids: 0.45, dMin: 3, dMax: 18 } },
+  berceuse: { nom: 'Berceuse', icone: '🎐', genre: 'rayon', rec: 200, dg: 3, etourdi: 40, portee: 18, look: 'reve', ia: { poids: 0.35, dMin: 0, dMax: 17 } },
+  leurre: { nom: 'Leurre', icone: '🪞', genre: 'bond', rec: 160, vers: 'cote', distance: 4, iframe: 16, ia: { poids: 0.15, dMin: 0, dMax: 6 } },
+  songe: { nom: 'Songe', icone: '💤', genre: 'zone', rec: 270, ou: 'cible', rayon: 2.6, vie: 140, lent: 0.45, look: 'reve', ia: { poids: 0.3, dMin: 4, dMax: 18 } },
+
+  /* ---- Mélisse, l'essaim ---- */
+  essaim: { nom: 'Essaim', icone: '🐝', genre: 'projectile', rec: 85, dg: 3, v: 18, r: 0.18, nombre: 4, ecart: 0.18, guide: 0.05, vie: 100, look: 'abeille', ia: { poids: 0.45, dMin: 3, dMax: 18 } },
+  miel: { nom: 'Miel', icone: '🍯', genre: 'zone', rec: 270, ou: 'cible', rayon: 3, vie: 160, lent: 0.55, look: 'miel', ia: { poids: 0.3, dMin: 4, dMax: 18 } },
+  'dard-royal': { nom: 'Dard royal', icone: '👑', genre: 'rayon', rec: 120, dg: 6, etourdi: 10, portee: 20, look: 'abeille', ia: { poids: 0.45, dMin: 0, dMax: 19 } },
+  ruche: { nom: 'Ruche', icone: '🏠', genre: 'mine', rec: 210, dg: 7, rayon: 1.9, etourdi: 30, kbz: 2, max: 2, look: 'miel', ia: { poids: 0.15, dMin: 0, dMax: 6 } },
+
+  /* ---- Cyprien, les corbeaux ---- */
+  plumes: { nom: 'Plumes', icone: '🪶', genre: 'projectile', rec: 66, dg: 4, v: 28, r: 0.2, nombre: 3, ecart: 0.1, guide: 0.02, vie: 60, look: 'plume', ia: { poids: 0.45, dMin: 3, dMax: 15 } },
+  corbeau: { nom: 'Corbeau', icone: '🐦‍⬛', genre: 'projectile', rec: 110, dg: 8, v: 20, r: 0.35, guide: 0.06, vie: 120, kb: 4, look: 'corbeau', ia: { poids: 0.4, dMin: 3, dMax: 20 } },
+  envol: { nom: 'Envol', icone: '🕊️', genre: 'bond', rec: 180, vers: 'arriere', distance: 6, iframe: 16, ia: { poids: 0.12, dMin: 0, dMax: 4 } },
+  serre: { nom: 'Serre', icone: '🦅', genre: 'attire', rec: 240, portee: 12, dg: 5, etourdi: 24, look: 'corbeau', ia: { poids: 0.35, dMin: 5, dMax: 12 } },
+
+  /* ---- Pernelle, le papier ---- */
+  grues: { nom: 'Grues de papier', icone: '🕊️', genre: 'projectile', rec: 70, dg: 5, v: 24, r: 0.22, nombre: 2, ecart: 0.12, guide: 0.04, vie: 80, look: 'papier', ia: { poids: 0.45, dMin: 3, dMax: 17 } },
+  coupure: { nom: 'Coupure', icone: '📄', genre: 'rayon', rec: 95, dg: 4, etourdi: 8, portee: 22, look: 'papier', ia: { poids: 0.5, dMin: 0, dMax: 21 } },
+  paravent: { nom: 'Paravent', icone: '🎎', genre: 'mur', rec: 280, pv: 55, vie: 380, brule: 1, look: 'papier', ia: { poids: 0.12, dMin: 4, dMax: 12 } },
+  pliage: { nom: 'Pliage', icone: '📐', genre: 'bond', rec: 150, vers: 'mouvement', distance: 6, iframe: 12, ia: { poids: 0.12, dMin: 0, dMax: 5 } },
+
+  /* ---- Hector, les chaînes ---- */
+  maillon: { nom: 'Maillon', icone: '🔗', genre: 'projectile', rec: 72, dg: 6, v: 26, r: 0.25, guide: 0.02, vie: 60, kb: 3, look: 'chaine', ia: { poids: 0.45, dMin: 3, dMax: 15 } },
+  grappin: { nom: 'Grappin', icone: '🪝', genre: 'attire', rec: 220, portee: 14, dg: 5, etourdi: 26, look: 'chaine', ia: { poids: 0.4, dMin: 5, dMax: 14 } },
+  fleau: { nom: 'Fléau', icone: '⛓️', genre: 'souffle', rec: 70, dg: 7, portee: 4.2, angle: 0.3, kb: 7, etourdi: 12, look: 'chaine', ia: { poids: 0.5, dMin: 0, dMax: 4 } },
+  entrave: { nom: 'Entrave', icone: '🔒', genre: 'mine', rec: 200, dg: 4, rayon: 2, etourdi: 55, max: 2, look: 'chaine', ia: { poids: 0.15, dMin: 0, dMax: 6 } },
+
+  /* ---- Lucie, les spores ---- */
+  spores: { nom: 'Spores', icone: '🍄', genre: 'projectile', rec: 74, dg: 4, v: 20, r: 0.22, nombre: 3, ecart: 0.15, guide: 0.03, vie: 90, lent: 30, lentK: 0.2, look: 'spore', ia: { poids: 0.45, dMin: 3, dMax: 16 } },
+  champignon: { nom: 'Champignon', icone: '🍄‍🟫', genre: 'mine', rec: 190, dg: 7, rayon: 2, etourdi: 30, kbz: 2, max: 3, look: 'spore', ia: { poids: 0.15, dMin: 0, dMax: 6 } },
+  mycelium: { nom: 'Mycélium', icone: '🕸️', genre: 'onde', rec: 240, dg: 7, v: 12, portee: 12, kbz: 1, etourdi: 26, look: 'spore', ia: { poids: 0.3, dMin: 2, dMax: 10 } },
+  vesse: { nom: 'Vesse-de-loup', icone: '💥', genre: 'souffle', rec: 210, dg: 6, portee: 3.4, angle: -1, kb: 6, etourdi: 20, look: 'spore', ia: { poids: 0.35, dMin: 0, dMax: 3.2 } },
+
+  /* ---- Baptiste, la chance ---- */
+  cartes: { nom: 'Cartes', icone: '🃏', genre: 'projectile', rec: 68, dg: 5, v: 30, r: 0.2, nombre: 3, ecart: 0.1, guide: 0.02, vie: 60, look: 'carte', ia: { poids: 0.45, dMin: 3, dMax: 15 } },
+  atout: { nom: 'Atout', icone: '♠️', genre: 'rayon', rec: 140, dg: 9, etourdi: 12, portee: 24, look: 'carte', ia: { poids: 0.45, dMin: 0, dMax: 23 } },
+  'tour-de-main': { nom: 'Tour de main', icone: '🎩', genre: 'bond', rec: 150, vers: 'cote', distance: 4, iframe: 14, ia: { poids: 0.15, dMin: 0, dMax: 6 } },
+  joker: { nom: 'Joker', icone: '🤡', genre: 'mine', rec: 220, dg: 9, rayon: 1.8, etourdi: 30, kbz: 3, max: 2, look: 'carte', ia: { poids: 0.15, dMin: 0, dMax: 6 } },
+
+  /* ---- Wilhelmine, les feux follets ---- */
+  follets: { nom: 'Feux follets', icone: '🕯️', genre: 'projectile', rec: 80, dg: 5, v: 15, r: 0.26, nombre: 2, ecart: 0.25, guide: 0.07, vie: 130, look: 'follet', ia: { poids: 0.45, dMin: 3, dMax: 18 } },
+  traversee: { nom: 'Traversée', icone: '👻', genre: 'bond', rec: 170, vers: 'avant', distance: 6, iframe: 18, ia: { poids: 0.2, dMin: 5, dMax: 9 } },
+  glas: { nom: 'Glas', icone: '🔔', genre: 'onde', rec: 250, dg: 7, v: 13, portee: 12, kbz: 1, etourdi: 30, look: 'follet', ia: { poids: 0.3, dMin: 2, dMax: 10 } },
+  frisson: { nom: 'Frisson', icone: '❄️', genre: 'rayon', rec: 160, dg: 5, etourdi: 22, portee: 20, traverse: true, look: 'follet', ia: { poids: 0.4, dMin: 0, dMax: 19 } },
+
+  /* ---- Silas, la fumée ---- */
+  volute: { nom: 'Volute', icone: '💨', genre: 'projectile', rec: 72, dg: 5, v: 22, r: 0.3, guide: 0.03, vie: 80, nombre: 2, ecart: 0.1, look: 'fumee', ia: { poids: 0.45, dMin: 3, dMax: 16 } },
+  ecran: { nom: 'Écran de fumée', icone: '🌫️', genre: 'zone', rec: 260, ou: 'cible', rayon: 3, vie: 160, lent: 0.35, dg: 2, look: 'fumee', ia: { poids: 0.3, dMin: 4, dMax: 18 } },
+  'braise-cachee': { nom: 'Braise cachée', icone: '🔥', genre: 'mine', rec: 200, dg: 8, rayon: 1.8, etourdi: 28, kbz: 2, max: 2, look: 'braise', ia: { poids: 0.15, dMin: 0, dMax: 6 } },
+  evanouir: { nom: 'S’évanouir', icone: '🫥', genre: 'bond', rec: 190, vers: 'arriere', distance: 5.5, iframe: 18, ia: { poids: 0.12, dMin: 0, dMax: 4 } },
+
+  /* ---- Octave, la musique ---- */
+  notes: { nom: 'Notes', icone: '🎵', genre: 'projectile', rec: 70, dg: 4, v: 24, r: 0.2, nombre: 3, ecart: 0.16, guide: 0.03, vie: 70, look: 'note', ia: { poids: 0.45, dMin: 3, dMax: 16 } },
+  crescendo: { nom: 'Crescendo', icone: '🎺', genre: 'projectile', rec: 150, charge: { duree: 66, max: 100, dgMin: 7, dgMax: 26, rMin: 0.3, rMax: 0.75 }, v: 21, guide: 0.03, ex: 1.5, exMax: 2.8, vie: 140, look: 'note', ia: { poids: 0.45, dMin: 5, dMax: 20 } },
+  accord: { nom: 'Accord', icone: '🎼', genre: 'onde', rec: 230, dg: 8, v: 16, portee: 13, kbz: 2, etourdi: 22, look: 'note', ia: { poids: 0.3, dMin: 2, dMax: 11 } },
+  soupir: { nom: 'Soupir', icone: '🎶', genre: 'garde', rec: 230, duree: 50, contre: 12, etourdi: 30, ia: { poids: 0, dMin: 0, dMax: 3 } },
 };
 
 /** Le rocher du boss (même moteur que les projectiles des sorciers). */

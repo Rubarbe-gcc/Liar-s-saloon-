@@ -91,6 +91,32 @@ export const PASSIFS = {
   meute: { vitesse: 1.25, toutes: 70, dg: 5, v: 17, guide: 0.07, distance: 9 },
 };
 
+/**
+ * Les Territoires des sorciers 15 à 30 : des briques communes (combat.js, majTerritoire, toucher, controler).
+ * Pour le sorcier qui l'ouvre : recu (dégâts reçus ×), dg (dégâts donnés ×), vol (part de ses dégâts rendue en vie),
+ * vitesse (×), rec (recharges ×), soin (vie par seconde).
+ * Pour l'adversaire : lentK (ralenti), brule { toutes, dg } (dégâts réguliers), attire (m/s vers le sorcier ; négatif : repoussé),
+ * pluie { toutes, dg, look, bord (sort du bord, sinon tombe du ciel), v, guide, r, etourdi, kb, lent, lentK }, piege { toutes, dg, look } (une mine sous lui).
+ */
+export const REGLES_T = {
+  zenith: { rec: 0.7, pluie: { toutes: 55, dg: 5, look: 'soleil', v: 28, r: 0.5, etourdi: 14, kb: 2 } },
+  tempete: { vitesse: 1.2, attire: -1.6, pluie: { toutes: 60, dg: 4, look: 'vent', bord: true, v: 20, guide: 0.04, r: 0.35, kb: 6 } },
+  marais: { lentK: 0.3, brule: { toutes: 25, dg: 1.5 } },
+  maree: { recu: 0.75, lentK: 0.25, piege: { toutes: 75, dg: 8, look: 'eau' } },
+  eclipse: { dg: 1.3, vol: 0.2 },
+  pole: { attire: 1.3, pluie: { toutes: 60, dg: 5, look: 'fer', bord: true, v: 22, guide: 0.06, r: 0.3, kb: 4 } },
+  reverie: { lentK: 0.3, pluie: { toutes: 55, dg: 4, look: 'reve', bord: true, v: 14, guide: 0.07, r: 0.3, etourdi: 10 } },
+  ruche: { soin: 1.4, pluie: { toutes: 50, dg: 3, look: 'abeille', bord: true, v: 18, guide: 0.08, r: 0.25 } },
+  nuee: { vitesse: 1.15, pluie: { toutes: 45, dg: 4, look: 'corbeau', v: 24, r: 0.4, etourdi: 10, kb: 3 } },
+  origami: { recu: 0.7, pluie: { toutes: 60, dg: 5, look: 'papier', bord: true, v: 20, guide: 0.05, r: 0.3 } },
+  geole: { lentK: 0.4, attire: 1 },
+  sporee: { soin: 1, piege: { toutes: 60, dg: 7, look: 'spore' } },
+  grandjeu: { dg: 1.3, pluie: { toutes: 70, dg: 5, look: 'carte', bord: true, v: 24, guide: 0.05, r: 0.3 } },
+  limbes: { vol: 0.25, lentK: 0.2 },
+  brouillard: { recu: 0.7, piege: { toutes: 70, dg: 8, look: 'braise' } },
+  concert: { vitesse: 1.15, rec: 0.6, pluie: { toutes: 65, dg: 4, look: 'note', bord: true, v: 20, guide: 0.05, r: 0.3 } },
+};
+
 export const MANCHE = { duree: 99 * 60, victoires: 2, fin: 170, intro: 110, entree: 210 };
 /** La première manche d'un duel commence par l'entrée en scène des deux sorciers (plus longue). */
 export const dureeIntro = (m) => (m.mode === 'duel' && m.manche === 1 ? MANCHE.entree : MANCHE.intro);

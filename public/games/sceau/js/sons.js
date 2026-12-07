@@ -125,9 +125,41 @@ const MOTIFS = {
 MOTIFS.jardin = () => { for (let i = 0; i < 4; i++) bruit({ duree: 0.3, type: 'bandpass', f: 900 + i * 300, f2: 300, q: 3, v: 0.25, retard: 0.2 + i * 0.22 }); arpege([523, 659, 784, 1047], { type: 'sine', v: 0.06, pas: 0.16, duree: 0.9 }); };
 MOTIFS.clepsydre = () => { for (let i = 0; i < 6; i++) ton({ f: i % 2 ? 1568 : 2093, duree: 0.05, type: 'square', v: 0.05, retard: 0.2 + i * 0.25 }); bruit({ duree: 1.6, type: 'highpass', f: 4000, v: 0.06, a: 0.4 }); ton({ f: 98, duree: 1.4, type: 'sine', v: 0.25, retard: 1.7 }); };
 MOTIFS.meute = () => { ton({ f: 330, f2: 660, duree: 0.6, type: 'sawtooth', v: 0.06, a: 0.2, retard: 0.2 }); ton({ f: 660, f2: 440, duree: 1.1, type: 'sawtooth', v: 0.06, retard: 0.8 }); ton({ f: 415, f2: 830, duree: 0.9, type: 'triangle', v: 0.05, retard: 0.5 }); };
-const MOTIF_DE = { feu: 'forge', foudre: 'ciel', givre: 'lac', pierre: 'menhirs', encre: 'encre', onde: 'echos', 'gravité': 'puits', verre: 'miroirs', tranchant: 'epees', espace: 'horizon', glaise: 'atelier', 'végétal': 'jardin', temps: 'clepsydre', lune: 'meute' };
+MOTIFS.zenith = () => { arpege([523, 659, 784, 1047, 1319], { type: 'triangle', v: 0.08, pas: 0.1, duree: 1.2 }); ton({ f: 1047, duree: 1.8, type: 'sine', v: 0.08, a: 0.3, retard: 0.8 }); };
+MOTIFS.tempete = () => { bruit({ duree: 2, type: 'bandpass', f: 400, f2: 1600, q: 2, v: 0.35, a: 0.4 }); bruit({ duree: 1.4, type: 'bandpass', f: 1600, f2: 500, q: 3, v: 0.2, a: 0.3, retard: 0.6 }); };
+MOTIFS.marais = () => { for (let i = 0; i < 5; i++) ton({ f: 180 + i * 40, f2: 400, duree: 0.12, type: 'sine', v: 0.12, retard: 0.2 + i * 0.27 }); ton({ f: 73, duree: 1.6, type: 'sawtooth', v: 0.05, a: 0.4 }); };
+MOTIFS.maree = () => { for (let i = 0; i < 3; i++) bruit({ duree: 1, f: 300, f2: 1200, v: 0.3, a: 0.4, retard: i * 0.6 }); };
+MOTIFS.eclipse = () => { ton({ f: 110, f2: 55, duree: 2, type: 'sine', v: 0.3, a: 0.3 }); arpege([440, 415, 392], { type: 'sine', v: 0.05, pas: 0.4, duree: 1 }); };
+MOTIFS.pole = () => { ton({ f: 60, duree: 1.8, type: 'square', v: 0.06, a: 0.3 }); ton({ f: 61.5, duree: 1.8, type: 'square', v: 0.06, a: 0.3 }); for (let i = 0; i < 3; i++) bruit({ duree: 0.08, type: 'highpass', f: 3000, v: 0.2, retard: 0.4 + i * 0.4 }); };
+MOTIFS.reverie = () => arpege([784, 988, 1175, 988, 784, 1175, 1568], { type: 'sine', v: 0.06, pas: 0.18, duree: 1 });
+MOTIFS.ruche = () => { ton({ f: 220, f2: 233, duree: 2, type: 'sawtooth', v: 0.05, a: 0.4 }); ton({ f: 330, f2: 311, duree: 2, type: 'sawtooth', v: 0.03, a: 0.4 }); };
+MOTIFS.nuee = () => { for (let i = 0; i < 4; i++) ton({ f: 700, f2: 450, duree: 0.25, type: 'sawtooth', v: 0.06, retard: 0.2 + i * 0.35 }); bruit({ duree: 1.6, type: 'bandpass', f: 600, q: 1, v: 0.15, a: 0.3 }); };
+MOTIFS.origami = () => { for (let i = 0; i < 5; i++) bruit({ duree: 0.08, type: 'highpass', f: 2500, v: 0.25, retard: 0.2 + i * 0.2 }); arpege([880, 1175, 1319], { type: 'triangle', v: 0.05, pas: 0.2, depart: 1.2 }); };
+MOTIFS.geole = () => { for (let i = 0; i < 4; i++) { ton({ f: 1200 + i * 80, duree: 0.2, type: 'square', v: 0.04, retard: 0.3 + i * 0.3 }); bruit({ duree: 0.15, type: 'bandpass', f: 2200, q: 5, v: 0.2, retard: 0.3 + i * 0.3 }); } ton({ f: 55, duree: 1, type: 'sine', v: 0.4, retard: 1.6 }); };
+MOTIFS.sporee = () => { for (let i = 0; i < 6; i++) bruit({ duree: 0.15, type: 'lowpass', f: 700, f2: 200, v: 0.25, retard: 0.2 + i * 0.2 }); ton({ f: 147, duree: 1.6, type: 'sine', v: 0.15, a: 0.4 }); };
+MOTIFS.grandjeu = () => { for (let i = 0; i < 8; i++) bruit({ duree: 0.04, type: 'highpass', f: 4000, v: 0.2, retard: 0.2 + i * 0.07 }); arpege([523, 659, 784, 1047], { type: 'square', v: 0.04, pas: 0.12, depart: 0.9 }); };
+MOTIFS.limbes = () => { ton({ f: 523, f2: 494, duree: 2, type: 'sine', v: 0.08, a: 0.5 }); ton({ f: 659, f2: 622, duree: 2, type: 'sine', v: 0.06, a: 0.5, retard: 0.3 }); ton({ f: 131, duree: 2, type: 'triangle', v: 0.1, a: 0.6 }); };
+MOTIFS.brouillard = () => { bruit({ duree: 2.2, f: 200, f2: 500, v: 0.3, a: 0.8 }); ton({ f: 87, duree: 1.8, type: 'sine', v: 0.2, a: 0.5 }); };
+MOTIFS.concert = () => { arpege([262, 330, 392, 523], { type: 'triangle', v: 0.1, pas: 0.12, duree: 0.6 }); arpege([392, 494, 587, 784], { type: 'triangle', v: 0.1, pas: 0.12, duree: 0.6, depart: 0.9 }); ton({ f: 523, duree: 1.4, type: 'sine', v: 0.12, retard: 1.5 }); };
+const MOTIF_DE = { feu: 'forge', foudre: 'ciel', givre: 'lac', pierre: 'menhirs', encre: 'encre', onde: 'echos', 'gravité': 'puits', verre: 'miroirs', tranchant: 'epees', espace: 'horizon', glaise: 'atelier', 'végétal': 'jardin', temps: 'clepsydre', lune: 'meute', soleil: 'zenith', vent: 'tempete', poison: 'marais', 'marée': 'maree', ombre: 'eclipse', aimant: 'pole', 'rêve': 'reverie', essaim: 'ruche', corbeaux: 'nuee', papier: 'origami', 'chaînes': 'geole', spores: 'sporee', chance: 'grandjeu', spectre: 'limbes', 'fumée': 'brouillard', musique: 'concert' };
 // Le grain de chaque élément sur un coup (v : force).
 const TIMBRES = {
+  soleil: (v) => ton({ f: 1568, f2: 2093, duree: 0.2, type: 'triangle', v: 0.07 * v }),
+  vent: (v) => bruit({ duree: 0.22, type: 'bandpass', f: 800, f2: 2200, q: 2, v: 0.3 * v }),
+  poison: (v) => ton({ f: 300, f2: 500, duree: 0.12, type: 'sine', v: 0.12 * v }),
+  'marée': (v) => bruit({ duree: 0.3, f: 500, f2: 1500, v: 0.3 * v }),
+  ombre: (v) => ton({ f: 140, f2: 90, duree: 0.25, type: 'sine', v: 0.2 * v }),
+  aimant: (v) => { ton({ f: 90, duree: 0.15, type: 'square', v: 0.05 * v }); bruit({ duree: 0.06, type: 'highpass', f: 3000, v: 0.2 * v }); },
+  'rêve': (v) => ton({ f: 1319, f2: 1760, duree: 0.3, type: 'sine', v: 0.06 * v }),
+  essaim: (v) => ton({ f: 230, f2: 260, duree: 0.25, type: 'sawtooth', v: 0.04 * v }),
+  corbeaux: (v) => ton({ f: 600, f2: 400, duree: 0.15, type: 'sawtooth', v: 0.06 * v }),
+  papier: (v) => bruit({ duree: 0.08, type: 'highpass', f: 2500, v: 0.3 * v }),
+  'chaînes': (v) => { bruit({ duree: 0.12, type: 'bandpass', f: 2400, q: 5, v: 0.25 * v }); ton({ f: 1300, duree: 0.1, type: 'square', v: 0.03 * v }); },
+  spores: (v) => bruit({ duree: 0.15, type: 'lowpass', f: 600, f2: 200, v: 0.35 * v }),
+  chance: (v) => bruit({ duree: 0.05, type: 'highpass', f: 4000, v: 0.3 * v }),
+  spectre: (v) => ton({ f: 523, f2: 494, duree: 0.35, type: 'sine', v: 0.08 * v }),
+  'fumée': (v) => bruit({ duree: 0.3, f: 300, f2: 600, v: 0.25 * v }),
+  musique: (v) => { const f = [523, 659, 784][(Math.random() * 3) | 0]; ton({ f, duree: 0.25, type: 'triangle', v: 0.09 * v }); },
   'végétal': (v) => bruit({ duree: 0.2, type: 'bandpass', f: 1400, f2: 600, q: 2, v: 0.28 * v }),
   temps: (v) => { ton({ f: 2093, duree: 0.06, type: 'square', v: 0.04 * v }); ton({ f: 1568, duree: 0.06, type: 'square', v: 0.04 * v, retard: 0.09 }); },
   lune: (v) => ton({ f: 660, f2: 990, duree: 0.25, type: 'triangle', v: 0.08 * v }),

@@ -28,6 +28,10 @@ const LOOKS = {
   eclat: ['#f0fffa', '#9ffcd8'], prisme: ['#ffffff', '#ffb8f0'], miroir: ['#e8fffa', '#b8fff0'],
   lame: ['#ffffff', '#ff3d4a'], epee: ['#f4f4fa', '#ff2a2a'], portail: ['#e8ecff', '#7a8cff'], espace: ['#ffffff', '#9aa8ff'], glaise: ['#d8b890', '#ffa36a'],
   epine: ['#d8ffb0', '#ff5a9a'], ronce: ['#6aa040', '#ff5a9a'], fleur: ['#ffd0e0', '#ff5a9a'],
+  soleil: ['#fffbe0', '#ffc83a'], vent: ['#f0fcff', '#9ae8ff'], poison: ['#d8ff9a', '#6aff1a'], eau: ['#e0f6ff', '#2a9aff'], ombre: ['#1a1030', '#7a5aff'],
+  fer: ['#d0d0d8', '#ff4a3a'], reve: ['#fff0ff', '#ff9ae0'], abeille: ['#ffe060', '#ffa418'], miel: ['#ffd070', '#ff9a10'], plume: ['#2a2030', '#c04aff'],
+  corbeau: ['#141018', '#c04aff'], papier: ['#fffaf0', '#ff5a4a'], chaine: ['#e8c880', '#ffb030'], spore: ['#e0ffe8', '#5affb0'], carte: ['#fff8f0', '#ff3a8a'],
+  follet: ['#e8ffff', '#6af0ff'], fumee: ['#9a9494', '#ff8a3a'], note: ['#fff4f0', '#ffb0a0'],
   sable: ['#fff0c0', '#ffd06a'], horloge: ['#fff6dc', '#ffc040'], loup: ['#eef6ff', '#a8d8ff'], lune: ['#ffffff', '#a8d8ff'],
 };
 const look = (k) => LOOKS[k] || ['#ffffff', '#ffb347'];
@@ -320,7 +324,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
     scene.add(g);
     return g;
   }
-  const FAMILLE = { feu: 'boule', etincelle: 'boule', encre: 'boule', givre: 'pointe', aiguille: 'pointe', eclat: 'pointe', pierre: 'roc', rocher: 'roc', meteore: 'roc', glaise: 'roc', lame: 'croissant', epee: 'epee', portail: 'anneau', epine: 'pointe', sable: 'boule', horloge: 'anneau', loup: 'boule' };
+  const FAMILLE = { feu: 'boule', etincelle: 'boule', encre: 'boule', givre: 'pointe', aiguille: 'pointe', eclat: 'pointe', pierre: 'roc', rocher: 'roc', meteore: 'roc', glaise: 'roc', lame: 'croissant', epee: 'epee', portail: 'anneau', epine: 'pointe', sable: 'boule', horloge: 'anneau', loup: 'boule', vent: 'croissant', ombre: 'pointe', fer: 'pointe', plume: 'pointe', papier: 'pointe', carte: 'pointe', chaine: 'anneau', corbeau: 'boule' };
   function nouveauProj(p) {
     const g = new THREE.Group();
     const lk = look(p.k);
