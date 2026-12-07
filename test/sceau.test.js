@@ -644,3 +644,23 @@ test('Chemin des Sceaux : quatre adversaires différents, jamais soi-même, puis
   }
   assert.equal(tenueDe(SORCIERS[0], false), SORCIERS[0]);
 });
+
+test('les dix arènes : obstacles dans le cercle, symétriques, loin des départs ; un combat va au bout', async () => {
+  const { ARENES, ARENES_IDS } = await import('../public/shared/sceau/arenes.js');
+  assert.equal(ARENES_IDS.length, 10);
+  for (const id of ARENES_IDS) {
+    const m = creerCombat({ mode: 'duel', sorciers: ['ysolde', 'corentin'], graine: 3, controles: ['ia', 'ia'], arene: id });
+    assert.equal(m.arene, id);
+    assert.equal(m.decor.length, ARENES[id].decor.length);
+    const cle = (x, y) => `${x.toFixed(2)},${y.toFixed(2)}`;
+    const ici = new Set(m.decor.map((o) => o.k + cle(o.x, o.y)));
+    for (const o of m.decor) {
+      assert.ok(Math.hypot(o.x, o.y) + o.r < m.R - 1, `${id} : obstacle hors du cercle`);
+      assert.ok(ici.has(o.k + cle(o.x, -o.y)), `${id} : pas symétrique`);
+      for (const c of m.c) assert.ok(Math.hypot(o.x - c.x, o.y - c.y) > o.r + 1, `${id} : obstacle sur un départ`);
+    }
+  }
+  assert.equal(creerCombat({ arene: 'nimporte' }).arene, 'cirque');
+  const m = simuler({ mode: 'duel', sorciers: ['nell', 'gaspard'], graine: 5, arene: 'toits' });
+  assert.equal(m.phase, 'fin');
+});

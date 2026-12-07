@@ -20,6 +20,7 @@ import { creerApercu } from './apercu3d.js';
 import { TENUES, FINS, RIVAUX, tenueDe, tenuesDebloquees, cheminsAccomplis, tousAccomplis, accomplir, creerChemin } from './arcade.js';
 import * as succes from '../../../shared/succes.js';
 import * as voix from './voix.js';
+import { ARENES, ARENES_IDS } from '../../../shared/sceau/arenes.js';
 
 const S = son.S;
 const $ = (id) => document.getElementById(id);
@@ -36,11 +37,16 @@ function aller(nom) {
 /* ------------------------------------------------------------------ */
 
 const CLE = 'sceau.config';
-const conf = { moi: 'ysolde', lui: 'corentin', niveau: 1, diff: 1, adv: 'mannequin', tenue: {}, qualite: matchMedia('(pointer: coarse)').matches ? 'moyenne' : 'haute' };
+const conf = { moi: 'ysolde', lui: 'corentin', niveau: 1, diff: 1, adv: 'mannequin', arene: 'hasard', tenue: {}, qualite: matchMedia('(pointer: coarse)').matches ? 'moyenne' : 'haute' };
 try { Object.assign(conf, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch { /* ignore */ }
 if (!SORCIER[conf.moi]) conf.moi = 'ysolde';
 if (!SORCIER[conf.lui]) conf.lui = 'corentin';
 if (!conf.tenue || typeof conf.tenue !== 'object') conf.tenue = {};
+if (conf.arene !== 'hasard' && !ARENES[conf.arene]) conf.arene = 'hasard';
+/** L'arène du combat : celle choisie, ou une au hasard. */
+const areneDe = (a) => (ARENES[a] ? a : ARENES_IDS[(Math.random() * ARENES_IDS.length) | 0]);
+/** La liste des arènes (un menu déroulant). */
+const menuArenes = (id, actuel) => `<select class="arenes" id="${id}"><option value="hasard"${actuel === 'hasard' ? ' selected' : ''}>🎲 Au hasard</option>${ARENES_IDS.map((k) => `<option value="${k}"${k === actuel ? ' selected' : ''}>${ARENES[k].nom}</option>`).join('')}</select>`;
 /** La tenue portée : la seconde seulement si elle est débloquée et choisie. */
 const altDe = (id) => !!(conf.tenue[id] && tenuesDebloquees()[id]);
 const garder = () => { try { localStorage.setItem(CLE, JSON.stringify(conf)); } catch { /* ignore */ } };
@@ -169,6 +175,7 @@ function rendreChoix() {
     if (t && tenuesDebloquees()[conf.moi]) opts += `<div class="option"><span>Tenue</span>${segments('seg-tenue', [[0, 'Classique'], [1, t.nom]], conf.tenue[conf.moi] ? 1 : 0)}</div>`;
     else if (t) opts += `<div class="option"><span>Tenue</span><span class="record">🔒 « ${t.nom} » : accomplis le Chemin des Sceaux avec ce sorcier</span></div>`;
   }
+  if (mode !== 'arcade') opts += `<div class="option"><span>Arène</span>${menuArenes('sel-arene', conf.arene)}<span class="record">${ARENES[conf.arene]?.lieu || 'Une des dix arènes, tirée au sort.'}</span></div>`;
   if (mode === 'bac') opts += `<div class="option"><span>En face</span>${segments('seg-adv', [['mannequin', 'Un mannequin'], ['sorcier', 'Un sorcier (ordinateur)']], conf.adv)}</div>`;
   $('options').innerHTML = opts;
   $('b-lancer').querySelector('b').textContent = { duel: 'Au combat', boss: 'Réveiller le géant', bac: 'Entrer dans l’arène', arcade: 'Prendre le Chemin' }[mode];
@@ -205,6 +212,12 @@ function brancherChoix() {
     if (seg === 'seg-diff') conf.diff = +b.dataset.v;
     if (seg === 'seg-adv') conf.adv = b.dataset.v;
     if (seg === 'seg-tenue') conf.tenue[conf.moi] = b.dataset.v === '1';
+    garder();
+    rendreChoix();
+  });
+  $('options').addEventListener('change', (e) => {
+    if (e.target.id !== 'sel-arene') return;
+    conf.arene = e.target.value;
     garder();
     rendreChoix();
   });
@@ -261,7 +274,7 @@ const iconesDe = (s) => [['dash', '💨', 'dash', 'Esquive'], ['frappe', '👊',
 
 function lancerCombat(o) {
   arreterCombat();
-  const m = creerCombat({ mode: o.mode, sorciers: o.sorciers, graine: o.graine ?? (Math.random() * 2 ** 31) | 0, controles: o.controles, niveaux: o.niveaux, difficulte: o.difficulte, adversaire: o.adversaire });
+  const m = creerCombat({ mode: o.mode, sorciers: o.sorciers, graine: o.graine ?? (Math.random() * 2 ** 31) | 0, controles: o.controles, niveaux: o.niveaux, difficulte: o.difficulte, adversaire: o.adversaire, arene: o.arene || areneDe(o.arcade ? 'hasard' : conf.arene) });
   const local = o.local ?? 0;
   aller('match');
   let scene;
@@ -748,7 +761,9 @@ function rendreSalon(s) {
     return `<div class="salon-joueur${s.prets[n] ? ' pret' : ''}" style="--c1:${x ? x.couleurs.accent : '#444'}">${x ? portrait(x, 40) : ''}
       <span><small>${n === moi ? 'Toi' : 'Adversaire'}</small><b>${s.noms[n] || '…'}</b><i>${x ? x.nom : present || n === moi ? 'choisit son sorcier…' : 'pas encore là'}</i></span><em>${s.prets[n] ? '✓ Prêt' : ''}</em></div>`;
   };
-  $('salon-joueurs').innerHTML = carte(moi) + carte(lui);
+  const st = s.stade || 'hasard';
+  const arene = moi === 0 && !net.salle.rapide ? menuArenes('sel-arene-ligne', st) : `<b>${ARENES[st]?.nom || '🎲 Au hasard'}</b>`;
+  $('salon-joueurs').innerHTML = carte(moi) + carte(lui) + `<div class="salon-arene"><span>Arène</span>${arene}</div>`;
   $('salon-grille').innerHTML = SORCIERS.map((x) => {
     const a = s.equipes[moi] === x.id, pris = s.equipes[lui] === x.id;
     return `<button class="sorcier${a ? ' moi' : ''}${pris ? ' lui' : ''}" data-id="${x.id}" style="--c1:${x.couleurs.accent}"${pris ? ' disabled' : ''}>${a ? '<span class="marque">TOI</span>' : pris ? '<span class="marque">PRIS</span>' : ''}${portrait(x, 54)}<span class="nom">${x.nom}</span></button>`;
@@ -801,7 +816,7 @@ function ouvrirEnLigne() {
       rendreSalon(m);
     },
     debut: (m) => lancerEnLigne(m),
-    stade: () => {},
+    stade: (st) => { const sl = net.salle.salon; if (sl) { sl.stade = st; rendreSalon(sl); } },
     revanche: (m) => { if (ecran === 'fin' && m.n !== net.salle.n) $('fin-attente').textContent = 'Ton adversaire veut sa revanche !'; },
     parti: () => {
       const enMatch = P?.o.enligne;
@@ -815,7 +830,7 @@ function ouvrirEnLigne() {
 function lancerEnLigne(d) {
   son.reveiller();
   $('fin-attente').textContent = '';
-  lancerCombat({ mode: 'duel', sorciers: d.equipes, controles: ['humain', 'humain'], niveaux: [1, 1], graine: d.graine, local: d.n, noms: d.noms, enligne: true });
+  lancerCombat({ mode: 'duel', sorciers: d.equipes, controles: ['humain', 'humain'], niveaux: [1, 1], graine: d.graine, arene: ARENES[d.stade] ? d.stade : 'cirque', local: d.n, noms: d.noms, enligne: true });
   if (P) net.demarrerSession({ m: P.m, n: d.n });
 }
 
@@ -823,7 +838,8 @@ function brancherEnLigne() {
   $('b-enligne').addEventListener('click', () => { son.reveiller(); ouvrirEnLigne(); });
   $('enligne-retour').addEventListener('click', () => { if (net.salle.code) net.quitter(); aller('menu'); });
   $('enligne-rapide').addEventListener('click', () => { autoChoix = false; net.rapide(nomEnLigne()); $('enligne-statut').textContent = 'On cherche un adversaire…'; });
-  $('enligne-creer').addEventListener('click', () => { autoChoix = false; net.creer(nomEnLigne(), 'cirque'); $('enligne-statut').textContent = 'Création de la salle…'; });
+  $('enligne-creer').addEventListener('click', () => { autoChoix = false; net.creer(nomEnLigne(), conf.arene); $('enligne-statut').textContent = 'Création de la salle…'; });
+  $('salon-joueurs').addEventListener('change', (e) => { if (e.target.id === 'sel-arene-ligne') { conf.arene = e.target.value; garder(); net.choisirStade(e.target.value); } });
   $('salon-grille').addEventListener('click', (e) => {
     const b = e.target.closest('.sorcier');
     if (!b || b.disabled) return;

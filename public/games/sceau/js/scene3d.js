@@ -16,6 +16,7 @@ import { tenueDe } from './arcade.js';
 import { creerEffets, vers3d, LUEUR } from './effets3d.js';
 import { sortDe } from '../../../shared/sceau/combat.js';
 import { creerTerritoires } from './territoires3d.js';
+import { themeDe, textureSol, decorLointain, flottants as creerFlottants, bougerFlottants, air, obstacle3d } from './arenes3d.js';
 
 /** Les couleurs de chaque genre de sort (le « look » du moteur) : [cœur, lueur]. */
 const LOOKS = {
@@ -34,7 +35,6 @@ const look = (k) => LOOKS[k] || ['#ffffff', '#ffb347'];
 const R = Math.random;
 const lisse = (u) => u * u * (3 - 2 * u);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const BASE = { ciel: '#0a0f2e', horizon: '#3b2a5c', brume: '#1b1734', runes: '#7fd0ff', sol: '#5d5a66' };
 
 /* ---------------- Les textures dessinées ---------------- */
 
@@ -51,24 +51,6 @@ function glyphe(g, x, y, t, graine) {
     else g.lineTo(...b);
   }
   g.stroke();
-}
-
-function textureSol() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 1024;
-  const g = c.getContext('2d');
-  g.fillStyle = '#4b4852';
-  g.fillRect(0, 0, 1024, 1024);
-  // Des dalles irrégulières.
-  for (let i = 0; i < 900; i++) {
-    const x = R() * 1024, y = R() * 1024, s = 30 + R() * 60;
-    g.fillStyle = `hsl(${250 + R() * 30}, ${6 + R() * 6}%, ${24 + R() * 14}%)`;
-    g.beginPath();
-    g.moveTo(x, y); g.lineTo(x + s, y + R() * 10); g.lineTo(x + s - R() * 8, y + s); g.lineTo(x - R() * 6, y + s - R() * 6);
-    g.closePath(); g.fill();
-    g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 2; g.stroke();
-  }
-  return c;
 }
 
 /** Les cercles et les glyphes gravés (ils s'allument : c'est la carte d'émission du sol). */
@@ -124,8 +106,11 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   hote.appendChild(renderer.domElement);
 
+  // L'arène : ses couleurs (arenes3d.js).
+  const TH = themeDe(m.arene);
+  const BASE = { ciel: TH.ciel, horizon: TH.horizon, brume: TH.brume, runes: TH.runes };
   const scene = new THREE.Scene();
-  const brume = new THREE.FogExp2(BASE.brume, 0.018);
+  const brume = new THREE.FogExp2(BASE.brume, TH.densite);
   scene.fog = brume;
   const camera = new THREE.PerspectiveCamera(58, (hote.clientWidth || innerWidth) / (hote.clientHeight || innerHeight), 0.1, 600);
   const fx = creerEffets(scene, qualite);
@@ -146,14 +131,15 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
   });
   const ciel = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 16), cielMat);
   scene.add(ciel);
-  const lune = new THREE.Sprite(new THREE.SpriteMaterial({ map: LUEUR, color: '#dfe9ff', fog: false, depthWrite: false }));
+  const lune = new THREE.Sprite(new THREE.SpriteMaterial({ map: LUEUR, color: TH.lune || '#ffffff', fog: false, depthWrite: false }));
+  lune.visible = !!TH.lune;
   lune.position.set(-120, 140, -260); lune.scale.setScalar(60);
   scene.add(lune);
 
   // Les lumières.
-  const hemi = new THREE.HemisphereLight('#8aa2ff', '#2a1d33', 1.1);
+  const hemi = new THREE.HemisphereLight(TH.hemi[0], TH.hemi[1], TH.hemi[2]);
   scene.add(hemi);
-  const soleil = new THREE.DirectionalLight('#cfd8ff', 2.2);
+  const soleil = new THREE.DirectionalLight(TH.soleil[0], TH.soleil[1]);
   soleil.position.set(-18, 30, -12);
   soleil.castShadow = qualite === 'haute';
   soleil.shadow.mapSize.set(2048, 2048);
@@ -166,7 +152,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
   scene.add(accent);
 
   // Le sol de l'arène : des dalles, et les runes gravées qui s'allument.
-  const solTex = new THREE.CanvasTexture(textureSol());
+  const solTex = new THREE.CanvasTexture(textureSol(TH));
   solTex.colorSpace = THREE.SRGBColorSpace;
   const runesTex = textureRunes();
   const solMat = new THREE.MeshStandardMaterial({ map: solTex, emissiveMap: runesTex, emissive: new THREE.Color(BASE.runes), emissiveIntensity: 1.2, roughness: 0.85, metalness: 0.1 });
@@ -174,12 +160,13 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
   sol.rotation.x = -Math.PI / 2;
   sol.receiveShadow = true;
   scene.add(sol);
-  const dehors = new THREE.Mesh(new THREE.RingGeometry(Rar, Rar + 140, 96, 1), new THREE.MeshStandardMaterial({ color: '#1c1924', roughness: 1 }));
-  dehors.rotation.x = -Math.PI / 2; dehors.position.y = -0.02; dehors.receiveShadow = true;
+  const dehors = new THREE.Mesh(new THREE.RingGeometry(TH.dehorsY ? 0.1 : Rar, Rar + 140, 96, 1), new THREE.MeshStandardMaterial({ color: TH.dehors || '#000000', roughness: 1, emissive: TH.dehorsLueur ? TH.dehorsLueur[0] : '#000000', emissiveIntensity: TH.dehorsLueur ? TH.dehorsLueur[1] : 0 }));
+  dehors.rotation.x = -Math.PI / 2; dehors.position.y = TH.dehorsY ?? -0.02; dehors.receiveShadow = true;
+  dehors.visible = !!TH.dehors;
   scene.add(dehors);
   // Le rebord : des pierres en cercle.
   const nPierres = Math.round(Rar * 5);
-  const rebord = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: '#5a5664', roughness: 0.95, flatShading: true }), nPierres);
+  const rebord = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: TH.rebord, roughness: 0.95, flatShading: true }), nPierres);
   const o3 = new THREE.Object3D();
   for (let i = 0; i < nPierres; i++) {
     const a = (i / nPierres) * Math.PI * 2;
@@ -191,31 +178,11 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
   }
   rebord.castShadow = rebord.receiveShadow = qualite === 'haute';
   scene.add(rebord);
-  // Les aiguilles de roche autour, au loin, et des rochers qui flottent.
-  const roche = new THREE.MeshStandardMaterial({ color: '#2b2735', roughness: 1, flatShading: true });
-  const pics = new THREE.Group();
-  scene.add(pics);
-  for (let i = 0; i < 46; i++) {
-    const a = R() * Math.PI * 2, d = Rar + 8 + R() * 50, h = 4 + R() * 22;
-    const s = new THREE.Mesh(new THREE.ConeGeometry(1.5 + R() * 3, h, 5 + ((R() * 3) | 0)), roche);
-    s.position.set(Math.cos(a) * d, h / 2 - 0.5, Math.sin(a) * d);
-    s.rotation.set((R() - 0.5) * 0.2, R() * 3, (R() - 0.5) * 0.2);
-    pics.add(s);
-  }
-  const flottants = [];
+  // Le décor lointain de l'arène (il s'enfonce pendant certains Territoires) et ce qui flotte.
+  const loin = decorLointain(m.arene, scene, Rar, qualite);
+  const pics = loin.groupe;
   const runeFlot = new THREE.MeshBasicMaterial({ color: BASE.runes });
-  for (let i = 0; i < 10; i++) {
-    const g = new THREE.Group();
-    const r = new THREE.Mesh(new THREE.DodecahedronGeometry(1 + R() * 1.6, 0), roche);
-    const ru = new THREE.Mesh(new THREE.TorusGeometry(1.6 + R(), 0.05, 4, 24), runeFlot);
-    ru.rotation.x = Math.PI / 2;
-    g.add(r, ru);
-    const a = (i / 10) * Math.PI * 2 + R() * 0.3, d = Rar + 6 + R() * 10;
-    g.position.set(Math.cos(a) * d, 6 + R() * 8, Math.sin(a) * d);
-    g.userData = { y: g.position.y, p: R() * 6 };
-    scene.add(g);
-    flottants.push(g);
-  }
+  const flottants = creerFlottants(m.arene, scene, Rar, runeFlot);
   // Six braseros au bord.
   const braseros = [];
   for (let i = 0; i < 6; i++) {
@@ -227,14 +194,14 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
   }
 
   /* ---------------- Le décor qui se casse ---------------- */
-  const pierreMat = new THREE.MeshStandardMaterial({ color: '#7d7888', roughness: 0.9, flatShading: true });
+  const pierreMat = new THREE.MeshStandardMaterial({ color: TH.pierre, roughness: 0.9, flatShading: true });
   const boisMat = new THREE.MeshStandardMaterial({ color: '#8a5a32', roughness: 0.85 });
   const runeDecor = new THREE.MeshBasicMaterial({ color: BASE.runes });
   const decors = new Map();
   for (const ob of m.decor) {
     const g = new THREE.Group();
-    let entier;
-    if (ob.k === 'pilier') {
+    let entier = obstacle3d(m.arene, ob, { pierre: pierreMat, rune: runeDecor });
+    if (entier) { /* l'allure de l'arène */ } else if (ob.k === 'pilier') {
       entier = new THREE.Group();
       const fut = new THREE.Mesh(new THREE.CylinderGeometry(ob.r * 0.85, ob.r, ob.h, 10), pierreMat);
       fut.position.y = ob.h / 2;
@@ -694,8 +661,10 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
     majTerritoire(mm, dt, P);
 
     // L'arène qui vit : braseros, rochers qui flottent.
-    for (const b of braseros) if (R() < 0.6) fx.emettre({ p: b.clone().add(new THREE.Vector3((R() - 0.5) * 0.4, 0, (R() - 0.5) * 0.4)), v: new THREE.Vector3(0, 2 + R() * 1.5, 0), couleur: terrCle ? TERRITOIRES[terrCle].lumiere : '#ff9a3a', taille: 0.45, fin: 0.05, vie: 0.6 });
-    for (const f of flottants) { f.position.y = f.userData.y + Math.sin(temps * 0.8 + f.userData.p) * 0.6; f.rotation.y += dt * 0.1; }
+    for (const b of braseros) if (R() < 0.6) fx.emettre({ p: b.clone().add(new THREE.Vector3((R() - 0.5) * 0.4, 0, (R() - 0.5) * 0.4)), v: new THREE.Vector3(0, 2 + R() * 1.5, 0), couleur: terrCle ? TERRITOIRES[terrCle].lumiere : TH.feu, taille: 0.45, fin: 0.05, vie: 0.6 });
+    bougerFlottants(flottants, temps, dt);
+    loin.maj(temps, dt);
+    if (terrK < 0.5) air(m.arene, fx, Rar, camera.position);
     cielMat.uniforms.temps.value = temps;
     flashCiel = Math.max(0, flashCiel - dt * 4);
     cielMat.uniforms.eclat.value = flashCiel * 0.25;
@@ -765,13 +734,13 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [] 
     cielMat.uniforms.haut.value.copy(ciel1);
     cielMat.uniforms.bas.value.copy(ciel2);
     brume.color.copy(br);
-    brume.density = 0.018 + terrK * 0.012;
+    brume.density = TH.densite + terrK * 0.012;
     solMat.emissive.copy(ru);
     runeDecor.color.copy(ru);
     runeFlot.color.copy(ru);
     accent.color.copy(ru);
     accent.intensity = 18 + terrK * 25;
-    hemi.color.set('#8aa2ff').lerp(T ? new THREE.Color(T.lumiere) : new THREE.Color('#8aa2ff'), terrK * 0.6);
+    hemi.color.set(TH.hemi[0]).lerp(T ? new THREE.Color(T.lumiere) : new THREE.Color(TH.hemi[0]), terrK * 0.6);
     // Le monde du Territoire, et les aiguilles de roche qui s'enfoncent quand il n'en a pas.
     const victime = tr && mm.c[1 - tr.e] ? vers3d(mm.c[1 - tr.e].x, mm.c[1 - tr.e].y, 1.2) : null;
     terr3d.maj(terrCle, terrK, temps, dt, { brume: brume.color, eclat: flashCiel, victime, flash: (v) => { flashCiel = Math.max(flashCiel, v); } });

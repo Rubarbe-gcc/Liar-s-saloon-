@@ -22,6 +22,7 @@
  * trigonométrique ici : seulement + − × ÷ et des racines carrées.
  */
 
+import { ARENES, areneValide } from './arenes.js';
 import { FPS, T, MASQUE, ARENE, CORPS, MOUV, DASH, FRAPPE, FELURE, SORTS, TERRITOIRE, MANCHE, PASSIFS, dureeIntro, hasard, clamp, dist2 } from './regles.js';
 import { SORCIER, BOSS, DIFFICULTES } from './sorciers.js';
 import { sortsDe, ROCHER_BOSS } from './sorts.js';
@@ -81,7 +82,7 @@ function decorDe(m) {
   };
   // Six piliers à 9 m (des coordonnées fixes : pas de trigonométrie dans le moteur).
   const hex = [[0, 1], [0.866, 0.5], [0.866, -0.5], [0, -1], [-0.866, -0.5], [-0.866, 0.5]];
-  if (m.mode === 'duel') for (const [a, b] of hex) ajouter('pilier', a * 9, b * 9);
+  if (m.mode === 'duel') for (const [k, x, y] of ARENES[m.arene].decor) ajouter(k, x, y);
   else if (m.mode === 'boss') for (const [a, b] of hex) ajouter('pilier', b * 12, a * 12);
   else {
     for (const [a, b] of hex) { ajouter('pilier', a * 8, b * 8); ajouter('pilier', b * 15, a * 15); }
@@ -100,10 +101,11 @@ function decorDe(m) {
  * @param {string} [o.boss]                 l'identifiant du boss (sorciers.js, BOSS)
  * @param {number} [o.difficulte]           0, 1 ou 2 (le boss)
  * @param {'mannequin'|'sorcier'} [o.adversaire]  au bac à sable
+ * @param {string} [o.arene]               l'arène (arenes.js) ; ses obstacles en duel, son décor partout
  */
-export function creerCombat({ mode = 'duel', sorciers = ['ysolde', 'corentin'], graine = 1, controles = ['humain', 'ia'], niveaux = [1, 1], boss = 'megalithe', difficulte = 1, adversaire = 'mannequin' } = {}) {
+export function creerCombat({ mode = 'duel', sorciers = ['ysolde', 'corentin'], graine = 1, controles = ['humain', 'ia'], niveaux = [1, 1], boss = 'megalithe', difficulte = 1, adversaire = 'mannequin', arene = 'cirque' } = {}) {
   const m = {
-    f: 0, tj: 0, alea: (graine >>> 0) || 1, id: 0, mode, phase: 'intro', t: 0,
+    f: 0, tj: 0, alea: (graine >>> 0) || 1, id: 0, mode, arene: areneValide(arene), phase: 'intro', t: 0,
     manche: 1, victoires: [0, 0], chrono: 0, duree: MANCHE.duree, gel: 0, R: ARENE[mode] || 15,
     c: [], proj: [], murs: [], mines: [], runes: [], ondes: [], echos: [], zones: [], decor: [], territoire: null,
     gagnant: -1, resultat: null, reparer: 0, evs: [],

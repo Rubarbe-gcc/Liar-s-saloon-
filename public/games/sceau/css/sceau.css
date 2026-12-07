@@ -292,3 +292,8 @@ body.en-pause .hud { filter: blur(2px); }
 #fin-chemin .riv-ligne b { display: block; font-style: normal; color: var(--c); font-size: .8rem; }
 #fin-chemin .riv-chute { margin: 10px 0 0; font-style: italic; opacity: .85; }
 @keyframes riv-entre { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Le choix de l'arène. */
+select.arenes { font: inherit; color: #fff; background: rgba(20, 16, 54, .9); border: 2px solid rgba(160, 140, 255, .5); border-radius: 10px; padding: 6px 10px; cursor: pointer; }
+select.arenes:focus { outline: 2px solid #b9a8ff; }
+.salon-arene { grid-column: 1 / -1; display: flex; align-items: center; gap: 10px; color: var(--doux); }

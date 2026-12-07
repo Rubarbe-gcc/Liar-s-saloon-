@@ -16,7 +16,7 @@
  * chacun prend la sienne (pas celle de l'autre), puis se dit prêt ; le match
  * part quand les deux le sont.
  *
- * Messages (le champ `g` vaut 'sceau') ; les « équipes » y sont les sorciers, et il n'y a qu'une arène (`stade` vaut toujours 'cirque') :
+ * Messages (le champ `g` vaut 'sceau') ; les « équipes » y sont les sorciers, et le champ `stade` porte l'arène (arenes.js) ou 'hasard' (tirée à chaque combat ; la partie rapide est au hasard) :
  *   → creer { nom, stade }             ← salle { code, n: 0, stade }
  *   → rapide { nom }                   ← salle { code, n: 0, rapide: true } (on attend), ou salon (un adversaire attendait)
  *   → rejoindre { code, nom }          ← salon { n, code, noms, equipes, prets, stade } (aux deux)
@@ -38,6 +38,7 @@
  */
 
 import { SORCIER as EQUIPE } from '../public/shared/sceau/sorciers.js';
+import { ARENES_IDS, areneValide } from '../public/shared/sceau/arenes.js';
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LEN = 4;
@@ -62,8 +63,8 @@ const nettoyerNom = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f<>]/g, '
 /** Une vraie équipe, sinon rien. */
 const equipeValide = (id) => (typeof id === 'string' && EQUIPE[id] ? id : null);
 const envoyer = (c, m) => { if (c?.conn) c.conn.send({ g: 'sceau', ...m }); };
-/** Une seule arène (le champ est gardé pour un jour en ajouter). */
-const stadeValide = () => 'cirque';
+/** Une arène qui existe, ou « au hasard ». */
+const stadeValide = (st) => (st === 'hasard' ? 'hasard' : areneValide(st));
 /** La partie rapide : le joueur qui attend un adversaire (dans sa salle à lui). */
 let fileRapide = null;
 const entier = (v, min, max, defaut = min) => { const n = Math.trunc(Number(v)); return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : defaut; };
@@ -85,7 +86,8 @@ function demarrer(s) {
   s.revanche = [false, false];
   s.manche += 1;
   s.vu = Date.now();
-  s.joueurs.forEach((j, n) => envoyer(j, { t: 'debut', n, graine: s.graine, equipes: s.equipes, noms: s.noms, stade: s.stade, manche: s.manche }));
+  const stade = s.stade === 'hasard' ? ARENES_IDS[rnd(ARENES_IDS.length)] : s.stade;
+  s.joueurs.forEach((j, n) => envoyer(j, { t: 'debut', n, graine: s.graine, equipes: s.equipes, noms: s.noms, stade, manche: s.manche }));
 }
 
 function quitter(c) {
@@ -135,11 +137,11 @@ export function handleMessage(conn, m) {
       }
       quitter(c);
       const code = nouveauCode();
-      salles.set(code, { code, rapide: true, joueurs: [c, null], equipes: [null, null], prets: [false, false], enJeu: false, noms: [nettoyerNom(m.nom), null], stade: 'cirque', manche: 0, graine: 0, revanche: [false, false], cree: Date.now(), vu: Date.now() });
+      salles.set(code, { code, rapide: true, joueurs: [c, null], equipes: [null, null], prets: [false, false], enJeu: false, noms: [nettoyerNom(m.nom), null], stade: 'hasard', manche: 0, graine: 0, revanche: [false, false], cree: Date.now(), vu: Date.now() });
       c.code = code;
       c.n = 0;
       fileRapide = c;
-      return envoyer(c, { t: 'salle', code, n: 0, stade: 'cirque', rapide: true });
+      return envoyer(c, { t: 'salle', code, n: 0, stade: 'hasard', rapide: true });
     }
     case 'creer': {
       quitter(c);
