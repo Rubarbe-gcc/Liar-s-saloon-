@@ -23,7 +23,7 @@
  */
 
 import { ARENES, areneValide } from './arenes.js';
-import { FPS, T, MASQUE, ARENE, CORPS, MOUV, DASH, FRAPPE, FELURE, SORTS, TERRITOIRE, BATAILLE, MANCHE, PASSIFS, REGLES_T, COMBO, dureeIntro, hasard, clamp, dist2 } from './regles.js';
+import { FPS, T, MASQUE, ARENE, CORPS, MOUV, DASH, FRAPPE, FELURE, SORTS, TERRITOIRE, BATAILLE, MANCHE, CHUTE, PASSIFS, REGLES_T, COMBO, dureeIntro, hasard, clamp, dist2 } from './regles.js';
 import { SORCIER, BOSS, DIFFICULTES } from './sorciers.js';
 import { sortsDe, eveiller, SECRETS, ROCHER_BOSS, PERLE_BOSS } from './sorts.js';
 import { decider, deciderBoss } from './ia.js';
@@ -224,7 +224,7 @@ export function pas(m, entrees = [0, 0]) {
   for (const c of m.c) viser(m, c);
   for (let e = 0; e < 2; e++) {
     const c = m.c[e];
-    if (m.mode === 'bac') relever(m, c);
+    if (m.mode === 'bac' || c.releve > 0) relever(m, c);
     if (c.kind === 'sorcier') controler(m, c, k[e]);
     else if (c.kind === 'boss') boss(m, c);
     else mannequin(m, c);
@@ -509,7 +509,7 @@ function impactFrappe(m, c, a) {
     if (felure) {
       c.stats.felures += 1;
       c.chaine += 1;
-      c.eveil = FELURE.eveil;
+      c.eveil = Math.max(c.eveil, FELURE.eveil);   // une colère du Cinéma (bien plus longue) ne raccourcit pas
       gagnerJauge(m, c, FELURE.jauge);
       m.gel = FELURE.gel;
       ev(m, 'felure', { joueur: c.e, n: c.chaine, x: o.x, y: o.y, z: o.z + o.h * 0.6, dg: Math.round(dg) });
@@ -611,7 +611,11 @@ function toucher(m, src, cible, dg, o = {}) {
 }
 
 function ko(m, cible, src) {
-  ev(m, 'ko', { joueur: cible.e, src: src.e, x: cible.x, y: cible.y });
+  if (cible.releve > 0 && m.mode !== 'bac') return;   // déjà à terre
+  // Le Cinéma : celui que le scénario garde debout tombe, puis se relève sur place (regles.tenir, voir arbitre dans cinema.js).
+  const chute = !!m.regles.tenir?.[cible.e];
+  ev(m, 'ko', { joueur: cible.e, src: src.e, x: cible.x, y: cible.y, chute });
+  if (chute) { mettreATerre(m, cible); return; }
   if (m.mode === 'bac') { cible.releve = 90; return; }
   if (m.mode === 'boss') { finir(m, cible.e === 1 ? 0 : 1); return; }
   if (m.phase !== 'combat') return;
@@ -1672,8 +1676,15 @@ export function simuler(opts) {
 }
 
 /** Au bac à sable, celui qui tombe (sorcier ou mannequin) se relève 1,5 s plus tard à sa place de départ. */
+/** Une chute (Cinéma) : à terre, intouchable, il se relèvera sur place. */
+export function mettreATerre(m, c) {
+  if (c.action?.k === 'signe') briserSigne(m, c);
+  Object.assign(c, { pv: 0, releve: CHUTE.releve, iframe: CHUTE.releve + 45, action: null, salve: null });
+}
+
 function relever(m, c) {
   if (!(c.pv <= 0 && c.releve > 0 && --c.releve === 0)) return;
+  if (m.mode !== 'bac') { Object.assign(c, { pv: c.pvMax * CHUTE.pv, etourdi: 0, iframe: 45 }); ev(m, 'releve', { joueur: c.e }); return; }
   Object.assign(c, { pv: c.pvMax, x: 0, y: c.e === 0 ? -7 : 7, z: 0, vx: 0, vy: 0, vz: 0, action: null, etourdi: 0, lent: 0, saigne: null, iframe: 60 });
   ev(m, 'releve', { joueur: c.e });
 }

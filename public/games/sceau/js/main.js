@@ -18,11 +18,9 @@ import * as touches from './touches.js';
 import * as net from './enligne.js';
 import { creerApercu } from './apercu3d.js';
 import { creerApercuArene } from './apercu-arene.js';
-import { TENUES, FINS, RIVAUX, tenueDe, tenuesDebloquees, cheminsAccomplis, tousAccomplis, accomplir, creerChemin, histoire, finirChapitre, estLibre, sorciersLibres } from './arcade.js';
-import { CHAPITRES, CHAPITRE, chapitreOuvert, debloqueAu, combatDe } from '../../../shared/sceau/histoire.js';
+import { TENUES, FINS, RIVAUX, tenueDe, tenuesDebloquees, cheminsAccomplis, tousAccomplis, accomplir, creerChemin, estLibre, sorciersLibres } from './arcade.js';
 import { jouerScenes } from './cinematique.js';
-import { initVoyage, brancherVoyage, ouvrirVoyage, ouvrirVille, voyageEvs, voyageFin, revenirVoyage, profil as profilVoyage, regler as reglerVoyage, cineVoyage } from './voyage-ui.js';
-import { niveauDe as niveauVoyage, VILLE as VILLES_V, definirHeros } from '../../../shared/sceau/voyage.js';
+import { definirHeros, nouveauProfil } from '../../../shared/sceau/voyage.js';
 import { creerManga } from './manga.js';
 import { initCinema, ouvrirCinema, regarder as regarderFilm, majOnglet, cinemaEnCours } from './cinema-ui.js';
 import * as succes from '../../../shared/succes.js';
@@ -212,7 +210,6 @@ function rendreChoix() {
   $('grille').innerHTML = SORCIERS.map((s) => {
     const a = conf.moi === s.id, b = deux && conf.lui === s.id;
     const fait = cheminsAccomplis()[s.id] != null;
-    if (!estLibre(s.id)) return `<button class="sorcier verrou" data-id="${s.id}" data-verrou="${debloqueAu(s.id)}" style="--c1:#555" title="Débloqué au chapitre ${debloqueAu(s.id)} de l’histoire"><span class="cadenas">🔒</span><span class="ombre-portrait">${portrait(s, 72)}</span><span class="nom">???</span><span class="el">Histoire · chapitre ${debloqueAu(s.id)}</span></button>`;
     return `<button class="sorcier${a ? ' moi' : ''}${b ? ' lui' : ''}" data-id="${s.id}" style="--c1:${s.couleurs.accent}">${a ? '<span class="marque">TOI</span>' : b ? '<span class="marque">LUI</span>' : ''}${fait ? '<span class="sceau-fait" title="Chemin des Sceaux accompli">✦</span>' : ''}${portrait(tenueDe(s, a && altDe(s.id)), 72)}<span class="nom">${s.nom}</span><span class="el">${ELEMENTS[s.element]}</span></button>`;
   }).join('');
   fiche(choix.vu || (choix.pour === 'lui' ? conf.lui : conf.moi));
@@ -260,7 +257,6 @@ function brancherChoix() {
     const b = e.target.closest('.sorcier');
     if (!b) return;
     S.bip();
-    if (b.dataset.verrou) { $('choix-consigne').textContent = `🔒 Ce sorcier se débloque au chapitre ${b.dataset.verrou} de la Chronique des Dix Sceaux (le mode histoire).`; return; }
     const id = b.dataset.id;
     if (choix.pour === 'lui') conf.lui = id;
     else conf.moi = id;
@@ -430,7 +426,6 @@ function uneImage() {
   if (P.o.controles[P.local] === 'humain') entrees[P.local] = touches.lire();
   const evs = pas(m, entrees);
   reagir(evs);
-  if (P?.o.voyage) voyageEvs(P, evs);
 }
 
 /* ---------------- Ce qui se passe ---------------- */
@@ -739,16 +734,7 @@ function finDuCombat() {
   if (gagne && m.mode === 'boss') succes.debloquer('sceau-geant');
   if (gagne && o.enligne) succes.debloquer('sceau-enligne');
   if (!o.enligne && m.mode !== 'bac' && m.c[L].stats.felures >= 3) succes.debloquer('sceau-felures');
-  if (o.voyage) voyageFin(P0, gagne, { titre, sous, bouton, chemin: $('fin-chemin') });
-  else if (o.histoire) {
-    const ch = CHAPITRE[o.histoire];
-    if (gagne) { arreterCombat(); suiteChapitre(ch); return; }
-    titre.textContent = 'La Chronique s’interrompt…';
-    sous.textContent = `Chapitre ${ROMAINS_CH[ch.n]} · ${ch.titre} : ${ch.boss ? BOSS[ch.boss].nom : nomDe(m.c[1]).split(' ')[0]} l’emporte. Reprends le combat !`;
-    bouton('Reprendre le combat', 'violet', () => jouerChapitre(ch.n, false));
-    bouton('Revoir la cinématique', '', () => { arreterCombat(); jouerChapitre(ch.n, true); });
-    bouton('La Chronique', '', () => { arreterCombat(); ouvrirHistoire(); });
-  } else if (o.arcade && chemin) {
+  if (o.arcade && chemin) {
     const n = chemin.etapes.length, e = chemin.etapes[chemin.etape];
     const qui = e.k === 'boss' ? BOSS[e.id].nom : SORCIER[e.id].nom;
     if (gagne && chemin.etape === n - 1) {
@@ -813,10 +799,9 @@ function finDuCombat() {
 }
 
 /* ------------------------------------------------------------------ */
-/* L'histoire : la Chronique des Dix Sceaux                             */
+/* Les sons du Cinéma                                                 */
 /* ------------------------------------------------------------------ */
 
-const ROMAINS_CH = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 /** Les bruits d'un combat filmé (Cinéma) : les coups, les sorts, les Territoires et leurs voix. */
 function bruitsFilm(evs, m) {
   crisDe(evs, m);
@@ -845,70 +830,6 @@ function bruitsFilm(evs, m) {
 
 const sonCine = (k) => ({ fissure: () => S.felure(), vide: () => S.brise(), secousse: () => S.explosion(true), flash: () => S.eclair(), bataille: () => S.choc(), bip: () => S.bip() }[k] || (() => {}))();
 
-function rendreHistoire() {
-  const h = histoire();
-  const n = h.faits.length;
-  $('histoire-info').textContent = n >= 10 ? 'La Chronique est complète. Rejoue un chapitre quand tu veux : les cinématiques t’attendent.' : `${n} / 10 chapitres · ${Object.keys(h.sorciers).length} / 5 sorciers débloqués. Chaque chapitre : une cinématique, un combat, une suite.`;
-  $('chapitres').innerHTML = CHAPITRES.map((ch) => {
-    const ouvert = chapitreOuvert(ch.n, h.faits), fait = h.faits.includes(ch.n);
-    const a = SORCIER[ch.heros];
-    const b = ch.boss ? null : tenueDe(SORCIER[ch.adversaire], !!ch.tenues?.[1]);
-    const regle = ch.boss ? `Boss : ${BOSS[ch.boss].nom}` : ch.regles?.choc ? '🌀 Bataille de Territoires' : ch.regles?.jauges ? '🌀 Jauge pleine en face' : ch.niveau === 2 ? 'Ordinateur difficile' : '';
-    const gain = ch.debloque ? `<span class="gain${h.sorciers[ch.debloque] ? ' eu' : ''}">🎁 ${h.sorciers[ch.debloque] ? SORCIER[ch.debloque].nom.split(' ')[0] + ' débloqué' : 'Un sorcier à débloquer'}</span>` : '';
-    return `<button class="chapitre${fait ? ' fait' : ''}${ouvert ? '' : ' ferme'}" data-n="${ch.n}" style="--c1:${a.couleurs.accent};--c2:${b ? b.couleurs.accent : BOSS[ch.boss].couleurs.rune}"${ouvert ? '' : ' disabled'}>
-      <span class="ch-num">${ROMAINS_CH[ch.n]}</span>
-      <span class="ch-face">${ouvert ? portrait(a, 48) : '<b class="ch-cache">?</b>'}<i>vs</i>${ouvert ? (b ? `<span class="${ch.vide ? 'vide' : ''}">${portrait(b, 48)}</span>` : portraitBoss(BOSS[ch.boss], 48)) : '<b class="ch-cache">?</b>'}</span>
-      <span class="ch-txt"><b>${ouvert ? ch.titre : 'Chapitre verrouillé'}</b><small>${ARENES[ch.arene].nom}${ouvert && regle ? ' · ' + regle : ''}</small>${gain}</span>
-      <span class="ch-etat">${fait ? '✓' : ouvert ? '▶' : '🔒'}</span></button>`;
-  }).join('');
-}
-
-function ouvrirHistoire() { rendreHistoire(); aller('histoire'); }
-
-let chapitreEnCours = null, cineEnCours = null;
-function jouerChapitre(n, avecCine = true) {
-  const ch = CHAPITRE[n];
-  if (!ch) return;
-  chapitreEnCours = ch;
-  son.reveiller();
-  son.ambiance(41, 0.03);
-  const lancer = () => { son.couperAmbiance(); const o = combatDe(ch); lancerCombat({ ...o, histoire: ch.n, vide: ch.vide ? [false, true] : null, tenuesForcees: ch.tenues || null }); };
-  if (!avecCine) { lancer(); return; }
-  cineEnCours = jouerScenes(ch.avant, { titre: { petit: `Chapitre ${ROMAINS_CH[n]}`, grand: ch.titre }, vide: ch.vide, arene: ch.arene, qualite: conf.qualite, sonner: sonCine, fini: lancer });
-}
-
-/** Après la victoire : la cinématique de la suite, puis le sorcier gagné, puis la Chronique. */
-function suiteChapitre(ch) {
-  son.ambiance(49, 0.03);
-  cineEnCours = jouerScenes(ch.apres, { vide: ch.vide, arene: ch.arene, qualite: conf.qualite, sonner: sonCine, fini: () => {
-    son.couperAmbiance();
-    const neuf = finirChapitre(ch.n, ch.debloque || null);
-    rendreHistoire();
-    aller('histoire');
-    if (ch.debloque && neuf) revelerSorcier(ch.debloque);
-    else if (ch.n === 10) bandeauFin();
-  } });
-}
-
-/** Le sorcier débloqué : il arrive en grand. */
-function revelerSorcier(id) {
-  const s = SORCIER[id];
-  S.territoire?.(s.territoire.k);
-  const el = document.createElement('div');
-  el.className = 'revele';
-  el.style.setProperty('--c1', s.couleurs.accent);
-  el.innerHTML = `<div class="rayons"></div><div class="carte-rev"><p class="r-haut">✦ Nouveau sorcier ✦</p>${portrait(s, 170)}<h2>${s.nom}</h2><p class="r-surnom">« ${s.surnom} » · ${ELEMENTS[s.element]}</p><p class="r-devise">« ${s.devise} »</p><p class="r-terr">🌀 ${s.territoire.nom}${SECRETS[id] ? ` · ✦ ${SECRETS[id].nom}` : ''}</p><p class="r-ou">Jouable partout : Duel, Chemin des Sceaux, Boss, Bac à sable et en ligne.</p><button class="btn grand violet" type="button"><b>Continuer</b></button></div>`;
-  document.body.appendChild(el);
-  el.querySelector('button').addEventListener('click', () => { S.bip(); el.remove(); if (id === 'nihil') bandeauFin(); });
-}
-
-function bandeauFin() {
-  const el = document.createElement('div');
-  el.className = 'revele fin-histoire';
-  el.innerHTML = '<div class="carte-rev"><p class="r-haut">✦ La Chronique des Dix Sceaux ✦</p><h2>Fin</h2><p class="r-devise">Les dix Sceaux tiennent. Merci d’avoir joué.</p><p class="r-ou">Les cinq sorciers de l’histoire sont maintenant dans la grille.</p><button class="btn grand violet" type="button"><b>Retour à la Chronique</b></button></div>';
-  document.body.appendChild(el);
-  el.querySelector('button').addEventListener('click', () => { S.bip(); el.remove(); });
-}
 
 /* ---------------- La pause ---------------- */
 
@@ -926,11 +847,11 @@ function brancherPause() {
   $('p-reprendre').addEventListener('click', basculerPause);
   $('p-commandes').addEventListener('click', ouvrirCommandes);
   $('p-quitter').addEventListener('click', () => {
-    const enligne = P?.o.enligne, voyage = P?.o.voyage;
+    const enligne = P?.o.enligne;
     arreterCombat();
     enPause = false;
     if (enligne) net.quitter();
-    if (voyage) revenirVoyage(); else aller('menu');
+    aller('menu');
   });
   $('p-reparer').addEventListener('click', () => { if (P) reparerDecor(P.m); basculerPause(); });
   $('p-adversaire').addEventListener('click', () => {
@@ -1009,7 +930,6 @@ function rendreSalon(s) {
   $('salon-joueurs').innerHTML = carte(moi) + carte(lui) + `<div class="salon-arene"><span>Arène</span>${arene}</div>`;
   $('salon-grille').innerHTML = SORCIERS.map((x) => {
     const a = s.equipes[moi] === x.id, pris = s.equipes[lui] === x.id;
-    if (!estLibre(x.id) && !pris) return `<button class="sorcier verrou" data-id="${x.id}" style="--c1:#555" disabled title="Mode histoire, chapitre ${debloqueAu(x.id)}"><span class="cadenas">🔒</span><span class="ombre-portrait">${portrait(x, 56)}</span><span class="nom">???</span></button>`;
     return `<button class="sorcier${a ? ' moi' : ''}${pris ? ' lui' : ''}" data-id="${x.id}" style="--c1:${x.couleurs.accent}"${pris ? ' disabled' : ''}>${a ? '<span class="marque">TOI</span>' : pris ? '<span class="marque">PRIS</span>' : ''}${portrait(x, 54)}<span class="nom">${x.nom}</span></button>`;
   }).join('');
   const pret = s.prets[moi];
@@ -1116,21 +1036,13 @@ function majMenu() {
   $('boss-info').textContent = r.length ? `Records : ${r.join(' · ')}` : 'Le Mégalithe et Nébuline · trois difficultés';
   const ch = Object.keys(cheminsAccomplis()).length;
   $('arcade-info').textContent = ch ? `${ch} / ${SORCIERS.length} chemins accomplis · secondes tenues à débloquer` : 'Trois duels, ton rival, puis le géant : une fin et une seconde tenue pour chaque sorcier';
-  { const h = histoire(); $('histoire-menu').textContent = h.faits.length >= 10 ? 'Chronique complète · rejoue tes chapitres préférés' : h.faits.length ? `Chapitre ${Math.min(10, Math.max(...h.faits) + 1)} / 10 · ${Object.keys(h.sorciers).length} / 5 sorciers débloqués` : 'Dix chapitres, des cinématiques, des batailles de Territoires et cinq sorciers à débloquer'; }
-  { const pv = profilVoyage(), pages = Object.keys(pv.gardiens).length; $('voyage-menu').textContent = pages >= 5 ? `Maître des Sceaux · niveau ${niveauVoyage(pv.xp)} · les villes t’attendent toujours` : pv.vus.a1 ? `${VILLES_V[pv.ville].nom} · niveau ${niveauVoyage(pv.xp)} · 🪙 ${pv.or} · ${pages} / 5 pages` : 'Cinq villes, des boutiques, un dojo, et ton propre Territoire'; }
   $('b-son').textContent = son.estActif() ? '🔊 Son' : '🔇 Muet';
   { const l = voix.langue(); $('b-voix').textContent = l === 'ja' ? '🗣️ Voix : japonais' : l === 'fr' ? '🗣️ Voix : français' : '🤐 Voix coupées'; $('b-voix').title = l !== 'non' && !voix.disponible(l) ? 'Cet appareil n’a pas de voix dans cette langue' : 'Le cri d’ouverture des Territoires'; }
   $('b-qualite').value = conf.qualite;
 }
 
 $('b-duel').addEventListener('click', () => { son.reveiller(); ouvrirChoix('duel'); });
-$('b-histoire').addEventListener('click', () => { son.reveiller(); ouvrirHistoire(); });
-initVoyage({ aller, lancerCombat, arreterCombat, jouerScenes, portrait, conf, son, S, sonCine, bandeau });
-initCinema({ aller, jouerScenes, conf, son, portrait, SORCIER, sonner: sonCine, bruits: bruitsFilm, restaurer: () => definirHeros(profilVoyage()), ecran: () => ecran });
-brancherVoyage();
-$('b-voyage').addEventListener('click', () => { son.reveiller(); ouvrirVoyage(); });
-$('histoire-retour').addEventListener('click', () => aller('menu'));
-$('chapitres').addEventListener('click', (e) => { const b = e.target.closest('.chapitre'); if (!b || b.disabled) return; S.bip(); jouerChapitre(+b.dataset.n); });
+initCinema({ aller, jouerScenes, conf, son, portrait, SORCIER, sonner: sonCine, bruits: bruitsFilm, restaurer: () => definirHeros(nouveauProfil()), ecran: () => ecran });
 $('b-boss').addEventListener('click', () => { son.reveiller(); ouvrirChoix('boss'); });
 $('b-arcade').addEventListener('click', () => { son.reveiller(); ouvrirChoix('arcade'); });
 $('b-bac').addEventListener('click', () => { son.reveiller(); ouvrirChoix('bac'); });
@@ -1159,24 +1071,11 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
     get chemin() { return chemin; },
     set chemin(v) { chemin = v; },
     lancer: (o) => lancerCombat(o),
-    chapitre: (n, cine = true) => jouerChapitre(n, cine),
-    suite: (n) => suiteChapitre(CHAPITRE[n]),
-    get cine() { return cineEnCours; },
-    voirCine: (n, k = 'avant') => (cineEnCours = jouerScenes(CHAPITRE[n][k], { titre: { petit: `Chapitre ${n}`, grand: CHAPITRE[n].titre }, vide: CHAPITRE[n].vide, arene: CHAPITRE[n].arene, qualite: conf.qualite, sonner: sonCine })),
-    reveler: (id) => revelerSorcier(id),
     cinema: { ouvrir: () => ouvrirCinema('menu'), regarder: (id, n = 0) => regarderFilm(id, n), get lecteur() { return cinemaEnCours(); }, maj: majOnglet },
-    voyage: { ouvrir: () => ouvrirVoyage(), ville: (n, cine = false) => ouvrirVille(n, cine), regler: (q) => reglerVoyage(q), get profil() { return profilVoyage(); }, get cine() { return cineVoyage(); } },
     avancer(s = 1) { let t = P?.dernier ?? performance.now(); for (let k = 0; k < s * 60 && P; k++) { t += 1000 / 60; boucle(t); cancelAnimationFrame(raf); } },
     reprendre() { cancelAnimationFrame(raf); if (P) { P.dernier = performance.now(); raf = requestAnimationFrame(boucle); } },
   };
-  // ?cine=3&k=avant&t=12 : la cinématique d'un chapitre, avancée de t secondes ; ?chapitre=3&t=20 : son combat.
   const q = new URLSearchParams(location.search);
-  if (q.get('cine')) setTimeout(() => { const h = window.__sceau.voirCine(+q.get('cine'), q.get('k') || 'avant'); h.avancer(+q.get('t') || 0); }, +q.get('d') || 400);
-  if (q.get('chapitre')) setTimeout(() => { jouerChapitre(+q.get('chapitre'), false); window.__sceau.avancer(+q.get('t') || 0); window.__sceau.reprendre(); }, 400);
-  if (q.get('reveler')) setTimeout(() => revelerSorcier(q.get('reveler')), 400);
-  if (q.get('ecran') === 'histoire') setTimeout(() => ouvrirHistoire(), 400);
-  if (q.get('ecran') === 'voyage') setTimeout(() => ouvrirVoyage(), 400);
-  if (q.get('ville')) setTimeout(() => ouvrirVille(+q.get('ville'), false), 400);
 }
 
 succes.visiter('sceau');

@@ -132,6 +132,8 @@ export const REGLES_T = {
   blanc: { dg: 1.2, lentK: 0.25, attire: 0.9 },
 };
 
+/** Le Cinéma : un combattant que le scénario garde debout tombe, reste à terre (images), puis se relève sur place avec une part de sa vie. */
+export const CHUTE = { releve: 110, pv: 0.6 };
 export const MANCHE = { duree: 99 * 60, victoires: 2, fin: 170, intro: 110, entree: 210 };
 /** La première manche d'un duel commence par l'entrée en scène des deux sorciers (plus longue). */
 export const dureeIntro = (m) => (m.mode === 'duel' && m.manche === 1 ? MANCHE.entree : MANCHE.intro);

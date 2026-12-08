@@ -1,16 +1,19 @@
 /**
- * SCEAU — les cinématiques du mode histoire. On rejoue les scènes de shared/sceau/histoire.js avec la vraie
+ * SCEAU — les cinématiques du Cinéma. On rejoue les scènes de shared/sceau/cinema.js avec la vraie
  * scène 3D du combat : les sorciers sont des « pantins » (pose imposée, yeux blancs des vidés, cachés),
  * la caméra suit des plans (visage, contre-plongée, travelling…), le texte s'écrit en bas, entre deux bandes noires.
  * jouerScenes(scenes, { titre, vide, qualite, sonner, fini }) : fini() à la fin ou quand on passe.
  */
 
 import * as THREE from '../../../vendor/three/three.module.min.js';
-import { creerCombat, pas } from '../../../shared/sceau/combat.js';
+import { creerCombat } from '../../../shared/sceau/combat.js';
+import { arbitre, debutFinale } from '../../../shared/sceau/cinema.js';
 import { definirHeros, nouveauProfil } from '../../../shared/sceau/voyage.js';
 import { SORCIER, BOSS } from '../../../shared/sceau/sorciers.js';
 import { creerScene } from './scene3d.js';
 import { creerManga } from './manga.js';
+import * as voixCine from './voix-cine.js';
+import { crier } from './cris.js';
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const lisse = (u) => u * u * (3 - 2 * u);
@@ -26,7 +29,6 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
   el.innerHTML = `<div class="cine-scene"></div><div class="cine-bande haut"></div><div class="cine-bande bas"></div>
     <div class="cine-titre cache"><small></small><b></b></div>
     <div class="cine-texte cache"><span class="qui"></span><p></p><i class="suite">▼</i></div>
-    <div class="cine-pv cache"><div><b></b><i><s></s></i></div><div><b></b><i><s></s></i></div></div>
     <div class="cine-prog${progres ? '' : ' cache'}"><s></s></div>
     <button class="cine-passer" type="button">${progres ? 'Quitter ✕' : 'Passer ⏭'}</button><div class="cine-noir"></div>`;
   document.body.appendChild(el);
@@ -34,9 +36,15 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
   const hote = $('.cine-scene');
 
   let iScene = depart - 1, iPlan = 0, tp = 0, m = null, scene = null, plan = null, raf = 0, avant = performance.now(), fin = false;
+  let voixP = null;   // la réplique enregistrée du plan (voix-cine.js)
+  voixCine.preparer();
+  // Le plan attend la fin de sa voix (au plus 2,5 s de chargement).
+  const voixOk = () => !voixP || (voixP.pret ? !voixP.duree || performance.now() - voixP.debut > (voixP.duree + 0.35) * 1000 : performance.now() - voixP.depuis > 2500);
   let ecrit = 0, texteComplet = '', attente = 0, noir = 1, acc = 0, herosChange = false;
   // Le calque manga, l'arrêt sur image (gelT), le ralenti (ralT), les lignes qui tiennent tout un plan.
   let mg = null, gelT = 0, ralT = 0, dernierMot = -1, horloge = 0, lignesPlan = null;
+  // L'arbitre du combat filmé (le vainqueur du scénario) et le temps écoulé depuis le K.O. du perdant (-1 : pas encore).
+  let arb = null, koT = -1;
 
   /* ---------------- Le réalisateur des combats filmés ---------------- */
   // Il coupe toutes les 2,5 à 5 s entre des plans de cinéma ; un gros coup, une Fêlure ou un K.O. imposent un gros plan.
@@ -197,9 +205,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
       m = creerCombat({ mode: 'duel', sorciers: ids, controles: ['ia', 'ia'], niveaux: cb.niveaux || [1, 1], arene: ar, graine: cb.graine || 11 + iScene, regles: { victoires: 99, ...(cb.regles || {}) } });
       m.phase = 'combat'; m.t = 0;
       if (sc.vide) m.c.forEach((c, e) => { c.vide = !!sc.vide[e]; });
-      const pv = $('.cine-pv');
-      pv.classList.remove('cache');
-      pv.querySelectorAll('b').forEach((b, e) => { b.textContent = prenomDe(m.c[e]); b.style.color = couleurDe(m.c[e]); });
+      arb = arbitre(m, cb.gagnant); koT = -1;
       try {
         scene = creerScene(hote, m, { qualite, tenues: sc.tenues || [false, false], regie });
         scene.redimensionner();
@@ -213,7 +219,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
       } catch (err) { console.error(err); terminer(); }
       return;
     }
-    $('.cine-pv').classList.add('cache');
+    arb = null;
     const opts = sc.boss
       ? { mode: 'boss', sorciers: [ids[0]], controles: ['ia'], boss: sc.boss, difficulte: 1, arene: ar, graine: 3 }
       : { mode: 'duel', sorciers: ids.length > 1 ? ids : [ids[0], ids[0]], controles: ['ia', 'ia'], arene: ar, graine: 3 };
@@ -236,6 +242,8 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     plan = scene0().plans[iPlan];
     tp = 0;
     texteComplet = plan.t || '';
+    voixP = voixCine.dire(scene0(), plan);
+    voixCine.prevoir(scenes, iScene, iPlan + 1);
     ecrit = 0;
     attente = 0;
     const boite = $('.cine-texte');
@@ -271,6 +279,25 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
       else if (poses.includes('signe')) { lignesPlan = { f: 0.5, o: { couleur: coul } }; mg.trame(0.8); }
       else if (poses.includes('entree')) { mg.trame(0.7); mg.lignes(0.5, 0.5, 0.45, { couleur: '#ffffff' }); }
     }
+    // Le scénario dans un combat filmé : une chute (il se relèvera sur place), une colère qui éveille.
+    if (arb && scene && mg) {
+      if (plan.chute !== undefined) { const evs = arb.chute(plan.chute); if (evs.length) { scene.evenements(evs, m); bruits(evs, m); mangaEvs(evs); } }
+      if (plan.eveil !== undefined) eveiller(plan.eveil);
+    }
+  }
+
+  // La colère : l'Éveil jusqu'à la fin du combat (plus fort, plus rapide, l'aura de flammes), avec un gros plan et un cri.
+  function eveiller(e) {
+    const c = m.c[e];
+    if (!c) return;
+    c.eveil = 60 * 600;
+    c.etourdi = 0;
+    gelT = Math.max(gelT, 0.35); ralT = Math.max(ralT, 1.8);
+    mg.impact(5); mg.trame(1.5);
+    lignesPlan = { f: 0.75, o: { couleur: couleurDe(c) } };
+    scene.flash(1.2); scene.secouer(1); sonner('fissure');
+    grosPlan(e, 3.5);
+    crier(e, c.id, 'fort');
   }
 
   function sceneSuivante() {
@@ -281,6 +308,13 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     construire(scene0());
     if (!fin) commencerPlan();
   }
+
+  // Combat filmé : la finale (les plans muets après la dernière réplique) amène le K.O. du perdant ; le dernier plan l'attend
+  // (une minute de plus au plus : le combat va au bout) ; 3,5 s après le K.O., on passe à la suite.
+  const dernierPlan = () => iPlan >= scene0().plans.length - 1;
+  const enFinale = () => iPlan >= debutFinale(scene0());
+  const combatFini = () => !arb || arb.stop || !dernierPlan() || koT >= 3.5 || tp >= plan.d + 60;
+  const finCombat = () => !!arb && koT >= 3.5 && scene0().plans.slice(iPlan + 1).every((p) => !p.t) && ecrit >= texteComplet.length && voixOk();
 
   function planSuivant() {
     iPlan += 1;
@@ -339,7 +373,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
       if (transition >= 0.5) { transition = 0; sceneSuivante(); }
     } else {
       noir = Math.max(0, noir - dt * 2);
-      if (tp >= plan.d && ecrit >= texteComplet.length && attente > 0.6) planSuivant();
+      if (finCombat() || (tp >= plan.d && ecrit >= texteComplet.length && attente > 0.6 && voixOk() && combatFini())) planSuivant();
     }
     $('.cine-noir').style.opacity = noir;
     if (fin || !scene) return;
@@ -356,12 +390,11 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
         acc += dtv;
         for (let n = 0; acc >= 1 / 60 && n < 4; n++) {
           acc -= 1 / 60;
-          const evs = pas(m, [0, 0]);
+          const evs = arb.pas(enFinale());
           if (evs.length) { scene.evenements(evs, m); bruits(evs, m); mangaEvs(evs); if (fin || !scene) return; }
         }
       }
-      const bars = el.querySelectorAll('.cine-pv s');
-      m.c.forEach((c, e) => { bars[e].style.width = `${Math.max(0, (c.pv / c.pvMax) * 100)}%`; });
+      if (koT < 0 && arb.tombe()) koT = 0; else if (koT >= 0) koT += dt;
     } else poser();
     if (mg) { if (lignesPlan) mg.lignes(lignesPlan.f, 0.5, 0.42, lignesPlan.o); mg.maj(dt); }
     scene.maj(m, dtv, null);
@@ -377,6 +410,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
   function terminer() {
     if (fin) return;
     fin = true;
+    voixCine.taire();
     cancelAnimationFrame(raf);
     window.removeEventListener('keydown', touche, true);
     window.removeEventListener('resize', retailler);
@@ -402,6 +436,6 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     passer: terminer,
     // Pour essayer : avance de s secondes d'un coup (30 images par seconde), sans attendre l'écran.
     avancer(s = 1) { for (let k = 0; k < s * 30 && !fin; k++) { boucle(avant + 1000 / 30); cancelAnimationFrame(raf); } avant = performance.now(); if (!fin) raf = requestAnimationFrame(boucle); },
-    etat: () => ({ scene: iScene, plan: iPlan, cam: plan?.cam, tp, texte: texteComplet, acteurs: m?.c.map((c) => ({ id: c.id, cache: !!c.cache, vide: !!c.vide, pose: c.pose?.k, pv: c.pv })) }),
+    etat: () => ({ scene: iScene, plan: iPlan, cam: plan?.cam, tp, texte: texteComplet, acteurs: m?.c.map((c) => ({ id: c.id, cache: !!c.cache, vide: !!c.vide, pose: c.pose?.k, pv: c.pv, eveil: c.eveil })) }),
   };
 }

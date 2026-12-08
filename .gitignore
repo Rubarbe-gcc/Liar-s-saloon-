@@ -7,3 +7,6 @@ node_modules/
 
 # Jeux personnels (jamais publiés)
 public/perso/
+
+# Voix du Cinéma de SCEAU : les WAV d'origine (les MP3 vont sur le site)
+scripts/voix-sceau/

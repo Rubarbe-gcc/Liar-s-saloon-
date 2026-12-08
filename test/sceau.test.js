@@ -786,65 +786,12 @@ test('bac à sable : un sorcier KO se relève', () => {
   assert.equal(m.c[0].pv, m.c[0].pvMax);
 });
 
-test('la Chronique : dix chapitres valides, des scènes cohérentes, cinq sorciers à débloquer', async () => {
-  const { CHAPITRES, CHAPITRE, chapitreOuvert, debloqueAu, combatDe } = await import('../public/shared/sceau/histoire.js');
-  const { ARENES } = await import('../public/shared/sceau/arenes.js');
-  const CAMS = /^(titre|large|ciel|deux|face[01]|dos[01]|contre[01]|approche[01])$/;
-  const POSES = ['garde', 'entree', 'victoire', 'signe', 'ko', 'sonne', 'cache'];
-  const FX = /^(fissure|vide|secousse|flash|bataille|territoire[01])$/;
-  assert.equal(CHAPITRES.length, 10);
-  CHAPITRES.forEach((ch, i) => {
-    assert.equal(ch.n, i + 1);
-    assert.ok(ARENES[ch.arene], `arène de ${ch.n}`);
-    assert.ok(SORCIER[ch.heros], `héros de ${ch.n}`);
-    assert.ok(ch.boss ? BOSS[ch.boss] : SORCIER[ch.adversaire], `adversaire de ${ch.n}`);
-    for (const k of ['avant', 'apres']) {
-      assert.ok(ch[k]?.length, `${ch.n} ${k}`);
-      for (const sc of ch[k]) {
-        for (const id of sc.acteurs) assert.ok(SORCIER[id], `${ch.n} ${k} : ${id}`);
-        if (sc.boss) assert.ok(BOSS[sc.boss]);
-        if (sc.arene) assert.ok(ARENES[sc.arene]);
-        for (const p of sc.plans) {
-          assert.match(p.cam, CAMS, `${ch.n} ${k} : caméra ${p.cam}`);
-          assert.ok(p.d > 0);
-          for (const po of Object.values(p.pose || {})) assert.ok(POSES.includes(po), `${ch.n} ${k} : pose ${po}`);
-          if (p.fx) assert.match(p.fx, FX, `${ch.n} ${k} : effet ${p.fx}`);
-          if (p.q !== undefined) assert.ok(p.q === 0 || p.q === 1);
-        }
-      }
-    }
-  });
-  // Les cinq sorciers de l'histoire, chacun débloqué par un chapitre.
-  const caches = SORCIERS.filter((s) => s.histoire).map((s) => s.id);
-  assert.equal(caches.length, 5);
-  for (const id of caches) assert.ok(debloqueAu(id), id);
-  assert.ok(chapitreOuvert(1, []));
-  assert.ok(!chapitreOuvert(2, []));
-  assert.ok(chapitreOuvert(3, [1, 2]));
-  // Chaque combat va au bout, et les chapitres à Choc ont leur bataille de Territoires.
-  for (const ch of CHAPITRES) {
-    const o = { ...combatDe(ch), controles: ['ia', 'ia'], graine: 7 };
-    const m = creerCombat(o);
-    let chocs = 0, g = 0;
-    while (m.phase !== 'fin' && g++ < 200000) { const evs = pas(m, [0, 0]); chocs += evs.filter((e) => e.type === 'choc').length; }
-    assert.equal(m.phase, 'fin', `chapitre ${ch.n}`);
-    if (ch.regles?.choc) assert.ok(chocs >= 1, `chapitre ${ch.n} : un Choc`);
-  }
-  assert.equal(CHAPITRE[10].regles.victoires, 2);
-});
-
-test('la Chronique : finir un chapitre débloque son sorcier', async () => {
+test('tous les sorciers sont jouables (plus de Chronique pour en débloquer)', async () => {
   const store = {};
   globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = String(v); }, removeItem: (k) => { delete store[k]; } };
-  const { histoire, finirChapitre, estLibre, sorciersLibres } = await import('../public/games/sceau/js/arcade.js');
-  assert.ok(!estLibre('ninon'));
-  assert.ok(estLibre('ysolde'));
-  const avant = sorciersLibres().length;
-  assert.equal(finirChapitre(2, 'ninon'), true);
-  assert.equal(finirChapitre(2, 'ninon'), false);
-  assert.ok(estLibre('ninon'));
-  assert.equal(sorciersLibres().length, avant + 1);
-  assert.deepEqual(histoire().faits, [2]);
+  const { estLibre, sorciersLibres } = await import('../public/games/sceau/js/arcade.js');
+  assert.ok(['ninon', 'barnabe', 'salome', 'philemon', 'nihil', 'ysolde'].every(estLibre));
+  assert.equal(sorciersLibres().length, SORCIERS.length);
   delete globalThis.localStorage;
 });
 
@@ -934,6 +881,41 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
       }
     }
   }
+  // Chaque combat filmé suit le scénario : on tombe et on se relève sur place pendant les dialogues, puis la finale (après la dernière
+  // réplique) amène le K.O. du perdant (le vainqueur reste debout), un double K.O. ('nul') ou rien ('stop').
+  const { arbitre, debutFinale } = await import('../public/shared/sceau/cinema.js');
+  const rates = [], chutes = [];
+  for (const o of [FILM, ...EPISODES]) {
+    o.scenes.forEach((sc, i) => {
+      if (!sc.combat) return;
+      const g = sc.combat.gagnant, nom = `${o.titre} : scène ${i}`;
+      assert.ok(g === 0 || g === 1 || g === 'nul' || g === 'stop', `${nom} sans vainqueur`);
+      if (sc.combat.heros) { const p = nouveauProfil(); p.equipes = [0, 1, 2, 3].map((k) => sc.combat.heros.sorts?.[k] || null); p.porte = sc.combat.heros.porte || {}; definirHeros(p, sc.combat.heros.terr ?? 0); }
+      const m = creerCombat({ mode: 'duel', sorciers: sc.acteurs, controles: ['ia', 'ia'], niveaux: sc.combat.niveaux, arene: sc.arene, graine: sc.combat.graine || 11 + i, regles: { victoires: 99, ...sc.combat.regles } });
+      m.phase = 'combat'; m.t = 0;
+      const arb = arbitre(m, g);
+      const iFin = debutFinale(sc);
+      let n = 0, releves = 0;
+      sc.plans.forEach((p, j) => {
+        if (j >= iFin) return;
+        if (p.chute !== undefined) { assert.equal(arb.chute(p.chute).length, 1, `${nom} : la chute du scénario`); n++; }
+        if (p.eveil !== undefined) m.c[p.eveil].eveil = 36000;
+        for (let f = 0; f < p.d * 60; f++) {
+          for (const e of arb.pas(false)) { if (e.type === 'ko') n++; if (e.type === 'releve') releves++; }
+          assert.equal(m.phase, 'combat', `${nom} : le combat s'arrête avant la finale`);
+        }
+      });
+      chutes.push(`${sc.acteurs.join("-")}:${n}`);
+      if (n) assert.ok(releves >= n - 1, `${nom} : ils se relèvent`);
+      const fin = dureeDe([{ plans: sc.plans.slice(iFin) }]);
+      for (let f = 0; f < (fin + 60) * 60 && !arb.tombe(); f++) arb.pas(true);
+      if (g === 'stop') assert.equal(m.phase, 'combat');
+      else if (g === 'nul') assert.ok(arb.tombe() && m.c.every((c) => c.pv <= 0), `${nom} : double K.O.`);
+      else { if (!arb.tombe() || m.c[1 - g].pv > 0) rates.push(nom); assert.ok(m.c[g].pv > 0, `${nom} : le vainqueur est tombé`); }
+    });
+  }
+  console.log('chutes par combat filmé :', chutes.join(' '));
+  assert.deepEqual(rates, [], 'le perdant tombe à la fin de la scène');
   definirHeros(nouveauProfil());
   // Un épisode par samedi après les trois premiers.
   assert.ok(episodeDispo(1, '2026-12-07') && !episodeDispo(4, '2026-12-20'));

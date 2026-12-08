@@ -8,7 +8,6 @@ import { SORCIERS, SORCIER } from '../../../shared/sceau/sorciers.js';
 
 const CLE_TENUES = 'sceau.tenues'; // { id: true } : secondes tenues débloquées
 const CLE_CHEMIN = 'sceau.chemin'; // { id: meilleure difficulté accomplie (0-2) }
-const CLE_HISTOIRE = 'sceau.histoire'; // { faits: [n…], sorciers: { id: true } } : le mode histoire
 
 const lire = (cle) => { try { return JSON.parse(localStorage.getItem(cle) || '{}') || {}; } catch { return {}; } };
 const ecrire = (cle, v) => { try { localStorage.setItem(cle, JSON.stringify(v)); } catch { /* ignore */ } };
@@ -142,19 +141,8 @@ export function tenueDe(s, alt) {
 
 export const tenuesDebloquees = () => lire(CLE_TENUES);
 
-/* ---------------- L'histoire : chapitres faits, sorciers débloqués ---------------- */
-export function histoire() { const h = lire(CLE_HISTOIRE); return { faits: Array.isArray(h.faits) ? h.faits : [], sorciers: h.sorciers && typeof h.sorciers === 'object' ? h.sorciers : {} }; }
-/** Le chapitre n est fait ; débloque le sorcier gagné. Rend true si le sorcier est nouveau. */
-export function finirChapitre(n, gagne = null) {
-  const h = histoire();
-  if (!h.faits.includes(n)) h.faits.push(n);
-  const neuf = !!gagne && !h.sorciers[gagne];
-  if (gagne) h.sorciers[gagne] = true;
-  ecrire(CLE_HISTOIRE, h);
-  return neuf;
-}
-/** Un sorcier de l'histoire n'est jouable qu'une fois débloqué. */
-export const estLibre = (id) => !SORCIER[id]?.histoire || !!histoire().sorciers[id];
+/** Tous les sorciers sont jouables (la Chronique, qui en débloquait cinq, a été retirée le 08/12/2026). */
+export const estLibre = (id) => !!SORCIER[id];
 export const sorciersLibres = () => SORCIERS.filter((s) => estLibre(s.id));
 export const cheminsAccomplis = () => lire(CLE_CHEMIN);
 /** Le Chemin accompli avec chacun des sorciers ? */

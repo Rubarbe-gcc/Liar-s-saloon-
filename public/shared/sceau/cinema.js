@@ -1,22 +1,86 @@
 /**
  * SCEAU — le Cinéma : la série « Les Carnets de Côme » (un épisode chaque samedi) et le film « La Nuit sans Craie ».
- * Mêmes scènes que les cinématiques (histoire.js), plus les scènes d'action : { combat: { niveaux, regles, heros } }
+ * Des scènes de cinématique (S, R, D), plus les scènes d'action : { combat: { niveaux, regles, heros } }
  * = un vrai combat entre deux ordinateurs, filmé par la caméra du jeu, avec des répliques par-dessus.
  * Tout est inventé : personnages, lieux, histoire.
  */
+
+import { pas, mettreATerre } from './combat.js';
+import { MANCHE } from './regles.js';
+
+/* ---------------- L'arbitre ---------------- */
+/**
+ * Le combat filmé suit le scénario (combat.gagnant) :
+ * - 0 ou 1 : ce combattant gagne. Avant la finale (debutFinale : les plans muets après la dernière réplique), personne n'est mis K.O. :
+ *   celui qui tombe se relève sur place (CHUTE de regles.js). En finale, le perdant reste sous 30 % de sa vie, n'ouvre plus de Territoire,
+ *   prend des coups ×3, et son K.O. finit le combat ; le vainqueur garde au moins 45 % de sa vie (l'ordinateur blessé fuit).
+ * - 'nul' : en finale, les deux s'écroulent ensemble (double K.O.).
+ * - 'stop' : un combat interrompu (quelqu'un s'interpose) : personne ne finit à terre, la scène suit ses plans.
+ * Pas de fin au temps ; après le K.O., le combat ne repart pas (pas de manche suivante, personne ne revient à sa place).
+ */
+export function debutFinale(sc) {
+  let i = sc.plans.length;
+  while (i > 0 && !sc.plans[i - 1].t) i--;
+  return Math.min(i, sc.plans.length - 1);
+}
+/** Pendant les dialogues, la part des dégâts qui compte (une ou deux chutes par combat, pas une toutes les dix secondes). */
+const ENCAISSE = 0.1;
+export function arbitre(m, gagnant) {
+  m.duree = Infinity;
+  const stop = gagnant === 'stop';
+  const perdant = gagnant === 0 || gagnant === 1 ? 1 - gagnant : -1;
+  m.regles.tenir = [true, true];
+  const calme = [0, 0];   // après s'être relevé, 25 s où l'on encaisse encore mieux (pas deux chutes coup sur coup)
+  return {
+    perdant, stop,
+    /** Le combat est fini (K.O. de la finale). */
+    tombe: () => !stop && m.phase === 'fin-manche',
+    /** Le scénario fait tomber e : il se relèvera sur place. Rend l'événement à montrer. */
+    chute(e) {
+      const c = m.c[e];
+      if (c.pv <= 0 || m.phase !== 'combat') return [];
+      mettreATerre(m, c);
+      return [{ type: 'ko', joueur: e, src: 1 - e, x: c.x, y: c.y, chute: true }];
+    },
+    pas(final) {
+      if (m.phase === 'fin-manche' && m.t >= MANCHE.fin - 2) return [];
+      final = final && !stop;
+      if (final && m.phase === 'combat') {
+        for (const e of perdant >= 0 ? [perdant] : [0, 1]) { const c = m.c[e]; if (c.pv > 0) c.pv = Math.min(c.pv, c.pvMax * 0.3); c.jauge = 0; m.regles.tenir[e] = false; }
+        if (perdant >= 0) { const v = m.c[gagnant]; if (v.pv > 0) v.pv = Math.max(v.pv, v.pvMax * 0.45); }
+      }
+      const avant = m.c.map((c) => c.pv);
+      const evs = pas(m, [0, 0]);
+      for (const ev of evs) if (ev.type === 'releve') calme[ev.joueur] = m.f + 25 * 60;
+      m.c.forEach((c, e) => {
+        const d = avant[e] - c.pv;
+        if (c.pv <= 0 || d <= 0) return;
+        if (!m.regles.tenir[e]) c.pv = Math.max(0.5, c.pv - d * 2);    // en finale
+        else c.pv = avant[e] - d * ENCAISSE * (m.f < calme[e] ? 0.3 : 1); // pendant les dialogues : on encaisse longtemps
+      });
+      // Double K.O. : le second s'écroule avec le premier.
+      if (gagnant === 'nul' && m.phase === 'fin-manche') for (const c of m.c) if (c.pv > 0) { c.pv = 0; evs.push({ type: 'ko', joueur: c.e, src: 1 - c.e, x: c.x, y: c.y }); }
+      return evs;
+    },
+  };
+}
 
 /* ---------------- Les briques ---------------- */
 // Récit (pas de nom au-dessus du texte) et réplique (q = 0 ou 1, l'acteur qui parle).
 const R = (cam, d, t = '', x = {}) => ({ cam, d, t, ...x });
 const D = (q, cam, d, t, x = {}) => ({ cam, d, q, t, ...x });
 const S = (acteurs, arene, plans, x = {}) => ({ acteurs, arene, plans, ...x });
-/** Une scène d'action : `duree` secondes de vrai combat, les lignes réparties à intervalles égaux ('' = silence). */
-function A(a, b, arene, duree, lignes, { heros, niveaux = [1, 1], pv = [2.4, 2.4], regles = {}, vide, graine } = {}) {
+/**
+ * Une scène d'action : `duree` secondes de vrai combat, les lignes réparties à intervalles égaux ('' = silence).
+ * Une ligne : 'récit', [q, 'réplique'], [q, 'réplique', { … }] ou { t: 'récit', … } ; en plus : chute: e (le scénario fait tomber e,
+ * il se relève sur place), eveil: e (e entre dans une colère qui l'éveille : plus fort et plus rapide jusqu'à la fin du combat).
+ */
+function A(a, b, arene, duree, lignes, { heros, niveaux = [1, 1], pv = [2.4, 2.4], regles = {}, vide, graine, gagnant } = {}) {
   const d = duree / lignes.length;
   return {
     acteurs: [a, b], arene, vide,
-    combat: { heros, niveaux, graine, regles: { pv, ...regles } },
-    plans: lignes.map((l) => (typeof l === 'string' ? { cam: 'jeu', d, t: l } : { cam: 'jeu', d, q: l[0], t: l[1] })),
+    combat: { heros, niveaux, graine, gagnant, regles: { pv, ...regles } },
+    plans: lignes.map((l) => (typeof l === 'string' ? { cam: 'jeu', d, t: l } : Array.isArray(l) ? { cam: 'jeu', d, q: l[0], t: l[1], ...l[2] } : { cam: 'jeu', d, ...l })),
   };
 }
 const ko = (e) => ({ pose: { [e]: 'ko' } });
@@ -62,7 +126,7 @@ const EP1 = avec(H1, [
   A('come', 'pernelle', 'village', 100, [
     [1, 'Tu dessines trop lentement !'], '', [0, 'Et toi, tu plies trop large !'], '',
     'Les grues de papier tournoient au-dessus des toits.', '', [1, 'Pas mal… pour un gribouilleur.'], '', [0, 'Encore un trait !'], '',
-  ], { heros: H1, pv: [2.4, 2.4] }),
+  ], { gagnant: 'nul', heros: H1, pv: [2.4, 2.4] }),
   S(['come', 'pernelle'], 'village', [
     R('large', 5, 'Midi. La place est couverte de confettis et de poussière blanche.', { pose: { 0: 'sonne', 1: 'sonne' } }),
     D(1, 'face1', 3, 'Match… nul ?', { pose: { 0: 'sonne', 1: 'sonne' } }),
@@ -88,7 +152,7 @@ const EP1 = avec(H1, [
   A('come', 'theo', 'toits', 90, [
     [1, 'Trop lent, l’artiste !'], '', [0, 'Je n’ai pas besoin d’aller vite. Juste de viser juste.'], '',
     'Les tuiles volent. Les cheminées tremblent.', '', [1, 'Hé ! Tu m’as presque eu !'], '',
-  ], { heros: H1, pv: [2, 2.2] }),
+  ], { gagnant: 1, heros: H1, pv: [2, 2.2] }),
   S(['come', 'theo'], 'toits', [
     R('deux', 4, 'Côme glisse. Le carnet s’envole vers le précipice.', so(0)),
     D(0, 'face0', 3, 'Non !', so(0)),
@@ -101,7 +165,7 @@ const EP1 = avec(H1, [
   ]),
   A('pernelle', 'theo', 'toits', 75, [
     [0, 'Le vent, ça se plie aussi !'], '', 'Le papier contre le vent : une danse au-dessus du vide.', '', [1, 'D’accord, d’accord ! Elle est douée, celle-là !'], '',
-  ], { niveaux: [2, 1], pv: [2, 1.8] }),
+  ], { gagnant: 0, niveaux: [2, 1], pv: [2, 1.8] }),
   S(['come', 'pernelle'], 'toits', [
     R('large', 5, 'Théo a filé avec la première bourrasque. Le carnet est intact.'),
     D(0, 'face0', 3, 'Merci, Pernelle.'),
@@ -116,6 +180,7 @@ const EP1 = avec(H1, [
 
 const EP2 = avec(H2, [
   S(['come'], 'lanternes', [
+    R('titre', 7, 'Avant de quitter la montagne, Côme a affronté Tobias, le Gardien de Brume-Haute. Il a gagné sa première signature. De justesse.'),
     R('titre', 7, 'Le canal des Mille Lanternes. Trois jours de barque jusqu’à Port-Lanterne.'),
     R('ciel', 5, 'Ici, le brouillard est si épais qu’on ne voit pas ses propres mains. Seules les lanternes guident les bateaux.'),
     D(0, 'face0', 4, 'Une page signée. Tobias m’a dit d’acheter un vrai chapeau.', vi(0)),
@@ -144,7 +209,7 @@ const EP2 = avec(H2, [
   A('come', 'cyprien', 'marche', 100, [
     [1, 'Mes corbeaux voient tout !'], '', [0, 'Ils ne voient pas la craie au sol.'], '',
     'Les plumes noires et la poussière blanche se mélangent au-dessus des étals.', '', [1, 'Tu ne sais pas ce que tu défends !'], '', [0, 'Alors explique-moi !'], '',
-  ], { heros: H2, pv: [2.4, 2.4] }),
+  ], { gagnant: 0, heros: H2, pv: [2.4, 2.4] }),
   S(['come', 'cyprien'], 'marche', [
     R('deux', 4, 'Cyprien recule. Une lanterne tombe de son sac et roule à ses pieds.', so(1)),
     D(1, 'face1', 5, 'Freux-les-Marais. Mon village. Le marais a avalé le soleil il y a trois hivers.'),
@@ -161,7 +226,7 @@ const EP2 = avec(H2, [
   ]),
   A('wilhelmine', 'cyprien', 'lanternes', 80, [
     'Le feu follet contre les corbeaux. Le canal s’illumine de bleu.', '', [1, 'Elle ne lâche rien !'], '', [0, 'Rends-moi mes flammes !'], '',
-  ], { pv: [2, 2] }),
+  ], { gagnant: 'stop', pv: [2, 2] }),
   S(['come', 'wilhelmine'], 'lanternes', [
     D(0, 'approche0', 3, 'Arrêtez ! Tous les deux !', en(0)),
     D(1, 'face1', 4, 'Pousse-toi, apprenti. Ça ne te regarde pas.'),
@@ -172,12 +237,12 @@ const EP2 = avec(H2, [
   ]),
   A('come', 'wilhelmine', 'lanternes', 85, [
     [1, 'Tes traits sont pâles !'], '', [0, 'Pâles, mais ils tiennent.'], '', 'Au fil du combat, les traits de craie se mettent à luire.', '',
-  ], { heros: H2, pv: [2.2, 2] }),
+  ], { gagnant: 0, heros: H2, pv: [2.2, 2] }),
   S(['come', 'cyprien'], 'lanternes', [
     R('titre', 6, 'Sur les murs du canal, cent lanternes dessinées brillent d’une lumière douce et blanche.', vi(0)),
     D(1, 'face1', 3, 'Elles… brillent.'),
     D(0, 'face0', 6, 'Ma maîtresse dit qu’un trait fait avec le cœur ne s’efface jamais tout à fait. Tiens.'),
-    R('approche1', 4, 'Côme lui tend un bâton de craie. Le sien. Le seul qu’il lui reste.'),
+    R('approche1', 4, 'Côme lui tend un bâton de craie. Le plus beau de sa boîte.'),
     D(1, 'face1', 5, 'Je les dessinerai sur chaque porte de Freux-les-Marais. Merci, Lacraie.'),
     D(0, 'face0', 4, 'Rends les vraies lanternes, d’accord ?'),
     D(1, 'contre1', 3, 'Toutes. Promis.'),
@@ -193,7 +258,8 @@ const EP2 = avec(H2, [
 
 const EP3 = avec(H2, [
   S(['come'], 'mine', [
-    R('titre', 7, 'Deux pages signées. Pour rejoindre Cristalbourg, Côme prend le vieux tunnel des mineurs.'),
+    R('titre', 7, 'Les lanternes de craie ont tenu face à la marée. Fergus a signé la deuxième page, en grognant.'),
+    R('titre', 7, 'Pour rejoindre Cristalbourg, Côme prend le vieux tunnel des mineurs.'),
     D(0, 'face0', 4, 'Un raccourci. Une demi-journée de gagnée, au moins.'),
     R('large', 3, '', { fx: 'secousse' }),
     R('ciel', 5, 'Derrière lui, la galerie s’effondre dans un grondement.'),
@@ -210,7 +276,7 @@ const EP3 = avec(H2, [
   ]),
   A('come', 'lucie', 'mine', 90, [
     [0, 'Je… ne suis pas… un arracheur !'], '', [1, 'Tu tiens debout. C’est rare.'], '', 'Les spores dansent dans la lumière des champignons.', '', [0, 'Écoute-moi, juste une seconde !'], '',
-  ], { heros: H2, pv: [2.2, 2.2] }),
+  ], { gagnant: 'stop', heros: H2, pv: [2.2, 2.2] }),
   S(['come', 'lucie'], 'mine', [
     D(1, 'face1', 5, 'Un arracheur aurait déjà fui. Toi, tu protèges mes champignons en te battant.'),
     D(0, 'face0', 3, 'Ils sont jolis, tes champignons.'),
@@ -234,7 +300,7 @@ const EP3 = avec(H2, [
   A('come', 'gedeon', 'faille', 100, [
     [1, 'Tes bâtons de craie ne contiennent pas une once de fer !'], '', [0, 'Justement : tu ne peux pas les attirer.'], '',
     'Des éclats de métal sifflent dans la faille.', '', [1, 'Assez joué !'], '', [0, 'Il est trop fort…'], '',
-  ], { heros: H2, niveaux: [1, 2], pv: [2, 2.6] }),
+  ], { gagnant: 1, heros: H2, niveaux: [1, 2], pv: [2, 2.6] }),
   S(['come', 'gedeon'], 'faille', [
     R('deux', 4, 'Côme tombe à genoux. Au-dessus, le plafond se fend.', so(0)),
     D(1, 'face1', 3, 'Tu vois ? Les gêneurs.', so(0)),
@@ -248,7 +314,7 @@ const EP3 = avec(H2, [
   ], { heros: H3 }),
   A('come', 'gedeon', 'faille', 80, [
     'Le Grand Tableau. Pour la première fois.', '', [0, 'Je dessine les étais. Je dessine la montagne !'], '', [1, 'Le fer… ne m’obéit plus !'], '',
-  ], { heros: H3, niveaux: [2, 1], pv: [1.8, 1.8], regles: { jauges: [100, 0] } }),
+  ], { gagnant: 0, heros: H3, niveaux: [2, 1], pv: [1.8, 1.8], regles: { jauges: [100, 0] } }),
   S(['come', 'lucie'], 'mine', [
     R('large', 6, 'Gédéon a fui par un puits d’aérage. Les étais dessinés tiennent. La montagne respire.', { heros: H3 }),
     R('contre0', 6, 'Au fond de la galerie, derrière les rails arrachés, Côme trouve une vieille lampe de mineur. Un nom gravé : Limaille.'),
@@ -333,7 +399,7 @@ const FILM_SCENES = avec(HF, [
   A('clarisse', 'nihil', 'citadelle', 150, [
     [0, 'Zénith !'], '', 'La lumière d’Ivoire contre le Blanc.', '', [1, 'Tu brilles. Mais une lumière, ça éclaire seulement ce qui existe.'], '',
     [0, 'Il absorbe tout…'], '', 'Les tours d’Ivoire se décolorent une à une.', '', [1, 'Tu fatigues, Gardienne.'], '',
-  ], { niveaux: [1, 2], pv: [2.4, 3], ...VN }),
+  ], { gagnant: 1, niveaux: [1, 2], pv: [2.4, 3], ...VN }),
   S(['come', 'nihil'], 'citadelle', [
     R('large', 5, 'Clarisse tombe. Pour la première fois, Ivoire n’a plus de soleil.', { pose: { 1: 'victoire' }, vide: [false, true] }),
     D(0, 'face0', 3, 'Clarisse !', { vide: [false, true] }),
@@ -343,14 +409,14 @@ const FILM_SCENES = avec(HF, [
     R('face0', 5, 'Il pose un doigt sur le carnet. Les cinq pages redeviennent blanches.', { fx: 'vide', vide: [false, true] }),
     D(0, 'face0', 3, 'Non…', { vide: [false, true] }),
     R('contre0', 5, 'Le bâton de craie, derrière son oreille, tombe en poussière.', { vide: [false, true] }),
-    D(1, 'face1', 6, 'Une signature effacée, c’est un Gardien vidé. Tes cinq Gardiens sont déjà à moi.', { vide: [false, true] }),
+    D(1, 'face1', 6, 'Une signature effacée, c’est un Gardien sans défense. Je vais aller les chercher. Un par un.', { vide: [false, true] }),
     D(0, 'contre0', 3, 'Rends-les !', { fx: 'flash', vide: [false, true] }),
   ], { vide: [false, true] }),
   A('come', 'nihil', 'citadelle', 100, [
     [0, 'Je n’ai plus de craie… alors je dessine avec la poussière !'], '', [1, 'Tu trembles.'], '', 'Chaque trait de Côme pâlit à peine tracé.', '', [1, 'Ça suffit.'], '',
-  ], { heros: HF, niveaux: [0, 2], pv: [1.8, 3.2], ...VN }),
+  ], { gagnant: 1, heros: HF, niveaux: [0, 2], pv: [1.8, 3.2], ...VN }),
   S(['come', 'clarisse'], 'citadelle', [
-    R('titre', 7, 'Le soir tombe sur une Ivoire sans couleurs. Nihil est parti vers les cinq villes.', ko(0)),
+    R('titre', 7, 'Le soir tombe sur une Ivoire sans couleurs. Nihil est parti vers les quatre autres villes.', ko(0)),
     D(1, 'face1', 4, 'Côme. Debout.', ko(0)),
     D(0, 'face0', 4, 'Il a effacé mon carnet. Et ma craie. Je ne sers plus à rien.', so(0)),
     D(1, 'face1', 6, 'Une page effacée, ça se réécrit. Si tu bats chaque Gardien vidé, sa signature reviendra.'),
@@ -369,7 +435,7 @@ const FILM_SCENES = avec(HF, [
   A('come', 'clarisse', 'colisee', 140, [
     [1, 'Encore !'], '', [0, 'Je n’y arrive pas !'], '', 'Le soleil d’Ivoire, à moitié revenu, chauffe le sable du colisée.', '',
     [1, 'Tu dessines pour gagner. Dessine pour protéger.'], '', [0, 'Pour protéger…'], '', 'Le trait de Côme se met à briller d’or.', '',
-  ], { heros: HF, pv: [2.6, 2.6] }),
+  ], { gagnant: 0, heros: HF, pv: [2.6, 2.6] }),
   S(['come', 'clarisse'], 'colisee', [
     R('large', 6, 'Au soir du troisième jour, la craie dorée laisse enfin une trace qui ne pâlit pas.', vi(0)),
     D(1, 'face1', 4, 'Maintenant, va. Haute-Étoile d’abord.'),
@@ -385,7 +451,7 @@ const FILM_SCENES = avec(HF, [
   A('come', 'isaure', 'observatoire', 160, [
     [0, 'Tu m’as appris à faire tenir une constellation en l’air !'], '', [1, 'Je n’ai rien appris à personne.'], '', 'Les météores d’Isaure tombent comme une pluie d’argent.', '',
     [0, 'Alors je vais te rappeler.'], '', 'Une constellation de craie s’accroche au ciel.', '', [1, 'Cette lumière…'], '',
-  ], { heros: HF, pv: [2.6, 2.6], ...VN }),
+  ], { gagnant: 0, heros: HF, pv: [2.6, 2.6], ...VN }),
   S(['come', 'isaure'], 'observatoire', [
     R('large', 5, 'Isaure retombe sur la coupole. Dans ses yeux, une étoile se rallume.', { fx: 'flash', ...so(1) }),
     D(1, 'face1', 3, 'Côme… ? Qu’est-ce que j’ai fait ?', so(1)),
@@ -408,7 +474,7 @@ const FILM_SCENES = avec(HF, [
   A('come', 'rosalind', 'nuages', 140, [
     'Dans le rêve, les nuages deviennent des escaliers.', '', [1, 'Tu as peur de ne pas être à la hauteur.'], '', [0, 'Tout le monde a peur de ça !'], '',
     [1, 'Oui. Mais toi, tu as peur que ce soit vrai.'], '', [0, 'Même si c’est vrai, je continue.'], '',
-  ], { heros: HF, pv: [2.4, 2.4] }),
+  ], { gagnant: 0, heros: HF, pv: [2.4, 2.4] }),
   S(['nihil'], 'bibliotheque', [
     R('titre', 8, 'Le rêve s’ouvre. Une bibliothèque immense, il y a mille ans.'),
     R('approche0', 6, 'Un jeune homme écrit. Il ne s’arrête jamais. Des villes, des rivières, des noms.', en(0)),
@@ -438,7 +504,7 @@ const FILM_SCENES = avec(HF, [
   ], { heros: HF }),
   A('lucie', 'hector', 'mine', 130, [
     [0, 'Mes champignons ont besoin de leur montagne !'], '', 'Les chaînes d’Hector claquent dans la galerie.', '', [1, '…'], '', [0, 'Même vidé, il frappe fort !'], '',
-  ], { pv: [2.2, 2.2], ...VN }),
+  ], { gagnant: 0, pv: [2.2, 2.2], ...VN }),
   S(['come', 'aldric'], 'mine', [
     R('approche1', 5, 'La galerie des miroirs. Dans chaque reflet, une page blanche.', { ...en(1), vide: [false, true] }),
     D(1, 'face1', 5, 'Un dessin, c’est un reflet sans lumière. Et maintenant, il n’y a plus de lumière.', { vide: [false, true] }),
@@ -448,7 +514,7 @@ const FILM_SCENES = avec(HF, [
   A('come', 'aldric', 'mine', 160, [
     [1, 'Chaque sort part deux fois.'], '', [0, 'Alors je dessine deux fois plus vite !'], '', 'Les éclats de verre et la craie dorée se croisent dans le noir.', '',
     [0, 'Reviens, Aldric !'], '', [1, 'Je… vois quelque chose.'], '', 'Un miroir se fend. Puis un autre.', '',
-  ], { heros: HF, pv: [2.6, 2.6], ...VN }),
+  ], { gagnant: 0, heros: HF, pv: [2.6, 2.6], ...VN }),
   S(['come', 'aldric'], 'mine', [
     R('large', 5, 'Les miroirs se fendent. Dans chacun, un reflet de Côme, en couleurs.', { fx: 'flash', ...so(1) }),
     D(1, 'face1', 4, 'Ta craie a rayé mon verre. Encore.', so(1)),
@@ -466,7 +532,7 @@ const FILM_SCENES = avec(HF, [
   A('come', 'gedeon', 'faille', 130, [
     [0, 'La dernière fois, j’ai dessiné les étais de la montagne !'], '', 'Les rails tordus sifflent dans la faille.', '', [1, '…'], '',
     [0, 'Cette fois, je dessine la sortie !'], '', 'Le métal retombe, inerte, dans la poussière.', '',
-  ], { heros: HF, pv: [2.4, 2.4], ...VN }),
+  ], { gagnant: 0, heros: HF, pv: [2.4, 2.4], ...VN }),
   S(['come', 'gedeon'], 'faille', [
     R('large', 5, 'Gédéon s’effondre. Ses yeux retrouvent leur couleur de rouille.', { fx: 'flash', ...so(1) }),
     D(1, 'face1', 5, 'Le petit à la craie… Je te dois une montagne, on dirait.', so(1)),
@@ -483,7 +549,7 @@ const FILM_SCENES = avec(HF, [
   ], { heros: HF }),
   A('wilhelmine', 'ombeline', 'lanternes', 140, [
     'La lanterne contre l’ombre.', '', [0, 'Une flamme, même petite, fait toujours une ombre plus petite qu’elle.'], '', [1, '…'], '', 'Le canal se rallume, une lanterne après l’autre.', '',
-  ], { niveaux: [2, 1], pv: [2.2, 2.2], ...VN }),
+  ], { gagnant: 0, niveaux: [2, 1], pv: [2.2, 2.2], ...VN }),
   S(['come', 'fergus'], 'marche', [
     R('titre', 7, 'Port-Lanterne. La marée monte, blanche. Elle avale les quais, les barques, les noms des bateaux.', { ...ca, heros: HF }),
     R('approche1', 5, 'Fergus est debout dans l’eau. Il n’a pas l’air de la sentir.', { ...en(1), vide: [false, true] }),
@@ -494,7 +560,7 @@ const FILM_SCENES = avec(HF, [
   A('come', 'fergus', 'marche', 160, [
     [1, 'Chaque vague emporte un peu plus.'], '', [0, 'Alors je dessine un peu plus vite que chaque vague !'], '', 'La marée blanche cogne contre les murs de craie.', '',
     [1, 'Petit… ?'], '', [0, 'Je suis là, Fergus. Remonte !'], '', 'L’eau reprend sa couleur, du bleu au vert.', '',
-  ], { heros: HF, pv: [2.6, 2.6], ...VN }),
+  ], { gagnant: 0, heros: HF, pv: [2.6, 2.6], ...VN }),
   S(['come', 'fergus'], 'marche', [
     R('large', 5, 'La marée redescend. Les noms des bateaux reviennent, lettre par lettre.', { fx: 'flash', ...so(1) }),
     D(1, 'face1', 5, 'Tes dessins ont tenu face à la vague. Deux fois, maintenant. Je commence à y croire.', so(1)),
@@ -510,7 +576,7 @@ const FILM_SCENES = avec(HF, [
   ], { vide: [false, true] }),
   A('cyprien', 'silas', 'marche', 140, [
     'Les corbeaux contre la fumée.', '', [0, 'Mes corbeaux voient à travers n’importe quel brouillard !'], '', [1, '…'], '', 'Le port retrouve ses couleurs, toit après toit.', '',
-  ], { niveaux: [2, 1], pv: [2.2, 2.2], ...VN }),
+  ], { gagnant: 0, niveaux: [2, 1], pv: [2.2, 2.2], ...VN }),
   // ---------------- Brume-Haute ----------------
   S(['come', 'theo'], 'toits', [
     R('ciel', 7, 'Sur les toits de Brume-Haute, le vent siffle. Le même air moqueur. Mais plus froid.', { vide: [false, true] }),
@@ -520,7 +586,7 @@ const FILM_SCENES = avec(HF, [
   ], { vide: [false, true] }),
   A('come', 'theo', 'toits', 120, [
     [0, 'Cette fois, je n’ai pas besoin d’aller vite.'], '', 'Les tuiles volent, comme la première nuit.', '', [1, 'Trop… lent… l’artiste…'], '', [0, 'Je vise juste, Théo. Comme avant.'], '',
-  ], { heros: HF, pv: [2.4, 2.4], ...VN }),
+  ], { gagnant: 0, heros: HF, pv: [2.4, 2.4], ...VN }),
   S(['come', 'theo'], 'toits', [
     R('large', 5, 'La bourrasque retombe. Théo cligne des yeux, comme au sortir d’un long rêve.', { fx: 'flash', ...so(1) }),
     D(1, 'face1', 4, 'Lacraie ? J’ai encore volé quelque chose, c’est ça ?', so(1)),
@@ -536,7 +602,7 @@ const FILM_SCENES = avec(HF, [
   A('come', 'tobias', 'village', 160, [
     [1, 'Pierre contre craie.'], '', [0, 'La craie, c’est de la pierre aussi, Tobias !'], '', 'Les menhirs sortent du sol de la place.', '',
     [1, 'Petit… ?'], '', [0, 'Rappelle-toi ! Le chapeau ! Tu m’as dit d’acheter un vrai chapeau !'], '', 'Le granit reprend sa couleur, gris, chaud, vivant.', '',
-  ], { heros: HF, pv: [2.6, 2.8], ...VN }),
+  ], { gagnant: 0, heros: HF, pv: [2.6, 2.8], ...VN }),
   S(['come', 'tobias'], 'village', [
     R('large', 5, 'Tobias pose un genou dans la poussière. Et éclate de rire, comme la première fois.', { fx: 'flash', ...so(1) }),
     D(1, 'face1', 5, 'Tu as fini par l’acheter, ce chapeau. Il te va bien.', so(1)),
@@ -546,7 +612,7 @@ const FILM_SCENES = avec(HF, [
     D(1, 'face1', 4, 'Les enfants sont vivants. Elle… il l’a effacée, petit. Il ne reste rien. Même pas son nom sur la porte.', so(1)),
     R('face0', 6, 'Côme ne dit rien. Il serre si fort la craie dorée qu’elle se fend dans sa main.', so(0)),
     D(0, 'face0', 3, 'Où est-il.'),
-    D(1, 'face1', 4, 'Dans l’atelier. Et ton amie aux papiers est avec lui.'),
+    D(1, 'face1', 5, 'Reparti vers Ivoire. Mais ton amie aux papiers est restée devant l’atelier. Elle n’est plus elle-même.'),
   ], { heros: HF }),
   S(['come', 'pernelle'], 'village', [
     R('approche1', 6, 'Devant l’atelier effacé, une silhouette. Des grues de papier tombent autour d’elle, blanches et mortes.', { ...en(1), vide: [false, true] }),
@@ -561,7 +627,7 @@ const FILM_SCENES = avec(HF, [
     [1, 'Le papier se plie. Et revient toujours.'], '', [0, 'C’est toi qui as dit ça ! C’était ta phrase !'], '', 'Les grues blanches contre la craie dorée.', '',
     [0, 'Rappelle-toi la place ! Les confettis ! Le match nul !'], '', [1, 'Le… match nul ?'], '', 'Une grue de papier, une seule, reprend sa couleur.', '',
     [0, 'J’ai gagné aux points, Pernelle !'], '', [1, 'Tu n’as gagné… à rien du tout.'], '',
-  ], { heros: HF, pv: [3, 3], ...VN }),
+  ], { gagnant: 0, heros: HF, pv: [3, 3], ...VN }),
   S(['come', 'pernelle'], 'village', [
     R('large', 6, 'Les grues se relèvent. Rouges, bleues, jaunes. Des centaines.', { fx: 'flash', ...so(1) }),
     D(1, 'face1', 4, 'Lacraie… Tu as une tête affreuse.', so(1)),
@@ -574,7 +640,7 @@ const FILM_SCENES = avec(HF, [
     D(1, 'face1', 4, 'J’ai vu Odile disparaître, Côme. J’étais là. Je n’ai rien pu faire.'),
     D(1, 'contre1', 5, 'Alors je vais le gommer. Ligne par ligne. Comme il l’a gommée, elle.'),
     D(0, 'face0', 4, '…Oui. Il va payer.'),
-    D(1, 'contre1', 4, 'Il est parti vers Ivoire. Dans son Monde Blanc. On y va ensemble.'),
+    D(1, 'contre1', 4, 'Il attend à Ivoire. Dans son Monde Blanc. On y va ensemble.'),
   ], { heros: HF }),
   // ---------------- Le Monde Blanc ----------------
   S(['come', 'nihil'], 'faille', [
@@ -589,7 +655,7 @@ const FILM_SCENES = avec(HF, [
   ], { heros: HF, vide: [false, true] }),
   A('pernelle', 'nihil', 'faille', 90, [
     [0, 'Lacraie, prépare ton Tableau ! Je gagne du temps !'], '', [1, 'Le papier aussi était blanc, avant.'], '', 'Les grues de papier tourbillonnent autour du Néant.', '',
-  ], { niveaux: [2, 1], pv: [2, 3], ...VN }),
+  ], { gagnant: 1, niveaux: [2, 1], pv: [2, 3], ...VN }),
   S(['come', 'nihil'], 'faille', [
     D(0, 'contre0', 4, 'Un trait, puis un autre. Ce que je dessine devient vrai.', { pose: { 0: 'signe' }, vide: [false, true] }),
     D(1, 'face1', 4, 'Et ce que j’efface n’a jamais existé.', { pose: { 1: 'signe' }, vide: [false, true] }),
@@ -599,20 +665,22 @@ const FILM_SCENES = avec(HF, [
   A('come', 'nihil', 'faille', 200, [
     'La bataille des Territoires.', '', [1, 'Ton tableau recule.'], '', [0, 'Pas encore !'], '', 'Le front entre les deux mondes avance, recule, tremble.', '',
     [0, 'Chaque coup pousse le Tableau !'], '', [1, 'Le Blanc finit toujours par gagner.'], '', [0, 'Pas aujourd’hui !'], '',
-  ], { heros: HF, niveaux: [1, 2], pv: [3, 3.4], regles: { jauges: [100, 100], choc: 200 }, ...VN }),
+  ], { gagnant: 1, heros: HF, niveaux: [1, 2], pv: [3, 3.4], regles: { jauges: [100, 100], choc: 200 }, ...VN }),
   S(['come', 'clarisse'], 'faille', [
     R('large', 5, 'Côme tombe. Le Monde Blanc recouvre tout. Le carnet glisse de ses mains.', { ...ko(0), heros: HF }),
     R('ciel', 6, 'Alors, au-dessus de la faille, une lumière. Le soleil d’Ivoire, qui revient.', ko(0)),
     D(1, 'approche1', 5, 'Debout, Maître des Sceaux. Tu n’as pas fait tout ce chemin pour t’arrêter à la dernière page.', { ...en(1), ...ko(0) }),
     R('large', 7, 'Derrière elle, les voix des Gardiens. Tobias, Fergus, Aldric, Isaure. Et Lucie, Cyprien, Wilhelmine.', ko(0)),
-    R('face0', 6, 'Chacun lance à Côme un bâton de craie. Gris, bleu, transparent, argenté. Et le dernier, doré.', so(0)),
+    R('face0', 6, 'Les cinq Gardiens lui lancent chacun un bâton de craie. Gris, bleu, transparent, argenté. Et le dernier, doré.', so(0)),
     D(0, 'face0', 4, 'Cinq villes. Cinq couleurs. Un seul trait.', { heros: HX }),
     D(0, 'contre0', 5, 'Grand Tableau… complet !', { fx: 'territoire0', pose: { 0: 'signe' }, heros: HX }),
   ], { heros: HF }),
-  A('come', 'nihil', 'faille', 220, [
+  A('come', 'nihil', 'faille', 260, [
     'Le Tableau complet. La pluie de craie redouble.', '', [1, 'Ces couleurs… je les avais oubliées.'], '', [0, 'Tu ne les as pas oubliées. Tu as eu peur de les revoir !'], '',
+    { t: 'Nihil frappe. Côme roule dans la poussière blanche.', chute: 0 }, [1, 'Ta maîtresse aussi est tombée comme ça. Sans un bruit.'],
+    [0, 'Ne parle pas d’elle… NE PARLE PAS D’ELLE !', { eveil: 0 }], 'La craie de Côme brûle. Ses yeux aussi.', '',
     'Chaque trait rend un peu de couleur à la faille.', '', [1, 'Arrête…'], '', [0, 'Le Dernier Trait !'], '', 'Le monde retient son souffle.', '', '',
-  ], { heros: HX, niveaux: [2, 1], pv: [3, 3], regles: { jauges: [100, 0] }, ...VN }),
+  ], { gagnant: 0, heros: HX, niveaux: [2, 1], pv: [3, 3], regles: { jauges: [100, 0] }, ...VN }),
   S(['come', 'nihil'], 'faille', [
     R('large', 6, 'Le Monde Blanc se fend, comme une coquille. Derrière, il y a des couleurs.', { fx: 'fissure', heros: HX, ...so(1), vide: [false, true] }),
     D(1, 'face1', 4, 'Alors efface-moi. C’est ton tour.', { ...so(1), vide: [false, true] }),
@@ -640,10 +708,10 @@ const FILM_SCENES = avec(HF, [
     D(1, 'contre1', 3, 'Enfin une bonne idée.'),
   ], { heros: HX }),
   A('come', 'pernelle', 'village', 110, [
-    [1, 'Cette fois, pas de match nul !'], '', [0, 'Cette fois, je gagne aux points ET pour de vrai !'], '', 'Sur le seuil de l’atelier, Maîtresse Odile les regarde. Elle sourit.', '',
-  ], { heros: HX, pv: [2.2, 2.2] }),
+    [1, 'Cette fois, pas de match nul !'], '', [0, 'Cette fois, je gagne aux points ET pour de vrai !'], '', 'Sur le seuil de l’atelier, le cercle de craie brille un peu plus fort.', '',
+  ], { gagnant: 'nul', heros: HX, pv: [2.2, 2.2] }),
   S(['come', 'pernelle'], 'village', [
-    R('large', 6, 'Le soir tombe sur Brume-Haute. Deux apprentis portent chacun un seau. Personne n’a gagné.', { heros: HX, pose: { 0: 'victoire', 1: 'victoire' } }),
+    R('large', 6, 'Le soir tombe sur Brume-Haute. Deux anciens apprentis portent chacun un seau. Personne n’a gagné.', { heros: HX, pose: { 0: 'victoire', 1: 'victoire' } }),
     R('ciel', 7, 'Quelque part, un homme aux yeux gris dessine une rivière. Une petite. Prudemment.'),
     R('titre', 8, 'FIN'),
     R('ciel', 6, 'SCEAU — La Nuit sans Craie. Une histoire inventée pour INSERT COIN.'),

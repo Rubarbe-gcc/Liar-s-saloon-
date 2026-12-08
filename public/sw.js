@@ -10,7 +10,7 @@
  * plus cher qu'une poignée de millisecondes de latence.
  */
 
-const VERSION = 'v245';
+const VERSION = 'v246';
 const CACHE = `insert-coin-${VERSION}`;
 
 /** Coquille de l'application : tout ce qu'il faut pour jouer hors connexion. */
@@ -224,10 +224,10 @@ const SHELL = [
   '/games/sceau/js/apercu3d.js',
   '/games/sceau/js/apercu-arene.js',
   '/games/sceau/js/cinematique.js',
-  '/games/sceau/js/voyage-ui.js',
   '/games/sceau/js/cinema-ui.js',
   '/games/sceau/js/manga.js',
   '/games/sceau/js/cris.js',
+  '/games/sceau/js/voix-cine.js',
   '/games/sceau/js/arcade.js',
   '/games/sceau/js/voix.js',
   '/games/sceau/js/effets3d.js',
@@ -239,9 +239,9 @@ const SHELL = [
   '/shared/sceau/sorts.js',
   '/shared/sceau/combat.js',
   '/shared/sceau/arenes.js',
-  '/shared/sceau/histoire.js',
   '/shared/sceau/voyage.js',
   '/shared/sceau/cinema.js',
+  '/shared/sceau/voixcine.js',
   '/shared/sceau/ia.js',
   '/games/street-combat/',
   '/games/street-combat/manifest.webmanifest',

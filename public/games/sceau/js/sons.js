@@ -44,6 +44,7 @@ export function tampon(buf, { v = 0.6, vitesse = 1, pan = 0 } = {}) {
   const p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
   if (p) { p.pan.value = pan; s.connect(g).connect(p).connect(maitre); } else s.connect(g).connect(maitre);
   s.start();
+  return s;
 }
 function env(g, t, a, d, v) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); }
 
