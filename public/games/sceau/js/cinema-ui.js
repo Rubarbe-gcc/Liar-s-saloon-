@@ -3,7 +3,7 @@
  * Onglet 🎬 en bas à droite des menus. Sauvegarde `sceau.cinema` = { vus: { film, ep1… }, reprise: { film: n° de scène } }.
  */
 
-import { EPISODES, FILM, dureeDe, avancee, episodeDispo, prochainEpisode, dateEpisode } from '../../../shared/sceau/cinema.js';
+import { EPISODES, FILM, dureeDe, avancee, episodeDispo, prochainEpisode, dateEpisode, FIN_SAISON1, SAISON2 } from '../../../shared/sceau/cinema.js';
 
 const CLE = 'sceau.cinema';
 let D = null;          // { aller, jouerScenes, conf, sonner, bruits, restaurer, son, portrait, SORCIER }
@@ -42,13 +42,15 @@ function rendre() {
   const cartes = EPISODES.map((e) => {
     const dispo = episodeDispo(e.n, j), vu = s.vus[`ep${e.n}`];
     const r = s.reprise[`ep${e.n}`];
-    const tete = e.scenes.find((x) => x.combat)?.acteurs || ['come'];
-    return `<button class="cep${dispo ? '' : ' verrou'}${vu ? ' vu' : ''}" data-voir="ep${e.n}" data-depart="${r || 0}"${dispo ? '' : ' disabled'}>
+    const tete = e.scenes.find((x) => x.combat && x.acteurs.every((a) => D.SORCIER[a]))?.acteurs || ['come'];
+    const titreSaison = e.n === 1 ? '<div class="cep-saison">Saison 1 · Le Voyage des Cinq Pages</div>' : '';
+    return `${titreSaison}<button class="cep${dispo ? '' : ' verrou'}${vu ? ' vu' : ''}" data-voir="ep${e.n}" data-depart="${r || 0}"${dispo ? '' : ' disabled'}>
       <span class="cep-num">${e.n}</span><span class="cep-faces">${tete.map((id) => D.portrait(D.SORCIER[id], 40)).join('')}</span>
       <span class="cep-txt"><b>${e.titre}</b><small>${e.resume}</small><em>${dispo ? `${duree(dureeDe(e.scenes))}${vu ? ' · ✓ vu' : ' · Nouveau'}${r ? ' · ⏯ en cours' : ''}` : `🔒 ${dateFr(dateEpisode(e.n))}`}</em></span>
       <span class="cep-go">${dispo ? '▶' : '🔒'}</span></button>`;
   });
   const p = prochainEpisode(j);
+  if (p.n > FIN_SAISON1 && !EPISODES.some((e) => e.n > FIN_SAISON1)) cartes.push(`<div class="cep-saison">Saison 2 · La Cité d’Ivoire · ${dateFr(SAISON2)}</div>`);
   cartes.push(`<div class="cep bientot"><span class="cep-num">${p.n}</span><span class="cep-txt"><b>${p.titre || 'Épisode ' + p.n}</b><small>${p.resume || 'La suite des Carnets de Côme.'}</small><em>Bientôt · ${dateFr(p.date)}</em></span><span class="cep-go">⏳</span></div>`);
   $('cinema-episodes').innerHTML = cartes.join('');
   majOnglet();

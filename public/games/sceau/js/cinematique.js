@@ -54,6 +54,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
   // crash (zoom brutal), affrontement (les deux face à face, caméra au sol, grand angle).
   // k : le plan, i : le personnage, u : l'avancée du plan (0 à 1), a0 : un angle de départ, vite : tourbillon rapide.
   function planAnime(k, i, u, P, mm, a0, vite = true) {
+    if (!P[i]) i = 0;   // (à plusieurs, une cible hors du duo filmé : on revient au héros)
     const c = mm.c[i] || mm.c[0];
     const face = V(c.fx, 0, c.fy).normalize(), cote = V(-face.z, 0, face.x);
     const tete = P[i].clone().add(V(0, 1.55, 0)), yeux = tete.clone().add(V(0, 0.1, 0));
@@ -109,7 +110,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     if (k === 'plongee') return { voulu: mil.clone().add(V(Math.cos(dir.a0) * 3, d * 0.8 + 10 - u * 2, Math.sin(dir.a0) * 3)), vise: mil.clone(), fov: 50, vif };
     if (k === 'affrontement') return { ...planAnime(k, 0, u, P, mm, dir.a0), vif };
     { const pa = planAnime(k, dir.cible, u, P, mm, dir.a0); if (pa) return { ...pa, vif }; }
-    if (k === 'impact') { const c = dir.cible; return { voulu: tete(c).addScaledVector(cote(c), 2.3).addScaledVector(face(c), 1.6).add(V(0, 0.1, 0)), vise: tete(c).add(V(0, -0.2, 0)), fov: 36 - u * 6, vif, roulis: 0.2 }; }
+    if (k === 'impact') { const c = P[dir.cible] ? dir.cible : 1; return { voulu: tete(c).addScaledVector(cote(c), 2.3).addScaledVector(face(c), 1.6).add(V(0, 0.1, 0)), vise: tete(c).add(V(0, -0.2, 0)), fov: 36 - u * 6, vif, roulis: 0.2 }; }
     return null;   // « suivi » : la caméra du jeu
   }
   const grosPlan = (e, duree, suite = null) => filmer('impact', duree, e, 3, suite);

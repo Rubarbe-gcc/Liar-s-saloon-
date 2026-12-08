@@ -931,9 +931,12 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
   assert.deepEqual(rates, [], 'le perdant tombe à la fin de la scène');
   definirHeros(nouveauProfil());
   // Un épisode par samedi après les trois premiers.
-  assert.ok(episodeDispo(1, '2026-12-07') && !episodeDispo(4, '2026-12-11') && episodeDispo(4, '2026-12-12') && !episodeDispo(5, '2026-12-30'));
+  assert.ok(episodeDispo(1, '2026-12-07') && !episodeDispo(4, '2026-12-11') && episodeDispo(4, '2026-12-12') && !episodeDispo(5, '2026-12-18') && episodeDispo(5, '2026-12-19'));
   assert.equal(dateEpisode(5), '2026-12-19');
-  assert.equal(prochainEpisode('2026-12-07').n, 5);
+  // Saison 1 : 10 épisodes (le dernier le 23/01/2027) ; saison 2 deux semaines plus tard.
+  assert.equal(EPISODES.length, 10); assert.equal(dateEpisode(10), '2027-01-23'); assert.ok(!episodeDispo(10, '2027-01-22') && episodeDispo(10, '2027-01-23'));
+  assert.equal(dateEpisode(11), '2027-02-06'); assert.equal(dateEpisode(12), '2027-02-13');
+  assert.deepEqual([prochainEpisode('2026-12-07').n, prochainEpisode('2026-12-07').date], [11, '2027-02-06']);
   // La bataille : celui qui est en retard pousse plus fort (on peut la retourner).
   const m = creerCombat({ sorciers: ['ysolde', 'corentin'], controles: ['humain', 'humain'], graine: 2 });
   m.phase = 'combat';

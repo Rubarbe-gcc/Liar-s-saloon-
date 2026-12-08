@@ -44,6 +44,7 @@ export const CASTING = {
   barnabe: { voix: 'Alnilam', style: 'mécanicien d\'animé doublé en français, bourru, franc' },
   salome: { voix: 'Kore', style: 'sorcière du sel d\'animé doublée en français, sévère, droite' },
   philemon: { voix: 'Algieba', style: 'alchimiste d\'animé doublé en français, rusé, rapide' },
+  odile: { voix: 'Sulafat', style: 'vieille maîtresse sorcière d\'animé doublée en français, voix douce, ferme et chaleureuse', sansCris: true },
   // Les sbires du Cinéma (masqués, sans cris de combat).
   brumeux: { voix: 'Algenib', style: 'homme de main masqué d\'animé doublé en français, voix étouffée et sifflante', sansCris: true },
   chefbrume: { voix: 'Schedar', style: 'capitaine des hommes de main d\'animé doublé en français, cruel, sûr de lui', sansCris: true },

@@ -474,6 +474,7 @@ select.arenes:focus { outline: 2px solid #b9a8ff; }
 .cep:hover:not(:disabled) { border-color: #bfe6ff; }
 .cep.vu { opacity: .8; } .cep.verrou, .cep.bientot { opacity: .55; cursor: default; grid-template-columns: 44px 1fr 32px; }
 .cep-num { font-size: 26px; font-weight: 800; color: #bfe6ff; text-align: center; }
+.cep-saison { margin: 8px 2px 0; font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #ffd98a; }
 .cep-faces { display: flex; } .cep-faces svg { margin-left: -10px; } .cep-faces svg:first-child { margin-left: 0; }
 .cep-txt b { display: block; } .cep-txt small { display: block; opacity: .75; margin: 2px 0; line-height: 1.35; } .cep-txt em { font-style: normal; font-size: 13px; color: #ffd27a; }
 .cep-go { font-size: 20px; text-align: center; }

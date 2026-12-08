@@ -45,7 +45,7 @@ export function crier(e, id, k, { chance = 1, v = 0.55 } = {}) {
 /** Les cris d'une liste d'événements du combat (vrais combats et Cinéma). */
 export function crisDe(evs, m) {
   for (const ev of evs) {
-    const id = (j) => m.c[j]?.kind === 'boss' || m.c[j]?.sbire ? null : m.c[j]?.id;   // les sbires masqués ne crient pas avec la voix d'un autre
+    const id = (j) => m.c[j]?.kind === 'boss' || m.c[j]?.sbire || m.c[j]?.nomCine ? null : m.c[j]?.id;   // les sbires masqués ne crient pas avec la voix d'un autre
     switch (ev.type) {
       case 'entree': case 'manche': precharger(m.c.map((c) => c.id)); break;
       case 'frappe': crier(ev.joueur, id(ev.joueur), ev.n >= 3 ? 'fort' : 'attaque', { chance: ev.n >= 3 ? 0.8 : 0.45 }); break;
