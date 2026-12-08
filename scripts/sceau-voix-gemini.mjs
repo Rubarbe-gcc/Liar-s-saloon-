@@ -7,7 +7,8 @@
  *   node scripts/sceau-voix-gemini.mjs --essai      (3 répliques pour écouter d'abord)
  *   node scripts/sceau-voix-gemini.mjs              (tout ; on peut le relancer : il reprend où il s'est arrêté)
  *
- * Options : --essai, --max=N (au plus N répliques ce coup-ci), --modele=<id>, --attendre (à la limite du jour, attend et reprend tout seul).
+ * Après les répliques, il enregistre les cris de combat de chaque personnage (voixcine.js, CRIS), avec la même voix.
+ * Options : --essai, --sans-cris, --max=N (au plus N répliques ce coup-ci), --modele=<id>, --attendre (à la limite du jour, attend et reprend tout seul).
  * Le plus simple : double-cliquer sur scripts/Voix SCEAU.cmd (demande la clé une fois, puis tourne jusqu au bout).
  * Sortie : public/games/sceau/voix-cine/<cle>.mp3 et liste.json (lu par le jeu).
  * Le WAV d'origine est gardé dans scripts/voix-sceau/wav/ (pas envoyé sur le site).
@@ -17,7 +18,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Mp3Encoder } from '@breezystack/lamejs';
 import { FILM, EPISODES } from '../public/shared/sceau/cinema.js';
-import { repliques, castingDe, emotionDe } from '../public/shared/sceau/voixcine.js';
+import { repliques, castingDe, emotionDe, crisAEnregistrer, JEU_CRIS } from '../public/shared/sceau/voixcine.js';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const SORTIE = path.join(ICI, '..', 'public', 'games', 'sceau', 'voix-cine');
@@ -34,7 +35,7 @@ fs.mkdirSync(WAV, { recursive: true });
 const liste = new Set(fs.existsSync(LISTE) ? JSON.parse(fs.readFileSync(LISTE, 'utf8')) : []);
 const sauver = () => fs.writeFileSync(LISTE, JSON.stringify([...liste].sort()));
 
-let toutes = repliques([FILM.scenes, ...EPISODES.map((e) => e.scenes)]);
+let toutes = [...repliques([FILM.scenes, ...EPISODES.map((e) => e.scenes)]), ...(arg('sans-cris') ? [] : crisAEnregistrer())];
 if (arg('essai')) {
   const un = (id) => toutes.find((r) => r.id === id && /!/.test(r.texte)) || toutes.find((r) => r.id === id);
   toutes = [un('recit'), un('come'), un('pernelle')].filter(Boolean);
@@ -52,10 +53,13 @@ function attenteJusquaReset() {
 let modele = 0;
 
 /** Une demande à Gemini : une réplique seule, ou un lot de répliques du même personnage séparées par de longs silences. */
-async function dire(id, textes) {
+async function dire(id, textes, cris = null) {
   const c = castingDe(id);
   const seul = textes.length === 1;
-  const style = seul
+  const style = cris
+    ? (seul ? `${c.style}. ${JEU_CRIS[cris[0]]} : un cri de combat d'animé, pas un mot.`
+      : `${c.style}. Pas des mots : des cris de combat d'animé, très expressifs. Dans l'ordre : ${cris.map((k, i) => `${i + 1}) ${JEU_CRIS[k]}`).join(' ; ')}. Un long silence entre chaque cri.`)
+    : seul
     ? `${c.style}. Cette réplique : ${emotionDe(textes[0])}. En français.`
     : `${c.style}. Jeu très expressif de doublage d'animé : chaque réplique avec sa propre émotion (criée quand elle finit par « ! », à voix basse quand elle finit par « … »). Un long silence entre chaque réplique. En français.`;
   const corps = {
@@ -197,7 +201,8 @@ function decouper(wav, textes) {
 // Les lots : les répliques d'un même personnage, au plus LOT répliques et 900 lettres par demande.
 const LOT = Math.max(1, +val('lot', 20));
 const parPerso = new Map();
-for (const r of aFaire) { if (!parPerso.has(r.id)) parPerso.set(r.id, []); parPerso.get(r.id).push(r); }
+// Les cris d'un personnage forment leurs propres lots (un autre jeu d'acteur que ses répliques).
+for (const r of aFaire) { const k = r.cri ? `${r.id}#cris` : r.id; if (!parPerso.has(k)) parPerso.set(k, []); parPerso.get(k).push(r); }
 const file = [];
 for (const lignes of parPerso.values()) {
   let lot = [], lettres = 0;
@@ -220,7 +225,7 @@ while (file.length) {
   process.stdout.write(`[${++faits}] ${lot[0].id} : ${lot.length} réplique${lot.length > 1 ? 's' : ''} (« ${lot[0].texte.slice(0, 40)}… ») `);
   try {
     const wavF = lot.length === 1 && path.join(WAV, `${lot[0].cle}.wav`);
-    const wav = wavF && fs.existsSync(wavF) ? fs.readFileSync(wavF) : await dire(lot[0].id, lot.map((r) => r.texte));
+    const wav = wavF && fs.existsSync(wavF) ? fs.readFileSync(wavF) : await dire(lot[0].id, lot.map((r) => r.texte), lot[0].cri ? lot.map((r) => r.cri) : null);
     if (lot.length === 1) garder(lot[0], wav);
     else {
       const morceaux = decouper(wav, lot.map((r) => r.texte));
@@ -245,4 +250,4 @@ while (file.length) {
   await pause(1500);
 }
 sauver();
-console.log(`\nFini : ${liste.size} répliques en tout dans voix-cine/.`);
+console.log(`\nFini : ${liste.size} répliques et cris en tout dans voix-cine/.`);

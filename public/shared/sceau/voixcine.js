@@ -80,3 +80,29 @@ export function repliques(listeScenes) {
   }
   return [...vu.values()];
 }
+
+/* ---------------- Les cris de combat ---------------- */
+/**
+ * Les cris des combats (élan, gros cri, douleur, K.O., saut), enregistrés avec la voix de chaque
+ * personnage, la même que dans le Cinéma (le script les fait après les répliques). Fichiers :
+ * voix-cine/<cleCri>.mp3. Changer un cri change sa clé : relancer le script.
+ */
+export const CRIS = {
+  attaque: ['Ha !', 'Hyah !', 'Tah !'],
+  fort: ['Haaaaaaa !', 'Ooraaaah !'],
+  mal: ['Agh !', 'Nngh !'],
+  ko: ['Aaaaargh…'],
+  saut: ['Hop !'],
+};
+/** Le jeu d'acteur de chaque famille de cris (donné à Gemini, pas prononcé). */
+export const JEU_CRIS = {
+  attaque: 'cri bref et sec en portant un coup',
+  fort: 'énorme cri de rage, à pleins poumons, en lâchant son attaque la plus forte',
+  mal: 'cri de douleur, il vient d\'être touché',
+  ko: 'long râle de défaite, il s\'effondre',
+  saut: 'petit cri d\'élan en sautant',
+};
+export const cleCri = (id, k, i) => cleVoix(id, `cri|${k}|${CRIS[k][i]}`);
+/** Tous les cris à enregistrer : chaque personnage du casting (le narrateur excepté). */
+export const crisAEnregistrer = (ids = Object.keys(CASTING).filter((k) => k !== 'recit')) =>
+  ids.flatMap((id) => Object.entries(CRIS).flatMap(([k, l]) => l.map((texte, i) => ({ cle: cleCri(id, k, i), id, texte, cri: k }))));

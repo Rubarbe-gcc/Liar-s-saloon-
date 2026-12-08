@@ -30,6 +30,9 @@ function tampon(cle) {
   return tampons.get(cle);
 }
 
+/** Le son d'une clé enregistrée (Promise<AudioBuffer|null>), ou null si elle n'est pas dans la liste (après preparer). */
+export const charger = (cle) => (liste?.has(cle) ? tampon(cle) : null);
+
 const cleDe = (scene, plan) => (plan?.t ? cleVoix(parleur(scene, plan), plan.t) : null);
 
 /** Charge à l'avance les prochaines répliques (n plans). */

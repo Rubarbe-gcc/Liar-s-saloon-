@@ -1,74 +1,47 @@
 /**
- * SCEAU — les cris des sorciers (voix enregistrées, comme dans un animé) :
- * élan des coups, gros cris (Fêlure, signe, technique secrète), douleur, K.O., saut.
- * Trois voix (packs gratuits, voir sons/cris/credits.txt) : a et b (hommes), f (femmes),
- * accordées à chaque sorcier par la hauteur de son profil (voix.js).
+ * SCEAU — les cris des sorciers (élan des coups, gros cris, douleur, K.O., saut), comme dans un animé.
+ * Chacun crie avec SA voix, celle du Cinéma : les cris sont enregistrés avec Gemini par
+ * scripts/sceau-voix-gemini.mjs (CRIS de shared/sceau/voixcine.js) et rangés dans voix-cine/.
+ * Un sorcier dont les cris ne sont pas encore enregistrés reste muet (plus de packs de voix étrangères).
  */
 
 import * as S from './sons.js';
-import { PROFILS } from './voix.js';
+import * as voixCine from './voix-cine.js';
+import { CRIS, cleCri } from '../../../shared/sceau/voixcine.js';
 
-const NOMBRE = {
-  a: { attaque: 10, fort: 5, mal: 9, ko: 3, saut: 6, ext: 'wav' },
-  b: { attaque: 12, fort: 8, mal: 12, ko: 6, saut: 5, ext: 'mp3' },
-  f: { attaque: 5, fort: 2, mal: 3, ko: 0, saut: 4, ext: 'wav' },
-};
-const URL_CRIS = new URL('../sons/cris/', import.meta.url);
-const tampons = {};          // tampons[voix][famille] = [AudioBuffer…]
-const enCours = {};
+const tampons = {};          // tampons[id][famille] = [AudioBuffer…]
 const dernier = [0, 0];      // le dernier cri de chaque combattant (secondes)
-const HOMMES = Object.keys(PROFILS).filter((id) => !PROFILS[id].f);
 
-function voixDe(id) {
-  const p = PROFILS[id];
-  if (!p) return null;
-  const v = p.f ? 'f' : HOMMES.indexOf(id) % 2 ? 'b' : 'a';
-  // Plus haut = un peu plus aigu, sans tomber dans la voix de souris.
-  const vitesse = Math.max(0.84, Math.min(1.14, 1 + (p.hauteur - 1) * (p.f ? 0.3 : 0.22)));
-  return { v, vitesse };
-}
-
-function charger(v) {
-  const ctx = S.contexte();
-  if (!ctx || enCours[v]) return;
-  enCours[v] = true;
-  tampons[v] = {};
-  const n = NOMBRE[v];
-  for (const k of ['attaque', 'fort', 'mal', 'ko', 'saut']) {
-    tampons[v][k] = [];
-    for (let i = 1; i <= n[k]; i++) {
-      fetch(new URL(`${v}/${k}${i}.${n.ext}`, URL_CRIS))
-        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject()))
-        .then((b) => ctx.decodeAudioData(b))
-        .then((buf) => tampons[v][k].push(buf))
-        .catch(() => {});
+function charger(id) {
+  if (!id || tampons[id] || !S.contexte()) return;
+  const t = (tampons[id] = {});
+  voixCine.preparer().then(() => {
+    for (const [k, l] of Object.entries(CRIS)) {
+      t[k] = [];
+      l.forEach((_, i) => voixCine.charger(cleCri(id, k, i))?.then((buf) => buf && t[k].push(buf)));
     }
-  }
+  });
 }
 
-/** À l'entrée en scène : charge les voix des combattants. */
-export function precharger(ids) {
-  for (const id of ids) { const d = voixDe(id); if (d) charger(d.v); }
-}
+/** À l'entrée en scène : charge les cris des combattants. */
+export function precharger(ids) { for (const id of ids) charger(id); }
 
 /** Un cri du combattant `e` (0 ou 1), sorcier `id`, famille k. */
 export function crier(e, id, k, { chance = 1, v = 0.55 } = {}) {
-  if (!S.estActif() || Math.random() > chance) return;
-  const d = voixDe(id);
+  if (!S.estActif() || !id || Math.random() > chance) return;
   const ctx = S.contexte();
-  if (!d || !ctx) return;
-  if (!tampons[d.v]) { charger(d.v); return; }
-  let liste = tampons[d.v][k];
-  if (!liste?.length) liste = k === 'ko' ? tampons[d.v].mal : k === 'fort' ? tampons[d.v].attaque : null;
+  if (!ctx) return;
+  if (!tampons[id]) { charger(id); return; }
+  let liste = tampons[id][k];
+  if (!liste?.length) liste = k === 'ko' ? tampons[id].mal : k === 'fort' ? tampons[id].attaque : null;
   if (!liste?.length) return;
   const t = ctx.currentTime;
   const prioritaire = k === 'ko' || k === 'fort';
   if (!prioritaire && t - (dernier[e] || 0) < 0.32) return;
   dernier[e] = t;
   const buf = liste[Math.floor(Math.random() * liste.length)];
-  S.tampon(buf, { v: k === 'fort' || k === 'ko' ? v * 1.25 : v, vitesse: d.vitesse * (0.97 + Math.random() * 0.06), pan: e ? 0.25 : -0.25 });
+  S.tampon(buf, { v: k === 'fort' || k === 'ko' ? v * 1.25 : v, vitesse: 0.98 + Math.random() * 0.04, pan: e ? 0.25 : -0.25 });
 }
-
 /** Les cris d'une liste d'événements du combat (vrais combats et Cinéma). */
 export function crisDe(evs, m) {
   for (const ev of evs) {
