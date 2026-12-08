@@ -861,14 +861,18 @@ test('le Voyage de Côme : villes, boutiques, sorts, dojo, Territoire du héros'
 });
 
 test('le Cinéma : la série et le film sont valides, les scènes d’action tournent, le Choc se rattrape', async () => {
-  const { EPISODES, FILM, dureeDe, episodeDispo, prochainEpisode, dateEpisode } = await import('../public/shared/sceau/cinema.js');
+  const { EPISODES, FILM, FILM1, FILMS, filmDispo, dureeDe, episodeDispo, prochainEpisode, dateEpisode } = await import('../public/shared/sceau/cinema.js');
   const { areneValide } = await import('../public/shared/sceau/arenes.js');
   const { definirHeros, nouveauProfil } = await import('../public/shared/sceau/voyage.js');
   const C2 = await import('../public/shared/sceau/cinema.js');
   const CAMS = new Set(['titre', 'large', 'ciel', 'deux', 'jeu', 'face0', 'face1', 'dos0', 'dos1', 'contre0', 'contre1', 'approche0', 'approche1', 'affrontement', ...['yeux', 'bas', 'tour', 'zenith', 'vertigo', 'crash'].flatMap((k) => [k + 0, k + 1])]);
   assert.ok(EPISODES.length >= 3);
-  assert.ok(dureeDe(FILM.scenes) >= 3600, 'le film dure au moins une heure');
-  for (const o of [FILM, ...EPISODES]) {
+  assert.ok(dureeDe(FILM1.scenes) >= 3600, 'le film 1 dure au moins une heure');
+  assert.ok(dureeDe(FILM.scenes) >= 6900, 'le film final dure près de deux heures');
+  assert.equal(FILM1.date, '2027-01-30'); assert.equal(FILM.date, '2027-05-15'); assert.equal(dateEpisode(22), '2027-04-24');
+  assert.ok(!filmDispo(FILM1, '2027-01-29') && filmDispo(FILM1, '2027-01-30') && !filmDispo(FILM, '2027-05-14'));
+  assert.deepEqual(FILMS.map((f) => f.id), ['film1', 'film']);
+  for (const o of [...FILMS, ...EPISODES]) {
     for (const sc of o.scenes) {
       for (const id of [...C2.distribuer(sc).ids, ...(sc.combat?.avec || []).map((x) => C2.idDe(x.qui))]) assert.ok(SORCIER[id], `${o.titre} : ${id}`);
       assert.ok(areneValide(sc.arene), `${o.titre} : arène ${sc.arene}`);
@@ -887,7 +891,7 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
   const { arbitre, debutFinale, rangTerritoire, distribuer, renforcer } = await import('../public/shared/sceau/cinema.js');
   const { camp } = await import('../public/shared/sceau/combat.js');
   const rates = [], chutes = [];
-  for (const o of [FILM, ...EPISODES]) {
+  for (const o of [...FILMS, ...EPISODES]) {
     o.scenes.forEach((sc, i) => {
       if (!sc.combat) return;
       const g = sc.combat.gagnant, nom = `${o.titre} : scène ${i}`;

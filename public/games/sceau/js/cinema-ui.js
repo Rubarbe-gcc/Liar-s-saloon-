@@ -1,9 +1,9 @@
 /**
- * SCEAU — l'écran Cinéma : le film « La Nuit sans Craie » et la série « Les Carnets de Côme » (un épisode chaque samedi).
- * Onglet 🎬 en bas à droite des menus. Sauvegarde `sceau.cinema` = { vus: { film, ep1… }, reprise: { film: n° de scène } }.
+ * SCEAU — l'écran Cinéma : les deux films (« Le Pacte de Fumée » après la saison 1, « La Nuit sans Craie » après la saison 2) et la série « Les Carnets de Côme » (un épisode chaque samedi).
+ * Onglet 🎬 en bas à droite des menus. Sauvegarde `sceau.cinema` = { vus: { film1, film, ep1… }, reprise: { film: n° de scène } }.
  */
 
-import { EPISODES, FILM, dureeDe, avancee, episodeDispo, prochainEpisode, dateEpisode, FIN_SAISON1, SAISON2 } from '../../../shared/sceau/cinema.js';
+import { EPISODES, FILMS, filmDispo, dureeDe, avancee, episodeDispo, prochainEpisode, dateEpisode, FIN_SAISON1, SAISON2 } from '../../../shared/sceau/cinema.js';
 
 const CLE = 'sceau.cinema';
 let D = null;          // { aller, jouerScenes, conf, sonner, bruits, restaurer, son, portrait, SORCIER }
@@ -22,7 +22,7 @@ const duree = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.round
 /** Les épisodes sortis et pas encore vus (pour la pastille de l'onglet). */
 function nouveautes() {
   const s = lire();
-  return EPISODES.filter((e) => episodeDispo(e.n, jour()) && !s.vus[`ep${e.n}`]).length + (s.vus.film ? 0 : 1);
+  return EPISODES.filter((e) => episodeDispo(e.n, jour()) && !s.vus[`ep${e.n}`]).length + FILMS.filter((f) => filmDispo(f, jour()) && !s.vus[f.id]).length;
 }
 
 export function majOnglet() {
@@ -33,11 +33,16 @@ export function majOnglet() {
 
 function rendre() {
   const s = lire();
-  const dF = dureeDe(FILM.scenes);
-  const rep = s.reprise.film;
-  $('cinema-film').innerHTML = `<div class="cf-affiche"><small>Le film</small><b>${FILM.titre}</b><i>SCEAU</i></div>
-    <div class="cf-texte"><p>${FILM.resume}</p><p class="cf-info">${duree(dF)} · ${FILM.scenes.filter((x) => x.combat).length} combats${s.vus.film ? ' · ✓ vu' : ''}</p>
-    <div class="cf-boutons"><button class="btn" data-voir="film" data-depart="0">▶ ${s.vus.film ? 'Revoir' : 'Regarder'}</button>${rep ? `<button class="btn" data-voir="film" data-depart="${rep}">⏯ Reprendre (${Math.round(avancee(FILM.scenes, rep, 0, 0) * 100)} %)</button>` : ''}</div></div>`;
+  const j0 = jour();
+  $('cinema-film').innerHTML = FILMS.map((f) => {
+    const dispo = filmDispo(f, j0), vu = s.vus[f.id], rep = s.reprise[f.id];
+    const boutons = dispo
+      ? `<button class="btn" data-voir="${f.id}" data-depart="0">▶ ${vu ? 'Revoir' : 'Regarder'}</button>${rep ? `<button class="btn" data-voir="${f.id}" data-depart="${rep}">⏯ Reprendre (${Math.round(avancee(f.scenes, rep, 0, 0) * 100)} %)</button>` : ''}`
+      : `<button class="btn" disabled>🔒 Au cinéma le ${dateFr(f.date)}</button>`;
+    return `<div class="cfilm${dispo ? '' : ' verrou'}"><div class="cf-affiche"><small>${f.id === 'film' ? 'Le film final' : 'Film 1'}</small><b>${f.titre}</b><i>SCEAU</i></div>
+    <div class="cf-texte"><p>${f.resume}</p><p class="cf-info">${duree(dureeDe(f.scenes))} · ${f.scenes.filter((x) => x.combat).length} combats${vu ? ' · ✓ vu' : dispo ? ' · Nouveau' : ''}</p>
+    <div class="cf-boutons">${boutons}</div></div></div>`;
+  }).join('');
   const j = jour();
   const cartes = EPISODES.map((e) => {
     const dispo = episodeDispo(e.n, j), vu = s.vus[`ep${e.n}`];
@@ -64,11 +69,12 @@ export function ouvrirCinema(depuis) {
 
 /** Regarde le film ('film') ou un épisode ('ep2'), à partir de la scène `depart`. */
 export function regarder(id, depart = 0) {
-  const oeuvre = id === 'film' ? FILM : EPISODES.find((e) => `ep${e.n}` === id);
+  const film = FILMS.find((f) => f.id === id);
+  const oeuvre = film || EPISODES.find((e) => `ep${e.n}` === id);
   if (!oeuvre || lecteur) return null;
   D.son.reveiller?.();   // le son ne démarre qu'après un clic : sans ça, le film restait muet
   const scenes = oeuvre.scenes;
-  const titre = id === 'film' ? { petit: 'SCEAU · le film', grand: FILM.titre } : { petit: `Les Carnets de Côme · épisode ${oeuvre.n}`, grand: oeuvre.titre };
+  const titre = film ? { petit: film.petit, grand: film.titre } : { petit: `Les Carnets de Côme · épisode ${oeuvre.n}`, grand: oeuvre.titre };
   const premiere = Math.max(0, Math.min(scenes.length - 1, depart | 0));
   lecteur = D.jouerScenes(scenes, {
     titre: premiere === 0 ? titre : null, arene: scenes[0].arene, qualite: D.conf.qualite, sonner: D.sonner, bruits: D.bruits, restaurer: D.restaurer,

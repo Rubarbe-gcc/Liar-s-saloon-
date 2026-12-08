@@ -311,11 +311,11 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     boite.style.setProperty('--c', qui ? couleurDe(qui) : '#e8e0ff');
     $('.cine-texte p').textContent = '';
     $('.suite').classList.add('cache');
-    // La musique : l'opening et le générique de fin ont leur thème (scène.bande), le reste est sans musique.
+    // La musique : l'opening, le générique, la bande-annonce et quelques scènes (thème d'un personnage) ont leur thème (scène.bande).
     if (scene0().bande) musique.jouer(scene0().bande); else musique.arreter();
     const saut = $('.cine-saut'), gen = scene0().gen;
     saut.classList.toggle('cache', !gen);
-    if (gen) saut.textContent = gen === 'op' ? 'Passer l’opening ⏭' : 'Passer le générique ⏭';
+    if (gen) saut.textContent = { op: 'Passer l’opening ⏭', prec: 'Passer le résumé ⏭', fin: 'Passer le générique ⏭', ba: 'Passer la bande-annonce ⏭' }[gen] || 'Passer ⏭';
     // Le générique qui défile (plan.credits).
     const cr = $('.cine-credits');
     if (plan.credits) {
@@ -325,7 +325,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     } else cr.classList.add('cache');
     // Le titre du chapitre, sur le tout premier plan, ou un carton (plan.carton = [petit, grand] : le titre de l'opening).
     const t = $('.cine-titre');
-    const carton = plan.carton || (titre && iScene === Math.max(0, scenes.findIndex((s) => s.gen !== 'op')) && iPlan === 0 ? [titre.petit, titre.grand] : null);
+    const carton = plan.carton || (titre && iScene === Math.max(0, scenes.findIndex((s) => !s.gen)) && iPlan === 0 ? [titre.petit, titre.grand] : null);
     if (carton) { t.querySelector('small').textContent = carton[0]; t.querySelector('b').textContent = carton[1]; t.classList.remove('cache'); t.classList.remove('part'); void t.offsetWidth; t.classList.add('vient'); }
     else if (!t.classList.contains('cache')) { t.classList.add('part'); }
     // Les effets d'un coup.

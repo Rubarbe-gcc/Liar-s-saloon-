@@ -1,7 +1,8 @@
 /**
  * SCEAU — la musique du Cinéma : l'opening de chaque partie de la série et le générique de fin.
  * Des thèmes originaux (aucune reprise), joués à la volée en WebAudio : batterie, basse, nappe, mélodie.
- * jouer('op1' | 'op2' | 'fin'), arreter(). Suit le bouton du son (sons.js).
+ * jouer('op1' | 'op2' | 'fin' | 'silas' | 'pernelle' | 'odile'), arreter(). Suit le bouton du son (sons.js).
+ * Les thèmes des personnages passent sous les dialogues : plus doux (vol).
  */
 
 import * as S from './sons.js';
@@ -38,6 +39,25 @@ const THEMES = {
       [96, 91, 3], [99, 94, 3], [102, 98, 2], [104, 96, 4], [108, 94, 4],
       [112, 85, 4], [116, 81, 4], [120, 76, 8],
     ],
+  },
+  // Silas : lent, grave, une mineure qui ne se résout pas ; un battement de cœur en guise de basse.
+  silas: {
+    bpm: 64, lead: 'sawtooth', batterie: null, vol: 0.5, leadV: 0.035,
+    accords: [[38, min], [34, maj], [43, min], [45, maj]],
+    melodie: [[0, 74, 6], [6, 72, 2], [8, 69, 8], [16, 70, 6], [22, 69, 2], [24, 67, 8], [32, 67, 4], [36, 69, 4], [40, 70, 4], [44, 72, 4], [48, 73, 12], [60, 69, 4]],
+  },
+  // Pernelle : vive, un peu moqueuse, et tendre au bout de la phrase.
+  pernelle: {
+    bpm: 100, lead: 'triangle', batterie: null, arpeges: true, vol: 0.5,
+    accords: [[43, maj], [40, min], [48, maj], [50, maj]],
+    melodie: [[0, 79, 2], [2, 81, 2], [4, 83, 4], [8, 81, 2], [10, 79, 2], [12, 76, 4], [16, 76, 2], [18, 79, 2], [20, 84, 4], [24, 83, 4], [28, 79, 4],
+      [32, 81, 2], [34, 83, 2], [36, 86, 4], [40, 84, 2], [42, 83, 2], [44, 81, 4], [48, 79, 8], [56, 78, 4], [60, 74, 4]],
+  },
+  // Odile : une boîte à musique, chaude et lointaine (les souvenirs).
+  odile: {
+    bpm: 76, lead: 'sine', batterie: null, arpeges: true, vol: 0.5, leadV: 0.07,
+    accords: [[48, maj], [45, min], [41, maj], [43, maj]],
+    melodie: [[0, 84, 4], [4, 88, 4], [8, 91, 8], [16, 89, 4], [20, 88, 4], [24, 84, 8], [32, 86, 4], [36, 88, 4], [40, 89, 4], [44, 91, 4], [48, 88, 12], [60, 86, 4]],
   },
   // Le générique de fin : doux, des arpèges.
   fin: {
@@ -106,7 +126,7 @@ function jouerPas(ctx, sortie, T, i, t, dc) {
   }
   // La mélodie.
   const cycle = T.accords.length * 16, j = i % cycle;
-  for (const [p, n, d] of T.melodie) if (p === j) note(ctx, sortie, t, hz(n), dc * d * 0.95, { type: T.lead, v: T.lead === 'triangle' ? 0.09 : 0.05, a: 0.012, filtre: T.lead === 'triangle' ? 0 : 3200, vibrato: d >= 4 ? 0.008 : 0 });
+  for (const [p, n, d] of T.melodie) if (p === j) note(ctx, sortie, t, hz(n), dc * d * 0.95, { type: T.lead, v: T.leadV ?? (T.lead === 'triangle' ? 0.09 : 0.05), a: 0.012, filtre: T.lead === 'triangle' ? 0 : 3200, vibrato: d >= 4 ? 0.008 : 0 });
 }
 
 /** Lance le thème k (ou le laisse s'il joue déjà). */
@@ -117,7 +137,7 @@ export function jouer(k) {
   if (!T || !ctx || !maitre || !S.estActif()) return;
   const sortie = ctx.createGain();
   sortie.gain.setValueAtTime(0.0001, ctx.currentTime);
-  sortie.gain.exponentialRampToValueAtTime(0.9, ctx.currentTime + 0.4);
+  sortie.gain.exponentialRampToValueAtTime(T.vol ?? 0.9, ctx.currentTime + 0.4);
   sortie.connect(maitre);
   const dc = 60 / T.bpm / 4;
   cour = { k, sortie, i: 0, prochain: ctx.currentTime + 0.08 };

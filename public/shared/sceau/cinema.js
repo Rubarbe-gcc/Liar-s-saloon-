@@ -276,16 +276,22 @@ const EP1 = avec(H1, [
     D(1, 'contre1', 4, 'À la fin du voyage. Et apporte des seaux.'),
     R('dos1', 6, 'Mais quand Côme se retourne, Pernelle regarde le carnet. Longtemps. Comme on regarde ce qu’on vous a volé.'),
     R('titre', 7, 'À l’aube, Côme Lacraie quitte Brume-Haute, un carnet vide sous le bras.', { pose: { 0: 'victoire', 1: 'cache' } }),
-  ]),
+  ], { bande: 'pernelle' }),
   S(['silas'], 'village', [
     R('ciel', 6, 'Sur la crête, quelqu’un regarde l’apprenti s’éloigner. De la fumée monte de ses manches, là où il n’y a pas de feu.', en(0)),
     D(0, 'yeux0', 3, 'L’apprenti d’Odile. Enfin.'),
     D(0, 'bas0', 6, 'Vingt ans que j’attends, Odile. Je vais t’enlever ce que tu aimes. Page par page.'),
-    R('ciel', 6, 'Prochain épisode : « Le canal des lanternes ».'),
-  ]),
+  ], { bande: 'silas' }),
 ]);
 
 const EP2 = avec(H2, [
+  S(['odile', 'come'], 'village', [
+    R('titre', 4, 'Il y a dix ans. Brume-Haute.'),
+    D(0, 'approche0', 5, 'Tiens ta craie comme un oiseau. Trop fort, tu l’étouffes. Trop doucement, il s’envole.', en(0)),
+    D(1, 'face1', 3, 'Elle casse tout le temps !'),
+    D(0, 'face0', 6, 'Parce que tu appuies avec ta colère. Appuie avec ton cœur. Un trait fait avec le cœur ne s’efface jamais tout à fait.'),
+    R('contre1', 4, 'Le petit Côme trace un trait. Pour la première fois, la craie ne casse pas.', { pose: { 1: 'signe' } }),
+  ], { bande: 'odile' }),
   S(['come'], 'lanternes', [
     R('titre', 7, 'Avant de quitter la montagne, Côme a affronté Tobias, le Gardien de Brume-Haute. Il a gagné sa première signature. De justesse.'),
     R('titre', 7, 'Le canal des Mille Lanternes. Trois jours de barque jusqu’à Port-Lanterne.'),
@@ -391,7 +397,6 @@ const EP2 = avec(H2, [
     D(1, 'face1', 5, 'Pas de Territoire, pas de page. Toi, tu dessines des traits. Moi, j’ai un océan.', ko(0)),
     D(0, 'face0', 3, 'Je… reviendrai.', so(0)),
     D(1, 'contre1', 4, 'Je sais. Ils reviennent tous. Peu repartent.'),
-    R('ciel', 6, 'Prochain épisode : « Sous la montagne ».'),
   ]),
 ]);
 
@@ -486,7 +491,6 @@ const EP3 = avec(H2, [
     D(0, 'face0', 4, 'Merci, Lucie. Et pardon pour tes champignons.'),
     D(1, 'contre1', 3, 'Ils repousseront. C’est ce qu’ils font de mieux.'),
     R('titre', 7, 'Au bout de la galerie, une lumière cristalline. Cristalbourg.', { pose: { 0: 'victoire', 1: 'cache' } }),
-    R('ciel', 6, 'Prochain épisode : « Le dojo des miroirs ».'),
   ], { heros: H3 }),
 ]);
 
@@ -541,6 +545,16 @@ const EP4 = avec(H3, [
     D(0, 'yeux0', 3, '…Odile.'),
     R('ciel', 5, 'Le Capitaine se dissout dans la brume. Il ne reste qu’un masque sur l’herbe.', { pose: { 1: 'cache' } }),
   ]),
+  S(['come', 'silas'], 'jardins', [
+    R('large', 5, 'Le masque sur l’herbe se met à fumer. Dans le grand miroir du jardin, la fumée dessine un visage.', en(1)),
+    D(1, 'approche1', 5, 'Bonsoir, l’apprenti. Non, je ne suis pas vraiment là. Je n’ai pas besoin d’y être.', en(1)),
+    D(0, 'face0', 3, 'Silas.'),
+    D(1, 'face1', 5, 'Tu crois qu’Odile t’a choisi parce que tu es le meilleur ?'),
+    D(1, 'face1', 7, 'Elle m’a dit les mêmes mots, un jour. « Ce sera toi, Silas. Forcément toi. » Puis le carnet est parti dans d’autres mains.'),
+    D(0, 'face0', 3, 'Tu mens.'),
+    D(1, 'bas1', 5, 'Demande-lui. Quand tu la reverras. Si tu la revois.'),
+    R('contre0', 5, 'Le miroir se brouille. Côme frappe la fumée. Il ne touche que son propre reflet.', so(0)),
+  ], { bande: 'silas' }),
   S(['come'], 'jardins', [
     R('ciel', 7, 'Côme ne dort pas. Au-dessus du jardin, le ciel de Cristalbourg est si clair qu’on voit toutes les étoiles.'),
     D(0, 'face0', 5, 'Tiens bon, Odile. J’arrive. Mais pas comme ça. Pas aussi faible.'),
@@ -567,7 +581,6 @@ const EP4 = avec(H3, [
     D(0, 'face0', 4, 'Silas marche sur Brume-Haute. Je n’ai pas le temps !'),
     D(1, 'face1', 7, 'Odile a tenu tête à bien pire que Silas. Elle tiendra une semaine. Toi, contre lui, tu ne tiendrais pas une minute.'),
     D(0, 'bas0', 3, 'Une minute. D’accord.', vi(0)),
-    R('ciel', 6, 'Prochain épisode : « La nuit des astres ».'),
   ]),
 ]);
 
@@ -631,6 +644,13 @@ const EP5 = avec(H3, [
     D(0, 'face0', 3, 'Silas était… apprenti ? Avec elle ?'),
     D(1, 'face1', 5, 'Ça, c’est à Odile de te le raconter. Pour l’instant, dessine-moi un ciel. Toute la nuit s’il le faut.'),
   ]),
+  S(['odile', 'come'], 'toits', [
+    R('ciel', 5, 'Il y a huit ans. Sur le toit de l’atelier, une nuit d’été.'),
+    D(0, 'face0', 5, 'Tu vois ces trois étoiles ? Seules, elles ne sont rien. Reliées, c’est un chariot.'),
+    D(1, 'face1', 3, 'Et celles-là ? Toutes petites ?'),
+    D(0, 'face0', 5, 'Celles-là, personne ne les a encore reliées. Un jour, ce sera toi.'),
+    R('ciel', 4, 'Le petit Côme s’endort sur le toit, le doigt encore levé vers le ciel.'),
+  ], { bande: 'odile' }),
   S(['come', 'isaure'], 'observatoire', [
     R('titre', 6, 'Toute la nuit, Côme dessine. Des points. Des traits. Les premiers s’effacent. Les suivants tiennent un peu plus.', { pose: { 0: 'signe' } }),
     R('large', 6, 'À l’aube, une petite constellation flotte au-dessus de lui. Elle ne tombe pas.', { pose: { 0: 'signe' } }),
@@ -682,8 +702,7 @@ const EP5 = avec(H3, [
     D(1, 'face1', 4, 'Une apprentie. Seule. Où est l’autre ? Celui qui a le carnet ?'),
     D(0, 'face0', 5, 'Il arrive. Et d’ici là, il faudra passer sur moi.'),
     D(1, 'bas1', 4, 'Comme tu voudras, petite.'),
-    R('ciel', 6, 'Prochain épisode : « Une minute ».'),
-  ]),
+  ], { bande: 'silas' }),
 ]);
 
 const EP6 = avec(H4, [
@@ -737,11 +756,28 @@ const EP6 = avec(H4, [
     D(0, 'face0', 3, 'Je ne vous laisse pas !'),
     D(1, 'face1', 6, 'Tu as un Tableau qui tient une minute. Moi, j’ai un Palais qui tient une nuit. Va, apprenti. Ou plutôt… va, Maître des Sceaux.'),
     R('contre0', 5, 'Côme court. Derrière lui, les miroirs du pont s’allument tous en même temps.'),
-    R('ciel', 6, 'Prochain épisode : « Marée basse ».'),
   ]),
+  S(['odile', 'silas'], 'village', [
+    R('ciel', 5, 'Brume-Haute. Troisième nuit. Contre la porte de l’atelier, Pernelle s’est enfin endormie.'),
+    R('approche1', 5, 'Silas entre sans un bruit. Dans son anneau de fumée, Odile ouvre les yeux.', en(1)),
+    D(0, 'face0', 3, 'Tu as vieilli, Silas.'),
+    D(1, 'face1', 5, 'Toi aussi. Donne-moi le carnet, Odile, et je pars ce soir. Tu ne me reverras jamais.'),
+    D(0, 'face0', 5, 'Il n’est plus à moi. Il est à un garçon qui arrive toujours en retard.'),
+    D(1, 'face1', 3, 'Il te ressemble ?'),
+    D(0, 'face0', 4, 'Il te ressemble. À toi, avant.'),
+    R('contre1', 7, 'La fumée de ses manches s’arrête. Une seconde. Silas tend la main vers l’anneau gris… puis la referme.'),
+    D(1, 'bas1', 5, 'Demain. Ou après-demain. J’ai attendu vingt ans, je peux attendre encore.'),
+  ], { bande: 'silas' }),
 ]);
 
 const EP7 = avec(H4, [
+  S(['odile', 'come'], 'village', [
+    R('titre', 4, 'Il y a six ans.'),
+    D(0, 'face0', 4, 'Côme Lacraie ! Où sont les seaux d’eau ?'),
+    D(1, 'face1', 4, 'J’ai dessiné un puits, Maîtresse ! Il marche presque !'),
+    D(0, 'face0', 5, 'Un Maître des Sceaux qui oublie ses seaux d’eau, ça n’existe pas. File.'),
+    R('dos1', 6, 'Il part en courant. Odile sourit. Elle ne le lui dira jamais, mais le puits marchait.'),
+  ], { bande: 'odile' }),
   S(['come', 'cyprien'], 'lanternes', [
     R('titre', 7, 'Le canal des Mille Lanternes. Le plus court chemin vers Brume-Haute.'),
     R('large', 5, 'Les lanternes dessinées par Côme brillent encore sur les murs. Mais au bout du canal, le ciel est gris.'),
@@ -800,8 +836,7 @@ const EP7 = avec(H4, [
     D(1, 'face1', 4, 'Pourquoi tiens-tu autant à lui ? Odile l’a choisi. Pas toi.'),
     D(0, 'face0', 5, 'Parce qu’elle avait raison de le choisir. C’est ça le pire.', so(0)),
     D(1, 'bas1', 5, 'Je connais cette voix. C’était la mienne, il y a vingt ans.'),
-    R('ciel', 6, 'Prochain épisode : « Brume-Haute sous la fumée ».'),
-  ]),
+  ], { bande: 'silas' }),
 ]);
 
 const EP8 = avec(H4, [
@@ -811,6 +846,13 @@ const EP8 = avec(H4, [
     D(0, 'face0', 4, 'Monsieur Basile… La boulangère… Ils dorment tous.'),
     R('contre0', 5, 'Sur la place, devant l’atelier, quelqu’un est assis contre la porte. Entouré de grues de papier grises.'),
   ]),
+  S(['odile', 'come'], 'village', [
+    R('titre', 4, 'Il y a un mois. La veille du départ.'),
+    D(0, 'face0', 3, 'Tu pars demain. Tu as peur ?'),
+    D(1, 'face1', 2, 'Non.'),
+    D(0, 'face0', 6, 'Menteur. Moi, j’ai peur. Pour toi. C’est comme ça qu’on sait qu’on tient à quelqu’un.'),
+    D(1, 'face1', 4, 'Je reviendrai avant l’hiver. Promis.'),
+  ], { bande: 'odile' }),
   S(['come', 'pernelle'], 'village', [
     D(1, 'face1', 4, 'Tu es en retard, Lacraie.', so(1)),
     D(0, 'face0', 4, 'J’ai apporté des seaux.'),
@@ -819,12 +861,18 @@ const EP8 = avec(H4, [
     D(1, 'face1', 4, 'Elle est fatiguée, Côme. Je l’entends tousser à travers la porte.'),
     D(0, 'face0', 4, 'Maintenant, on est deux. On la sort de là.'),
     R('ciel', 4, 'La fumée se met à bouger. Elle a des masques.', { fx: 'secousse' }),
-  ]),
+  ], { bande: 'pernelle' }),
   A('come', 'brumeux', 'village', 110, [
     [0, 'Pernelle, dos à dos !'], '', 'La craie et le papier. Comme dans la cour de l’atelier, quand ils avaient dix ans.', '',
     [1, 'Encore ! La fumée ne s’arrête jamais !'], '', 'Du haut des toits, les corbeaux de Cyprien plongent dans la fumée.', '',
     [0, 'Tu plies trop large !'], '', 'Pernelle éclate de rire au milieu du combat.', '', [0, 'Il en reste un !'], '',
   ], { gagnant: 0, heros: H4, niveaux: [2, 0], pv: [2.4, 0.8], avec: [{ qui: 'pernelle', camp: 0, niveau: 1, sbire: false }, { qui: 'cyprien', camp: 0, niveau: 1, sbire: false }, ...brumeux(7, { pas: 650 })] }),
+  S(['come', 'pernelle'], 'village', [
+    D(1, 'face1', 5, 'Attends, Côme. Chez lui, il est plus fort. On attend l’aube, on cherche Tobias sous la montagne…'),
+    D(0, 'face0', 4, 'Elle est juste derrière cette porte ! Je n’ai pas le temps !'),
+    D(1, 'face1', 2, 'Côme, attends !'),
+    R('dos0', 4, 'Côme n’attend pas.'),
+  ]),
   S(['come', 'silas'], 'village', [
     R('large', 5, 'La porte de l’atelier s’ouvre toute seule. La fumée sort, lentement, comme un soupir.', ca),
     R('approche1', 6, 'Silas Fumerolle. Derrière lui, au milieu de l’atelier, une vieille femme dans un anneau de fumée. Elle ne bouge plus.', en(1)),
@@ -834,7 +882,7 @@ const EP8 = avec(H4, [
     D(0, 'face0', 5, 'Ce carnet, je ne l’ai pas volé. Il a fallu le gagner. Page par page.'),
     D(1, 'bas1', 4, 'Alors je vais le gagner aussi.'),
     R('deux', 2, '', { fx: 'flash' }),
-  ]),
+  ], { bande: 'silas' }),
   A('come', 'silas', 'village', 85, [
     [0, 'Prends ça !'], '', 'La flèche de craie traverse Silas… et ne touche que de la fumée.', '',
     [1, 'On ne frappe pas la fumée, petit. On la respire.'], '', [0, 'Encore… pourquoi il ne tombe pas…'], '',
@@ -854,6 +902,10 @@ const EP8 = avec(H4, [
     D(0, 'face0', 5, 'Une heure. Et toi ? Combien d’années ?'),
     R('contre1', 5, 'Silas la regarde longtemps. La fumée de ses manches se calme une seconde.'),
     D(1, 'face1', 6, 'Demain, à l’aube. Le carnet, ou Odile ne se réveillera plus.'),
+    D(1, 'face1', 3, 'Et pour la grue de tout à l’heure…'),
+    R('contre0', 6, 'La fumée s’enroule autour de la main droite de Pernelle. Quand elle se retire, la main est grise. Froide. Immobile.', so(0)),
+    D(0, 'face0', 3, 'Mes doigts… Je ne sens plus mes doigts…', so(0)),
+    D(1, 'bas1', 3, 'Un pli, ça se défait aussi.'),
     R('large', 5, 'La fumée l’emporte. L’atelier reste fermé, l’anneau gris autour d’Odile aussi.'),
   ]),
   S(['come', 'tobias'], 'village', [
@@ -863,7 +915,6 @@ const EP8 = avec(H4, [
     D(0, 'face0', 4, 'Je n’arrive pas à le toucher. Comme si je frappais un nuage.'),
     D(1, 'face1', 5, 'Parce que tu frappes. La fumée, on ne la frappe pas.'),
     D(1, 'contre1', 4, 'On l’enferme.'),
-    R('ciel', 6, 'Prochain épisode : « Trois apprentis ».'),
   ]),
 ]);
 
@@ -883,7 +934,7 @@ const EP9 = avec(H4, [
     D(0, 'face0', 5, 'Silas… On partira ensemble. Je te l’ai dit. Le carnet est à moi, mais le voyage est à nous deux.', en(0)),
     D(1, 'face1', 4, 'Je ne veux pas ta moitié. Je veux ce qui me revient.'),
     R('deux', 2, '', { fx: 'flash' }),
-  ]),
+  ], { bande: 'silas' }),
   A('odile', 'silas', 'cimetiere', 70, [
     [1, 'Je travaillais la nuit ! Toi, tu dormais !'], '', [0, 'Silas, arrête !'], '',
     'Le feu de Silas monte jusqu’au toit de l’atelier.', '', [0, 'Tu vas tout brûler !'], '',
@@ -893,7 +944,7 @@ const EP9 = avec(H4, [
     D(0, 'face0', 4, 'Silas… Je suis désolée.', so(0)),
     D(1, 'face1', 5, 'Ne le sois pas. Désolée, c’est pour ceux qui ont perdu quelque chose.', so(1)),
     R('dos1', 6, 'Silas part dans la nuit. Depuis ce jour, il ne fait plus de feu. Seulement de la fumée.', { pose: { 1: 'cache' } }),
-  ]),
+  ], { bande: 'silas' }),
   S(['come', 'pernelle'], 'mine', [
     R('large', 5, 'Pernelle ne dormait pas. Elle a tout entendu.'),
     D(1, 'face1', 3, 'C’est… nous. C’est exactement nous.'),
@@ -904,6 +955,11 @@ const EP9 = avec(H4, [
     D(0, 'face0', 4, 'C’est toute la différence entre toi et lui.'),
     D(1, 'face1', 4, 'Promets-moi. Si un jour je deviens comme lui, arrête-moi.'),
     D(0, 'contre0', 4, 'Promis. Et toi, pareil pour moi.'),
+    R('contre1', 5, 'Pernelle essaie de plier un coin de sa couverture avec sa main grise. Rien. Les doigts ne bougent pas.'),
+    D(0, 'face0', 4, 'Ta main… C’est ma faute. Je ne t’ai pas attendue.'),
+    D(1, 'face1', 4, 'Oui. Un peu ta faute. Surtout la sienne.'),
+    D(1, 'face1', 5, 'Il me reste une main. Je plierai avec celle-là. Mais la prochaine fois, tu m’attends.'),
+    D(0, 'contre0', 3, 'Je t’attendrai. Toujours.'),
   ]),
   S(['come', 'tobias'], 'mine', [
     R('titre', 6, 'Il reste une nuit. Tobias trace un cercle sur le sol de la caverne.', { pose: { 1: 'signe' } }),
@@ -931,8 +987,7 @@ const EP9 = avec(H4, [
     D(0, 'face0', 5, 'À la fin du voyage, on se bat. Tu te souviens ? Le perdant porte les seaux.'),
     D(1, 'contre1', 5, 'Alors il faut que tu reviennes de demain. Sinon, qui portera les seaux ?'),
     R('large', 6, 'L’aube se lève sur Brume-Haute. Sur la place, la fumée se rassemble. Silas attend.', { heros: H5 }),
-    R('ciel', 6, 'Prochain épisode : « La dernière fumée ».'),
-  ], { heros: H5 }),
+  ], { bande: 'pernelle', heros: H5 }),
 ]);
 
 const EP10 = avec(H5, [
@@ -948,7 +1003,7 @@ const EP10 = avec(H5, [
   A('come', 'chefbrume', 'village', 110, [
     [0, 'Tout le monde, ensemble !'], '', 'Le Menhir, les corbeaux, le papier et la craie. Tout Brume-Haute qui se bat pour son atelier.', '',
     [1, 'Repoussez-les ! Le maître l’a ordonné !'], '', 'Les Brumeux tombent par rangs entiers. Il en sort toujours de la fumée.', '',
-    [0, 'Pernelle, à gauche !'], '', 'Les grues de papier tranchent la brume en lanières.', '', [1, 'Non… Ils ne reculent pas…'], '',
+    [0, 'Pernelle, à gauche !'], '', 'Pernelle plie d’une seule main. Ses grues sont tordues. Elles tranchent la brume quand même.', '', [1, 'Non… Ils ne reculent pas…'], '',
   ], { gagnant: 0, heros: H5, niveaux: [2, 1], pv: [2.6, 1.4], avec: [{ qui: 'pernelle', camp: 0, niveau: 1, sbire: false }, { qui: 'tobias', camp: 0, niveau: 2, sbire: false }, ...brumeux(8, { pas: 600 })] }),
   S(['come', 'silas'], 'village', [
     R('large', 5, 'Le Capitaine tombe. La place est couverte de masques vides.', ca),
@@ -980,12 +1035,15 @@ const EP10 = avec(H5, [
     D(1, 'face1', 5, 'J’ai tout perdu. Il y a vingt ans. Et j’ai passé vingt ans à essayer de te le faire perdre aussi.'),
     D(0, 'face0', 6, 'Tu étais mon ami, Silas. Le meilleur de nous trois. Je t’ai attendu, au bout du voyage. Longtemps.'),
     D(1, 'face1', 3, '…Tu m’as attendu ?'),
+    D(0, 'face0', 6, 'Et je te dois une vérité. Ce soir-là, je t’avais dit « Ce sera toi ». Je le pensais. C’est le maître qui a choisi.'),
+    D(1, 'face1', 4, 'Pourquoi tu ne me l’as jamais dit ?'),
+    D(0, 'face0', 4, 'Parce que j’avais honte d’être contente.'),
     D(0, 'face0', 5, 'Isaure t’attend encore. Elle regarde le ciel tous les soirs. Elle dit que l’Astre se souvient.'),
     R('contre1', 6, 'Silas ne répond pas. Il se relève. Il passe devant Odile sans la regarder. Puis il s’arrête.'),
     D(1, 'face1', 4, 'Ton apprenti dessine le ciel comme toi.'),
     D(0, 'face0', 4, 'Non. Il le dessine mieux.'),
     R('dos1', 7, 'Silas Fumerolle prend le chemin de la montagne. Vers Haute-Étoile. Sans fumée.', { pose: { 1: 'cache' } }),
-  ]),
+  ], { bande: 'silas' }),
   S(['come', 'odile'], 'village', [
     R('approche1', 5, 'Odile se tourne vers ses deux apprentis. Côme. Pernelle. Couverts de suie.', en(1)),
     D(1, 'face1', 5, 'Côme Lacraie. Trois pages en un mois. Et un ciel entier dans ton Tableau.'),
@@ -994,16 +1052,16 @@ const EP10 = avec(H5, [
     D(1, 'face1', 5, 'Il te reste deux pages. Haute-Étoile. Et Ivoire, la cité blanche.'),
     D(0, 'face0', 3, 'Ivoire… La Grande Gardienne.'),
     D(1, 'contre1', 5, 'Personne ne l’a jamais battue. Ce sera ton prochain voyage.'),
-  ]),
+  ], { bande: 'odile' }),
   S(['come', 'pernelle'], 'village', [
     D(1, 'face1', 4, 'Tu repars, alors.'),
     D(0, 'face0', 4, 'Tu ne viens pas ?'),
-    D(1, 'face1', 6, 'Quelqu’un doit rester avec Odile. Et réparer le village. Et porter les seaux.'),
+    D(1, 'face1', 6, 'Quelqu’un doit rester avec Odile. Et moi, je dois réapprendre à plier. D’une main. Ça prendra un an, peut-être.'),
     D(0, 'face0', 3, 'On ne s’est pas encore battus. C’est moi qui devais les porter.'),
     D(1, 'face1', 5, 'À la fin du voyage, Lacraie. Le vrai. Je t’attendrai. Comme Odile a attendu.'),
     D(0, 'face0', 3, 'Pas vingt ans.', vi(0)),
     D(1, 'contre1', 4, 'Pas vingt ans. Promis.', vi(1)),
-  ]),
+  ], { bande: 'pernelle' }),
   S(['come'], 'village', [
     R('titre', 8, 'Le lendemain, Côme Lacraie quitte Brume-Haute pour la deuxième fois. Trois pages sous le bras. Et un astrolabe autour du cou.', vi(0)),
     R('ciel', 7, 'Ainsi se termine la première partie des Carnets de Côme : le Voyage des Cinq Pages.'),
@@ -1044,13 +1102,48 @@ function generique(titre, sousTitre, scenes, suite, { arene = 'village', acteurs
   const lignes = [titre.toUpperCase(), sousTitre, '', 'AVEC', ...vus.map(nomDe), '', 'MUSIQUE', 'Thèmes originaux', '', 'VOIX', 'Synthèse vocale Gemini', '', 'RÉALISATION', 'SCEAU · Insert Coin', '', ...(suite ? ['PROCHAINEMENT', suite] : ['FIN'])];
   return S(acteurs, arene, [R('ciel', duree, '', { credits: lignes })], { gen: 'fin', bande: 'fin' });
 }
-/** Un épisode avec son opening (celui de sa partie) et son générique de fin. */
-function habiller(ep, suite) {
-  const H = ep.scenes.find((x) => x.heros || x.combat?.heros);
-  const heros = H?.heros || H?.combat?.heros;
+/** « Précédemment, dans Les Carnets de Côme » : deux plans racontés au début de chaque épisode (gen 'prec'). */
+const PRECEDEMMENT = {
+  2: [[['come', 'theo'], 'toits', 'Précédemment. Côme Lacraie a reçu le carnet aux cinq pages. Pernelle l’a aidé à le reprendre au voleur des toits.'], [['silas'], 'village', 'Mais sur la crête, un homme qui fume sans feu a juré de prendre à Odile tout ce qu’elle aime.']],
+  3: [[['come', 'cyprien'], 'marche', 'Précédemment. Sur le canal, Côme a rallumé cent lanternes de craie. Et il a découvert les Brumeux, les hommes de Silas.'], [['come', 'fergus'], 'marche', 'Face au vieux Fergus, il n’a pas réussi à le toucher. Pas une seule fois.']],
+  4: [[['come', 'gedeon'], 'faille', 'Précédemment. Sous la montagne, Lucie a été blessée. Et face à Gédéon, Côme a ouvert son Territoire pour la première fois.'], [['come', 'lucie'], 'mine', 'Le Grand Tableau. Fragile, plein de trous. Mais à lui.']],
+  5: [[['come', 'aldric'], 'jardins', 'Précédemment. Le Palais d’Aldric a recouvert le Grand Tableau. Sept secondes : c’est tout ce qu’il a tenu.'], [['come', 'silas'], 'jardins', 'Et dans un miroir, Silas a semé un doute : Odile lui avait promis le carnet, à lui aussi.']],
+  6: [[['come', 'isaure'], 'observatoire', 'Précédemment. À Haute-Étoile, Isaure a appris à Côme à relier les étoiles. Son Tableau s’est allumé.'], [['pernelle', 'silas'], 'village', 'Pendant ce temps, à Brume-Haute, Pernelle s’est dressée seule devant Silas.']],
+  7: [[['come', 'aldric'], 'jardins', 'Précédemment. Le Grand Tableau a tenu une minute. Aldric a signé la troisième page.'], [['odile', 'silas'], 'village', 'Et la nuit, Silas est venu voir Odile. Il a tendu la main. Puis il l’a refermée.']],
+  8: [[['come', 'fergus'], 'marche', 'Précédemment. Pour la première fois, Côme a touché le vieux Fergus. Et la marée l’a porté jusqu’à la montagne.'], [['pernelle', 'silas'], 'village', 'À Brume-Haute, Pernelle tient la porte depuis sept jours.']],
+  9: [[['come', 'silas'], 'village', 'Précédemment. Côme a foncé seul contre Silas. Il ne l’a pas touché.'], [['pernelle', 'silas'], 'village', 'Et c’est Pernelle qui a payé. Sa main droite ne plie plus.']],
+  10: [[['odile', 'silas'], 'cimetiere', 'Précédemment. Il y a vingt ans, Silas a voulu prendre le carnet. Son Sceau s’est brisé ce soir-là.'], [['come', 'tobias'], 'mine', 'Cette nuit, Côme a appris le Grand Cercle : le seul dessin qui enferme la fumée.']],
+};
+const herosDe = (scenes, dernier = false) => { const l = scenes.filter((x) => x.heros || x.combat?.heros); const x = dernier ? l.at(-1) : l[0]; return x?.heros || x?.combat?.heros; };
+const avecHeros = (acteurs, heros) => (acteurs.includes('come') && heros ? { heros } : {});
+/** La bande-annonce du prochain épisode (gen 'ba') : des plans muets de ses combats, puis son titre. */
+function bandeAnnonce(apres, ep) {
+  const cams = ['affrontement', 'crash1', 'tour0', 'yeux1'];
+  if (!apres) {
+    if (ep.n !== FIN_SAISON1) return [];
+    return [
+      S(['clarisse'], 'citadelle', [R('ciel', 2.2), R('yeux0', 1.6, '', en(0))], { gen: 'ba', bande: 'op2' }),
+      S(['come', 'isaure'], 'observatoire', [R('affrontement', 1.6, '', { fx: 'flash' }), R('crash1', 1.4)], { gen: 'ba', bande: 'op2', heros: herosDe(ep.scenes, true) }),
+      S(['come'], 'citadelle', [R('titre', 4.5, '', { carton: ['Saison 2 · samedi 6 février 2027', 'LA CITÉ D’IVOIRE'] })], { gen: 'ba', bande: 'op2', heros: herosDe(ep.scenes, true) }),
+    ];
+  }
+  const k = PARTIES[apres.partie || 1].bande;
+  const plans = apres.scenes.filter((x) => x.combat).slice(0, 4).map((x, i) =>
+    S(x.acteurs, x.arene, [R(cams[i % cams.length], 1.5, '', { fx: i % 2 ? 'secousse' : 'flash' })], { gen: 'ba', bande: k, vide: x.vide, ...avecHeros(x.acteurs, x.combat.heros || x.heros) }));
+  const fin = apres.scenes.at(-1);
+  return [...plans, S(['come'], fin.arene, [R('titre', 4.5, '', { carton: ['Prochain épisode', `« ${apres.titre} »`] })], { gen: 'ba', bande: k, ...avecHeros(['come'], herosDe(apres.scenes, true)) })];
+}
+/** Un épisode avec son opening (celui de sa partie), son « Précédemment », son générique de fin et la bande-annonce du suivant. */
+function habiller(ep, suite, avant, apres) {
+  const heros = herosDe(ep.scenes);
   const P = PARTIES[ep.partie || 1];
-  const op = P.scenes.map((x) => ({ ...x, gen: 'op', bande: P.bande, ...(x.acteurs.includes('come') && heros ? { heros } : {}) }));
-  return { ...ep, scenes: [...op, ...ep.scenes, generique('Les Carnets de Côme', `Épisode ${ep.n} · ${ep.titre}`, ep.scenes, suite, { acteurs: ['come'], arene: ep.scenes.at(-1).arene })] };
+  const op = P.scenes.map((x) => ({ ...x, gen: 'op', bande: P.bande, ...avecHeros(x.acteurs, heros) }));
+  const hAvant = avant ? herosDe(avant.scenes, true) : heros;
+  const prec = (PRECEDEMMENT[ep.n] || []).map(([acteurs, arene, t], i) => S(acteurs, arene, [
+    ...(i === 0 ? [R('titre', 2.6, '', { carton: ['Précédemment', 'LES CARNETS DE CÔME'] })] : []),
+    R(i ? 'large' : 'deux', Math.max(5, Math.round(t.length / 13)), t),
+  ], { gen: 'prec', ...avecHeros(acteurs, hAvant) }));
+  return { ...ep, scenes: [...op, ...prec, ...ep.scenes, generique('Les Carnets de Côme', `Épisode ${ep.n} · ${ep.titre}`, ep.scenes, suite, { acteurs: ['come'], arene: ep.scenes.at(-1).arene }), ...bandeAnnonce(apres, ep)] };
 }
 
 /** Les épisodes : sortis le samedi `date`. Les 3 premiers sont là ; ensuite, un par samedi. partie : leur opening (= leur saison).
@@ -1071,13 +1164,17 @@ const EPISODES_BRUTS = [
 // (EPISODES, habillés de leur opening et de leur générique, est construit plus bas, après A_VENIR.)
 // L'arc de Côme : un Territoire appris pas à pas (avalé en 1 s, puis 7 s), jusqu'aux revanches où il touche enfin ceux qu'il ne touchait pas.
 export const A_VENIR = {
-  11: { titre: 'Le chemin d’Ivoire', resume: 'Deux pages encore. Haute-Étoile, puis Ivoire, la cité blanche, et sa Grande Gardienne que personne n’a jamais battue.', saison: 2 },
+  11: { titre: 'Le chemin d’Ivoire', resume: '12 épisodes. Deux pages encore : Haute-Étoile, puis Ivoire, la cité blanche, et sa Grande Gardienne que personne n’a jamais battue.', saison: 2 },
 };
 /** La saison 1 finit à l'épisode 10 ; la saison 2 commence deux semaines plus tard. */
-export const FIN_SAISON1 = 10, SAISON2 = '2027-02-06';
+export const FIN_SAISON1 = 10, SAISON2 = '2027-02-06', FIN_SAISON2 = 22;
+/** Les films : le film 1 sort le samedi après la saison 1 ; le film final, trois semaines après la saison 2 (épisode 22, le 24/04/2027). */
+export const FILM_1 = '2027-01-30', FILM_FINAL = '2027-05-15';
 export const saisonDe = (n) => (n <= FIN_SAISON1 ? 1 : 2);
 export const PREMIER_SAMEDI = '2026-12-12';
-export const EPISODES = EPISODES_BRUTS.map((ep) => habiller(ep, (EPISODES_BRUTS.find((x) => x.n === ep.n + 1) || A_VENIR[ep.n + 1])?.titre && `Épisode ${ep.n + 1} · ${(EPISODES_BRUTS.find((x) => x.n === ep.n + 1) || A_VENIR[ep.n + 1]).titre}`));
+const brut = (n) => EPISODES_BRUTS.find((x) => x.n === n);
+const titreDe = (n) => { const x = brut(n) || A_VENIR[n]; return x && `Épisode ${n} · ${x.titre}`; };
+export const EPISODES = EPISODES_BRUTS.map((ep) => habiller(ep, titreDe(ep.n + 1), brut(ep.n - 1), brut(ep.n + 1)));
 export { PARTIES };
 
 /** La date de sortie de l'épisode n (n ≥ 4 : un samedi par semaine à partir du 12 décembre 2026). */
@@ -1102,6 +1199,7 @@ export function prochainEpisode(jour) {
 /* ================================================================== */
 
 const VN = { vide: [false, true] };   // l'adversaire est vidé (yeux blancs)
+const effaces = (n, { pas = 600, debut = 0, pv = 0.6 } = {}) => Array.from({ length: n }, (_, i) => ({ qui: 'efface', camp: 1, niveau: i === n - 1 ? 1 : 0, pv: i === n - 1 ? 0.9 : pv, attente: debut + Math.floor(i / 2) * pas, vide: true }));
 const FILM_SCENES = avec(HF, [
   // ---------------- Prologue ----------------
   S(['nihil'], 'faille', [
@@ -1120,6 +1218,12 @@ const FILM_SCENES = avec(HF, [
     R('contre0', 6, 'Côme Lacraie, Maître des Sceaux. Toujours un bâton de craie derrière l’oreille.'),
     D(0, 'face0', 5, 'Le carnet est plein maintenant. Cinq signatures. Cinq Gardiens.', vi(0)),
   ]),
+  S(['come'], 'citadelle', [
+    R('large', 6, 'Sur la grand-place, des enfants entourent Côme. Ils ont entendu parler du garçon qui a battu le soleil.'),
+    D(0, 'face0', 4, 'Un soleil ? D’accord. Mais un petit. Les grands, ça fait mal aux yeux.'),
+    R('approche0', 6, 'Il trace un soleil sur les pavés. Les enfants le remplissent de couleurs, chacun la sienne. Il ne ressemble à rien. Il est magnifique.', { pose: { 0: 'signe' } }),
+    D(0, 'face0', 4, 'Voilà. Celui-là, personne ne pourra vous le prendre.'),
+  ]),
   S(['come', 'clarisse'], 'citadelle', [
     R('approche1', 5, 'La lumière se plie. La Grande Gardienne descend des marches d’or.', en(1)),
     D(1, 'face1', 5, 'Côme Lacraie. Tu es venu. Tout Ivoire voulait voir le seul qui m’a battue.'),
@@ -1137,7 +1241,7 @@ const FILM_SCENES = avec(HF, [
     D(1, 'bas1', 4, 'Ton soleil aussi est écrit, Gardienne.', { vide: [false, true] }),
     R('deux', 2, '', { fx: 'flash', vide: [false, true] }),
   ], { vide: [false, true] }),
-  A('clarisse', 'nihil', 'citadelle', 150, [
+  A('clarisse', 'nihil', 'citadelle', 180, [
     [0, 'Zénith !'], '', 'La lumière d’Ivoire contre le Blanc.', '', [1, 'Tu brilles. Mais une lumière, ça éclaire seulement ce qui existe.'], '',
     [0, 'Il absorbe tout…'], '', 'Les tours d’Ivoire se décolorent une à une.', '', [1, 'Tu fatigues, Gardienne.'], '',
   ], { gagnant: 1, niveaux: [1, 2], pv: [2.4, 3], ...VN }),
@@ -1153,7 +1257,7 @@ const FILM_SCENES = avec(HF, [
     D(1, 'face1', 6, 'Une signature effacée, c’est un Gardien sans défense. Je vais aller les chercher. Un par un.', { vide: [false, true] }),
     D(0, 'contre0', 3, 'Rends-les !', { fx: 'flash', vide: [false, true] }),
   ], { vide: [false, true] }),
-  A('come', 'nihil', 'citadelle', 100, [
+  A('come', 'nihil', 'citadelle', 165, [
     [0, 'Je n’ai plus de craie… alors je dessine avec la poussière !'], '', [1, 'Tu trembles.'], '', 'Chaque trait de Côme pâlit à peine tracé.', '', [1, 'Ça suffit.'], '',
   ], { gagnant: 1, heros: HF, niveaux: [0, 2], pv: [1.8, 3.2], ...VN }),
   S(['come', 'clarisse'], 'citadelle', [
@@ -1175,7 +1279,7 @@ const FILM_SCENES = avec(HF, [
     D(1, 'contre1', 6, 'Tu ne te bats pas contre eux. Tu te bats pour eux. Endors-les. Sans les blesser.'),
     R('deux', 2, '', { fx: 'flash' }),
   ], { heros: HF }),
-  A('come', 'efface', 'citadelle', 90, [
+  A('come', 'efface', 'citadelle', 155, [
     [0, 'Pardon… pardon !'], '', 'Dos à dos, la craie et le soleil retiennent toute une ville.', '',
     'Un enfant du chœur tend la main vers Côme. Puis il s’endort sur les pavés.', '', [0, 'Clarisse, il en vient encore !'], '',
   ], { gagnant: 0, heros: HF, niveaux: [1, 0], pv: [2.4, 0.7], vide: [false, true], avec: [{ qui: 'clarisse', camp: 0, niveau: 1, sbire: false }, {qui: 'efface', camp: 1, niveau: 0, pv: 0.6, attente: 0, vide: true}, {qui: 'efface', camp: 1, niveau: 0, pv: 0.6, attente: 0, vide: true}, {qui: 'efface', camp: 1, niveau: 0, pv: 0.6, attente: 900, vide: true}, {qui: 'efface', camp: 1, niveau: 0, pv: 0.6, attente: 1600, vide: true}, {qui: 'efface', camp: 1, niveau: 0, pv: 0.6, attente: 2300, vide: true}] }),
@@ -1192,7 +1296,7 @@ const FILM_SCENES = avec(HF, [
     D(0, 'face0', 3, 'Alors montrez-moi.'),
     D(1, 'contre1', 3, 'En garde.'),
   ]),
-  A('come', 'clarisse', 'colisee', 140, [
+  A('come', 'clarisse', 'colisee', 170, [
     [1, 'Encore !'], '', [0, 'Je n’y arrive pas !'], '', 'Le soleil d’Ivoire, à moitié revenu, chauffe le sable du colisée.', '',
     [1, 'Tu dessines pour gagner. Dessine pour protéger.'], '', [0, 'Pour protéger…'], '', 'Le trait de Côme se met à briller d’or.', '',
   ], { gagnant: 0, heros: HF, pv: [2.6, 2.6] }),
@@ -1201,6 +1305,29 @@ const FILM_SCENES = avec(HF, [
     D(1, 'face1', 4, 'Maintenant, va. Haute-Étoile d’abord.'),
   ]),
   // ---------------- Haute-Étoile ----------------
+  S(['come', 'clarisse'], 'colisee', [
+    R('large', 5, 'Le soir du troisième jour. Clarisse et Côme sont assis sur les marches du Colisée, couverts de sable.'),
+    D(1, 'face1', 5, 'Tu sais pourquoi j’ai perdu contre toi, il y a un an ? Mon soleil s’est voilé parce qu’il t’a trouvé… attachant.'),
+    D(0, 'face0', 3, 'Un soleil, ça trouve les gens attachants ?'),
+    D(1, 'face1', 5, 'Le mien, oui. Il éclaire ceux qui éclairent les autres. Il m’a fallu cent ans pour le comprendre.'),
+    D(1, 'contre1', 4, 'Va. Haute-Étoile d’abord. Je garde Ivoire. Ce qu’il en reste.'),
+  ]),
+  S(['come', 'efface'], 'cimetiere', [
+    R('large', 6, 'Le chemin de Haute-Étoile passe par le vieux cimetière des sceaux brisés. Cette nuit, les tombes sont blanches.', { vide: [false, true] }),
+    R('approche1', 5, 'Entre les tombes, des silhouettes se lèvent. Des pèlerins, des gardiens, des astronomes. Tous vidés.', { ...en(1), vide: [false, true] }),
+    D(0, 'face0', 3, 'Laissez-moi passer. Je ne veux pas vous faire de mal.', { vide: [false, true] }),
+    R('deux', 2, '', { fx: 'flash', vide: [false, true] }),
+  ], { vide: [false, true] }),
+  A('come', 'efface', 'cimetiere', 155, [
+    [0, 'Je relie… je ne frappe pas !'], '', 'Côme trace des cercles autour d’eux, un par un. Ils s’endorment dedans, comme des enfants.', '',
+    'Il en vient encore. Il en viendra toujours.', '', [0, 'Encore un cercle… encore un…'], '',
+  ], { gagnant: 0, heros: HF, niveaux: [2, 0], pv: [2.4, 0.8], vide: [false, true], avec: effaces(6, { pas: 650 }) }),
+  S(['come', 'isaure'], 'observatoire', [
+    R('large', 6, 'Sous la coupole, la table est renversée. Un balai traîne par terre. Trois tasses de thé, brisées.', ca),
+    D(0, 'face0', 4, 'Trois tasses… Silas venait ici, tous les soirs.', ca),
+    R('contre0', 6, 'Côme ramasse un morceau de tasse. Il est blanc. Avant, il avait des étoiles peintes dessus.', ca),
+    D(0, 'face0', 4, 'Où est-il ? Où êtes-vous tous ?', ca),
+  ]),
   S(['come', 'isaure'], 'observatoire', [
     R('ciel', 8, 'Haute-Étoile. Cette nuit, les étoiles tombent. Une par une, comme des larmes.', { heros: HF }),
     R('approche1', 5, 'Sur la coupole, Isaure flotte. Ses yeux sont blancs.', { ...en(1), vide: [false, true] }),
@@ -1208,7 +1335,7 @@ const FILM_SCENES = avec(HF, [
     D(1, 'face1', 4, 'Je ne connais aucun Côme. Il n’est écrit nulle part.', { vide: [false, true] }),
     R('deux', 2, '', { fx: 'secousse', vide: [false, true] }),
   ], { vide: [false, true] }),
-  A('come', 'isaure', 'observatoire', 160, [
+  A('come', 'isaure', 'observatoire', 190, [
     [0, 'Tu m’as appris à faire tenir une constellation en l’air !'], '', [1, 'Je n’ai rien appris à personne.'], '', 'Les météores d’Isaure tombent comme une pluie d’argent.', '',
     [0, 'Alors je vais te rappeler.'], '', 'Une constellation de craie s’accroche au ciel.', '', [1, 'Cette lumière…'], '',
   ], { gagnant: 0, heros: HF, pv: [2.6, 2.6], ...VN }),
@@ -1222,6 +1349,13 @@ const FILM_SCENES = avec(HF, [
     D(0, 'face0', 4, 'Et pourquoi veut-il tout effacer ?'),
     D(1, 'contre1', 5, 'Les cartes ne le disent pas. Mais je connais quelqu’un qui lit dans les rêves.'),
   ], { heros: HF }),
+  S(['come', 'isaure'], 'observatoire', [
+    D(1, 'face1', 5, 'Silas était là quand ils sont venus. Il faisait le thé. Il a jeté la théière sur le premier.'),
+    D(0, 'face0', 3, 'Et ensuite ?'),
+    D(1, 'face1', 6, 'Ensuite, il s’est mis devant moi. Sans fumée. Sans rien. Il a duré dix secondes. Les plus longues de sa vie, je crois.'),
+    D(1, 'face1', 4, 'Ils l’ont emmené vers la mer. Vers Port-Lanterne.'),
+    D(0, 'face0', 4, 'Alors je passerai par Port-Lanterne. Et je ramènerai les trois tasses.'),
+  ], { bande: 'silas' }),
   S(['come', 'rosalind'], 'nuages', [
     R('titre', 7, 'Au-dessus des nuages, un jardin flotte. On dit qu’il n’existe que si on y croit.', { ...ca, heros: HF }),
     R('approche1', 5, 'Une femme dort debout, au bord du vide. Elle sourit.', en(1)),
@@ -1231,7 +1365,7 @@ const FILM_SCENES = avec(HF, [
     D(0, 'face0', 3, 'Quel visage ?'),
     D(1, 'contre1', 3, 'Le mien.', { fx: 'flash' }),
   ], { heros: HF }),
-  A('come', 'rosalind', 'nuages', 140, [
+  A('come', 'rosalind', 'nuages', 170, [
     'Dans le rêve, les nuages deviennent des escaliers.', '', [1, 'Tu as peur de ne pas être à la hauteur.'], '', [0, 'Tout le monde a peur de ça !'], '',
     [1, 'Oui. Mais toi, tu as peur que ce soit vrai.'], '', [0, 'Même si c’est vrai, je continue.'], '',
   ], { gagnant: 0, heros: HF, pv: [2.4, 2.4] }),
@@ -1245,6 +1379,25 @@ const FILM_SCENES = avec(HF, [
     R('face0', 6, 'Alors le jeune homme a posé sa craie. Et il a commencé à gommer.', { fx: 'vide', vide: [true, false] }),
     D(0, 'face0', 5, 'Une page blanche ne fait de mal à personne.', { vide: [true, false] }),
   ]),
+  S(['nihil', 'gaspard'], 'bibliotheque', [
+    R('titre', 7, 'Il y a mille ans. La Grande Bibliothèque, avant les villes.'),
+    R('approche0', 6, 'Un jeune copiste. Il recopie les livres des autres, jour et nuit. Personne ne connaît son nom.', en(0)),
+    D(1, 'face1', 5, 'Aurèle. Tiens-toi droit. Aujourd’hui, je trace le premier sceau du monde. Et il faut quelqu’un pour le porter.', en(1)),
+    D(0, 'face0', 3, 'Moi, Maître ?'),
+    D(1, 'face1', 5, 'Toi. Tu n’as pas de nom à toi, pas de famille, pas d’histoire. Tu es une page parfaite.'),
+    R('contre0', 7, 'Le vieux maître trace le premier sceau sur la poitrine du copiste. Une lumière. Puis tous les noms du monde passent à travers lui.', { fx: 'flash' }),
+    D(0, 'face0', 4, 'Ça brûle… Maître, ça brûle…'),
+    D(1, 'face1', 5, 'C’est le monde qui s’écrit, Aurèle. Grâce à toi, tout le monde aura un nom. Tout le monde. Sauf toi.'),
+  ], { bande: 'silas' }),
+  A('nihil', 'gaspard', 'bibliotheque', 155, [
+    [0, 'Rendez-moi mon nom !'], '', 'Le premier porteur contre le premier maître. Les étagères s’effondrent.', '',
+    [1, 'Tu n’en as jamais eu, Aurèle !'], '', 'Chaque page qu’Aurèle touche devient blanche.', '', [0, 'Alors personne n’en aura.'], '',
+  ], { gagnant: 0, niveaux: [2, 2], pv: [2.6, 2.4], vide: [true, false] }),
+  S(['nihil'], 'bibliotheque', [
+    R('large', 7, 'Quand le silence revient, la bibliothèque est blanche. Le vieux maître n’a plus de nom. Il ne se souvient même plus d’avoir enseigné.', { vide: [true, false] }),
+    D(0, 'face0', 6, 'Mille ans que je porte vos noms. Mille ans que personne ne prononce le mien.', { vide: [true, false] }),
+    D(0, 'yeux0', 5, 'Quand tout sera blanc, je serai comme tout le monde. Enfin.', { vide: [true, false], fx: 'vide' }),
+  ], { bande: 'silas' }),
   S(['come', 'rosalind'], 'nuages', [
     R('large', 5, 'Côme se réveille. Il a de la craie plein les mains.', { heros: HF }),
     D(0, 'face0', 4, 'C’était un apprenti. Un apprenti à la craie. Comme moi.'),
@@ -1253,6 +1406,12 @@ const FILM_SCENES = avec(HF, [
     D(1, 'contre1', 4, 'Ça vient toujours. Ce qui compte, c’est ce que tu dessines après.'),
   ], { heros: HF }),
   // ---------------- Cristalbourg ----------------
+  S(['come', 'rosalind'], 'nuages', [
+    D(1, 'face1', 5, 'Il y a un an, j’ai gardé une étoile dans le rêve d’Isaure. Elle rêvait de toi, tu sais.', en(1)),
+    D(0, 'face0', 3, 'C’était vous ? Dans le cocon ?'),
+    D(1, 'face1', 6, 'Je t’avais rêvé avant de te voir. Le garçon qui relie au lieu d’écrire. Je savais que tu viendrais le jour où le blanc serait partout.'),
+    D(1, 'contre1', 5, 'Je suis réveillée, maintenant. Pour la première fois depuis longtemps. Ça fait bizarre.'),
+  ]),
   S(['come', 'lucie'], 'mine', [
     R('titre', 7, 'Cristalbourg. Les cristaux ne chantent plus. Ils sont blancs, comme de la neige sale.', { heros: HF }),
     D(1, 'approche1', 4, 'Lacraie ! Par ici, vite !', en(1)),
@@ -1262,16 +1421,28 @@ const FILM_SCENES = avec(HF, [
     D(0, 'contre0', 3, 'Je m’occupe d’Aldric.'),
     D(1, 'contre1', 3, 'Alors je m’occupe des chaînes.'),
   ], { heros: HF }),
-  A('lucie', 'hector', 'mine', 130, [
+  A('lucie', 'hector', 'mine', 160, [
     [0, 'Mes champignons ont besoin de leur montagne !'], '', 'Les chaînes d’Hector claquent dans la galerie.', '', [1, '…'], '', [0, 'Même vidé, il frappe fort !'], '',
   ], { gagnant: 0, pv: [2.2, 2.2], ...VN }),
+  S(['come', 'lucie'], 'mine', [
+    R('large', 6, 'Lucie est assise au milieu de ses champignons. Ils sont tous blancs. Pas un ne brille.', so(1)),
+    D(1, 'face1', 5, 'Ils ont été les premiers à s’éteindre. Avant moi. Ils m’ont protégée jusqu’au bout.', so(1)),
+    D(0, 'face0', 5, 'Ils repousseront. C’est ce qu’ils font de mieux. C’est toi qui me l’as dit.'),
+    D(1, 'face1', 4, 'Tu te souviens de ça ?'),
+    D(0, 'face0', 4, 'Je me souviens de tout. C’est pour ça qu’il ne m’a pas encore effacé.'),
+    R('contre1', 6, 'Lucie sourit. Sur la paroi, un tout petit champignon bleu s’allume. Puis un deuxième.'),
+  ]),
+  A('come', 'efface', 'mine', 155, [
+    [0, 'Les miroirs… ils sont pleins !'], '', 'Les Effacés sortent des reflets, des dizaines. Les élèves du dojo d’Aldric.', '',
+    [0, 'Lucie, les spores !'], '', 'Les spores bleues endorment les rangs. Les cercles de craie font le reste.', '', [0, 'On passe !'], '',
+  ], { gagnant: 0, heros: HF, niveaux: [2, 0], pv: [2.4, 0.8], vide: [false, true], avec: [{ qui: 'lucie', camp: 0, niveau: 1, sbire: false }, ...effaces(6, { pas: 650 })] }),
   S(['come', 'aldric'], 'mine', [
     R('approche1', 5, 'La galerie des miroirs. Dans chaque reflet, une page blanche.', { ...en(1), vide: [false, true] }),
     D(1, 'face1', 5, 'Un dessin, c’est un reflet sans lumière. Et maintenant, il n’y a plus de lumière.', { vide: [false, true] }),
     D(0, 'face0', 4, 'Tu m’as dit ça la première fois. J’ai rayé ton verre, ce jour-là.', { vide: [false, true] }),
     D(1, 'face1', 3, 'Raye-le encore.', { vide: [false, true] }),
   ], { heros: HF, vide: [false, true] }),
-  A('come', 'aldric', 'mine', 160, [
+  A('come', 'aldric', 'mine', 190, [
     [1, 'Chaque sort part deux fois.'], '', [0, 'Alors je dessine deux fois plus vite !'], '', 'Les éclats de verre et la craie dorée se croisent dans le noir.', '',
     [0, 'Reviens, Aldric !'], '', [1, 'Je… vois quelque chose.'], '', 'Un miroir se fend. Puis un autre.', '',
   ], { gagnant: 0, heros: HF, pv: [2.6, 2.6], ...VN }),
@@ -1283,13 +1454,21 @@ const FILM_SCENES = avec(HF, [
     D(0, 'face0', 3, 'Pernelle ? Elle est folle !'),
     D(1, 'contre1', 5, 'Elle a dit la même chose de toi. Ensuite elle est partie vers Port-Lanterne.'),
   ], { heros: HF }),
+  S(['come', 'aldric'], 'jardins', [
+    R('large', 6, 'Le jardin du dojo. Les miroirs ont retrouvé leurs reflets. Aldric s’appuie sur l’épaule de Côme.'),
+    D(1, 'face1', 5, 'Une minute. Tu te souviens ? Je t’ai dit que tu ne tiendrais pas une minute contre Silas.'),
+    D(0, 'face0', 3, 'Je m’en souviens.'),
+    D(1, 'face1', 6, 'Contre lui, là-bas, il te faudra plus qu’une minute. Il te faudra tenir aussi longtemps que tout le monde aura besoin de toi.'),
+    D(0, 'face0', 3, 'Combien de temps ?'),
+    D(1, 'contre1', 4, 'Toujours, Maître des Sceaux. C’est ça, le métier.'),
+  ]),
   S(['come', 'gedeon'], 'faille', [
     R('titre', 6, 'En quittant Cristalbourg, Côme repasse par la grande faille.', ca),
     R('approche1', 5, 'Gédéon Limaille. Les yeux blancs. Il arrache le fer de la montagne, encore.', { ...en(1), vide: [false, true] }),
     D(0, 'face0', 5, 'Toi encore. Cette fois, tu ne sais même pas pourquoi tu le fais.', { vide: [false, true] }),
     D(1, 'face1', 3, 'Le fer… appartient… au Blanc.', { vide: [false, true] }),
   ], { vide: [false, true] }),
-  A('come', 'gedeon', 'faille', 130, [
+  A('come', 'gedeon', 'faille', 160, [
     [0, 'La dernière fois, j’ai dessiné les étais de la montagne !'], '', 'Les rails tordus sifflent dans la faille.', '', [1, '…'], '',
     [0, 'Cette fois, je dessine la sortie !'], '', 'Le métal retombe, inerte, dans la poussière.', '',
   ], { gagnant: 0, heros: HF, pv: [2.4, 2.4], ...VN }),
@@ -1299,6 +1478,14 @@ const FILM_SCENES = avec(HF, [
     D(0, 'face0', 4, 'Rends-lui son fer, et on est quittes.'),
   ]),
   // ---------------- Port-Lanterne ----------------
+  S(['come', 'gedeon'], 'faille', [
+    R('large', 6, 'Gédéon est assis contre un rail tordu. Dans ses mains, une vieille lampe de mineur. Elle est blanche, mais il la serre.', so(1)),
+    D(1, 'face1', 5, 'Il m’a tout pris. Même le visage de mon père. Mais pas ça. Je ne la lâchais pas.'),
+    R('contre0', 6, 'Côme pose sa craie dorée contre le verre de la lampe. Une flamme. Minuscule. Orange.'),
+    D(1, 'face1', 4, 'Sa petite étoile…'),
+    D(0, 'face0', 5, 'Garde-la allumée. Quand tout sera blanc, il faudra des gens pour rallumer le reste.'),
+    D(1, 'face1', 3, 'J’y serai.'),
+  ]),
   S(['come', 'wilhelmine'], 'lanternes', [
     R('ciel', 8, 'Le canal des Mille Lanternes. Toutes les flammes sont blanches et froides.', { heros: HF }),
     R('approche1', 5, 'Une flamme bleue, une seule, résiste au milieu du canal.', en(1)),
@@ -1307,9 +1494,40 @@ const FILM_SCENES = avec(HF, [
     D(1, 'face1', 5, 'Une ombre les éteint. Une femme qui marche dans le Blanc comme chez elle.'),
     D(1, 'contre1', 4, 'Va au port. Fergus a besoin de toi. L’ombre, je la garde pour moi.'),
   ], { heros: HF }),
-  A('wilhelmine', 'ombeline', 'lanternes', 140, [
+  A('wilhelmine', 'ombeline', 'lanternes', 160, [
     'La lanterne contre l’ombre.', '', [0, 'Une flamme, même petite, fait toujours une ombre plus petite qu’elle.'], '', [1, '…'], '', 'Le canal se rallume, une lanterne après l’autre.', '',
   ], { gagnant: 0, niveaux: [2, 1], pv: [2.2, 2.2], ...VN }),
+  S(['come', 'ombeline'], 'lanternes', [
+    R('large', 5, 'Ombeline est assise au bord du canal. Ses yeux sont redevenus noirs. Elle regarde ses mains.', so(1)),
+    D(1, 'face1', 5, 'Dans le blanc, il n’y a pas d’ombre. Pour la première fois de ma vie, j’avais peur de ne plus en avoir.'),
+    D(0, 'face0', 4, 'Tu m’as gardé la forêt, il y a un an. Personne n’est passé derrière nous.'),
+    D(1, 'face1', 4, 'Et toi, tu m’as regardée. Ça, je ne l’ai pas oublié. Même vidée.'),
+    R('ciel', 5, 'Sur le canal, le brouillard blanc remonte. Il a des centaines de silhouettes.', { fx: 'secousse' }),
+    D(1, 'face1', 4, 'Va, Côme. Cette fois, c’est moi qui te regarde partir. Et je les retiens.'),
+  ]),
+  A('come', 'efface', 'lanternes', 165, [
+    [0, 'Ensemble, alors !'], '', 'La flamme bleue de Wilhelmine, l’ombre d’Ombeline, la craie de Côme. Le canal brûle de trois couleurs.', '',
+    'Les lanternes se rallument une à une, et chaque flamme repousse le blanc.', '', [0, 'Il en reste !'], '',
+  ], { gagnant: 0, heros: HF, niveaux: [2, 0], pv: [2.4, 0.8], vide: [false, true], avec: [{ qui: 'wilhelmine', camp: 0, niveau: 1, sbire: false }, { qui: 'ombeline', camp: 0, niveau: 1, sbire: false }, ...effaces(6, { pas: 650 })] }),
+  S(['come', 'efface'], 'lanternes', [
+    R('titre', 7, 'Freux-les-Marais. Le village de Cyprien. Tout est blanc : les maisons, les barques, le marais.', { vide: [false, true] }),
+    R('large', 7, 'Tout, sauf les portes. Sur chaque porte, une lanterne dessinée à la craie. Elles brillent encore. Tordues, têtues.', { vide: [false, true] }),
+    D(0, 'face0', 4, 'Les dessins des enfants… Il n’a pas pu les effacer.', { vide: [false, true] }),
+    R('contre0', 6, 'Derrière les portes, des enfants. Ils se sont cachés derrière leurs propres dessins. Et le blanc n’a pas pu entrer.', { vide: [false, true] }),
+    R('approche1', 5, 'Mais dans les ruelles, les Effacés tournent. Ils attendent que les lanternes s’éteignent.', { ...en(1), vide: [false, true] }),
+    D(0, 'face0', 3, 'Elles ne s’éteindront pas.', { vide: [false, true] }),
+    R('deux', 2, '', { fx: 'flash', vide: [false, true] }),
+  ], { vide: [false, true] }),
+  A('come', 'efface', 'lanternes', 175, [
+    [0, 'Restez derrière vos portes !'], '', 'Côme court de lanterne en lanterne. Chaque trait qu’il repasse brille plus fort.', '',
+    'Une petite fille ouvre sa porte. Elle tient une craie. Elle dessine une lanterne de plus, sur le mur d’en face.', '',
+    [0, 'Un trait fait avec le cœur… ne s’efface jamais tout à fait !'], '', 'Les Effacés reculent devant la lumière. Puis ils s’arrêtent. Et ils s’assoient.', '',
+  ], { gagnant: 0, heros: HF, niveaux: [2, 0], pv: [2.4, 0.8], vide: [false, true], avec: effaces(7, { pas: 650 }) }),
+  S(['come'], 'lanternes', [
+    R('large', 6, 'Le jour se lève sur Freux-les-Marais. Les maisons sont toujours blanches. Les portes, non.'),
+    R('approche0', 6, 'La petite fille tend à Côme son bout de craie, tout usé. C’est la sienne. Celle qu’il avait laissée l’an dernier.'),
+    D(0, 'face0', 5, 'Garde-la. Quand ce sera fini, viens me voir à Brume-Haute. Je t’apprendrai à tenir ta craie comme un oiseau.'),
+  ], { bande: 'odile' }),
   S(['come', 'fergus'], 'marche', [
     R('titre', 7, 'Port-Lanterne. La marée monte, blanche. Elle avale les quais, les barques, les noms des bateaux.', { ...ca, heros: HF }),
     R('approche1', 5, 'Fergus est debout dans l’eau. Il n’a pas l’air de la sentir.', { ...en(1), vide: [false, true] }),
@@ -1317,7 +1535,11 @@ const FILM_SCENES = avec(HF, [
     D(0, 'face0', 5, 'Tu m’as dit ça la première fois. Et mes dessins ont tenu.', { vide: [false, true] }),
     D(1, 'face1', 3, 'Pas cette fois.', { vide: [false, true] }),
   ], { heros: HF, vide: [false, true] }),
-  A('come', 'fergus', 'marche', 160, [
+  A('come', 'efface', 'marche', 155, [
+    [0, 'Les marins… ils sont tous vidés !'], '', 'Les Effacés montent des barques blanches, en silence, comme une marée.', '',
+    [0, 'Je n’ai pas le temps de tous les endormir…'], '', 'Les lanternes de craie du canal s’allument une à une, jusqu’au port.', '',
+  ], { gagnant: 0, heros: HF, niveaux: [2, 0], pv: [2.4, 0.8], vide: [false, true], avec: effaces(6, { pas: 650 }) }),
+  A('come', 'fergus', 'marche', 190, [
     [1, 'Chaque vague emporte un peu plus.'], '', [0, 'Alors je dessine un peu plus vite que chaque vague !'], '', 'La marée blanche cogne contre les murs de craie.', '',
     [1, 'Petit… ?'], '', [0, 'Je suis là, Fergus. Remonte !'], '', 'L’eau reprend sa couleur, du bleu au vert.', '',
   ], { gagnant: 0, heros: HF, pv: [2.6, 2.6], ...VN }),
@@ -1328,23 +1550,40 @@ const FILM_SCENES = avec(HF, [
     D(0, 'face0', 3, 'Et Pernelle ? Tu l’as vue ?'),
     D(1, 'contre1', 5, 'Elle est montée vers Brume-Haute. Elle a dit : « C’est chez nous qu’il ira. »'),
   ], { heros: HF }),
+  S(['come', 'fergus'], 'marche', [
+    D(1, 'face1', 5, 'Tu m’as encore mouillé le premier. Deux fois en un an. Ça devient une habitude.', so(1)),
+    D(0, 'face0', 3, 'Vous n’avez rien perdu ?'),
+    D(1, 'face1', 6, 'J’ai perdu le nom de mon premier bateau. Je ne m’en souviens plus. Je l’avais appelé… je ne sais plus.'),
+    D(0, 'face0', 4, 'Alors le prochain, appelez-le « Marée basse ».'),
+    D(1, 'contre1', 5, 'Ha ! « Marée basse ». Le plus beau nom de bateau du monde. Va, petit. Je te le construis.'),
+  ]),
   S(['cyprien', 'silas'], 'marche', [
     R('ciel', 6, 'Mais derrière les quais, une fumée blanche monte du port. Elle étouffe tout ce qu’elle touche.', { vide: [false, true] }),
     R('approche0', 5, 'Un vol de corbeaux descend du ciel. Une cape de plumes.', { ...en(0), vide: [false, true] }),
     D(0, 'face0', 5, 'Freux-les-Marais a des lanternes de craie sur chaque porte. Je dois une dette à Lacraie.', { vide: [false, true] }),
     D(0, 'face0', 4, 'Va, l’artiste ! Je tiens le port.', { vide: [false, true] }),
   ], { vide: [false, true] }),
-  A('cyprien', 'silas', 'marche', 140, [
+  A('cyprien', 'silas', 'marche', 160, [
     'Les corbeaux contre la fumée.', '', [0, 'Mes corbeaux voient à travers n’importe quel brouillard !'], '', [1, '…'], '', 'Le port retrouve ses couleurs, toit après toit.', '',
   ], { gagnant: 0, niveaux: [2, 1], pv: [2.2, 2.2], ...VN }),
   // ---------------- Brume-Haute ----------------
+  S(['cyprien', 'silas'], 'marche', [
+    R('large', 6, 'La fumée blanche se dissipe. Silas est assis sur le quai. Ses yeux sont gris. Ordinaires. Fatigués.', so(1)),
+    D(1, 'face1', 4, 'Il m’a rendu ma fumée. Blanche. Je me suis battu contre un enfant…', so(1)),
+    D(0, 'face0', 4, 'Je ne suis plus un enfant. Et c’est moi qui ai gagné.'),
+    D(1, 'face1', 3, 'Le petit à la craie… Il est passé ?'),
+    D(0, 'face0', 3, 'Il est parti vers Brume-Haute.'),
+    D(1, 'face1', 6, 'Brume-Haute… Odile. La troisième tasse.'),
+    R('contre1', 6, 'Silas se lève. Il chancelle. Il ne se rassoit pas.'),
+    D(1, 'face1', 4, 'Rassemble tes corbeaux, gamin. On a une dernière dette à payer.'),
+  ], { bande: 'silas' }),
   S(['come', 'theo'], 'toits', [
     R('ciel', 7, 'Sur les toits de Brume-Haute, le vent siffle. Le même air moqueur. Mais plus froid.', { vide: [false, true] }),
     R('approche1', 5, 'Théo Brisevent. Il tient une page blanche du bout des doigts.', { ...en(1), vide: [false, true] }),
     D(0, 'face0', 3, 'Théo ? Même toi ?', { vide: [false, true] }),
     D(1, 'face1', 5, 'Viens la chercher… Sur les toits, le vent pousse toujours du mauvais côté.', { vide: [false, true] }),
   ], { vide: [false, true] }),
-  A('come', 'theo', 'toits', 120, [
+  A('come', 'theo', 'toits', 185, [
     [0, 'Cette fois, je n’ai pas besoin d’aller vite.'], '', 'Les tuiles volent, comme la première nuit.', '', [1, 'Trop… lent… l’artiste…'], '', [0, 'Je vise juste, Théo. Comme avant.'], '',
   ], { gagnant: 0, heros: HF, pv: [2.4, 2.4], ...VN }),
   S(['come', 'theo'], 'toits', [
@@ -1359,7 +1598,11 @@ const FILM_SCENES = avec(HF, [
     D(1, 'face1', 4, 'Un apprenti, hein ? Voyons si ta craie se casse.', { vide: [false, true] }),
     D(0, 'face0', 5, 'Tu m’as dit exactement ça. Il y a un an. Au même endroit.', { vide: [false, true] }),
   ], { heros: HF, vide: [false, true] }),
-  A('come', 'tobias', 'village', 160, [
+  A('come', 'efface', 'village', 165, [
+    [0, 'Monsieur Basile… La boulangère…'], '', 'Les villageois de Brume-Haute, vidés, marchent vers Côme. Il les connaît tous.', '',
+    [0, 'Je vous endors, juste un peu. Pardon. Pardon.'], '', 'Chaque cercle de craie qu’il trace autour d’eux est plus doux que le précédent.', '',
+  ], { gagnant: 0, heros: HF, niveaux: [2, 0], pv: [2.4, 0.8], vide: [false, true], avec: effaces(6, { pas: 650 }) }),
+  A('come', 'tobias', 'village', 190, [
     [1, 'Pierre contre craie.'], '', [0, 'La craie, c’est de la pierre aussi, Tobias !'], '', 'Les menhirs sortent du sol de la place.', '',
     [1, 'Petit… ?'], '', [0, 'Rappelle-toi ! Le chapeau ! Tu m’as dit d’acheter un vrai chapeau !'], '', 'Le granit reprend sa couleur, gris, chaud, vivant.', '',
   ], { gagnant: 0, heros: HF, pv: [2.6, 2.8], ...VN }),
@@ -1383,7 +1626,7 @@ const FILM_SCENES = avec(HF, [
     D(0, 'bas0', 5, 'Alors on va faire ce combat. Celui qu’on s’était promis. Mais pas comme ça.', { vide: [false, true] }),
     R('deux', 2, '', { fx: 'flash', vide: [false, true] }),
   ], { heros: HF, vide: [false, true] }),
-  A('come', 'pernelle', 'village', 190, [
+  A('come', 'pernelle', 'village', 220, [
     [1, 'Le papier se plie. Et revient toujours.'], '', [0, 'C’est toi qui as dit ça ! C’était ta phrase !'], '', 'Les grues blanches contre la craie dorée.', '',
     [0, 'Rappelle-toi la place ! Les confettis ! Le match nul !'], '', [1, 'Le… match nul ?'], '', 'Une grue de papier, une seule, reprend sa couleur.', '',
     [0, 'J’ai gagné aux points, Pernelle !'], '', [1, 'Tu n’as gagné… à rien du tout.'], '',
@@ -1402,6 +1645,34 @@ const FILM_SCENES = avec(HF, [
     D(0, 'face0', 4, '…Oui. Il va payer.'),
     D(1, 'contre1', 4, 'Il attend à Ivoire. Dans son Monde Blanc. On y va ensemble.'),
   ], { heros: HF }),
+  S(['odile', 'nihil'], 'village', [
+    R('titre', 6, 'Il y a sept jours. Brume-Haute. Pernelle raconte.', { vide: [false, true] }),
+    R('approche1', 6, 'L’homme sans couleurs traverse la place. Les maisons blanchissent derrière lui, comme des pages qu’on tourne.', { ...en(1), vide: [false, true] }),
+    D(0, 'face0', 4, 'Pernelle. Prends le carnet de Côme. Les vieux carnets. Tout. Et va-t’en.', { vide: [false, true] }),
+    D(1, 'face1', 5, 'La maîtresse d’Odile. Non… L’apprentie de mon dernier maître. Ta main sent encore son sceau.', { vide: [false, true] }),
+    D(0, 'face0', 5, 'Je ne suis l’apprentie de personne, ce soir. Je suis la maîtresse de deux enfants qui ne sont pas encore prêts.', { vide: [false, true] }),
+    R('deux', 2, '', { fx: 'flash', vide: [false, true] }),
+  ], { bande: 'odile', vide: [false, true] }),
+  A('odile', 'nihil', 'village', 160, [
+    [0, 'Un trait… puis un autre !'], '', 'Odile dessine plus vite que Côme ne l’a jamais vue dessiner. Chaque trait tient une seconde de plus.', '',
+    [1, 'Tu gagnes du temps. Pour qui ?'], '', [0, 'Pour celle qui court, derrière moi. Et pour celui qui arrive toujours en retard.'], '',
+    'Une seconde. Puis une autre. Pernelle franchit le col avec les carnets.', '', [0, 'Cours, Pernelle ! Ne te retourne pas !'], '',
+  ], { gagnant: 1, niveaux: [2, 2], pv: [2.4, 3], ...VN }),
+  S(['odile', 'nihil'], 'village', [
+    R('large', 6, 'Odile est à genoux. Autour d’elle, l’atelier blanchit. Les murs, les tables, les cent ans de craie.', { ...so(0), vide: [false, true] }),
+    D(1, 'face1', 4, 'Tu sais que tu vas t’effacer.', { vide: [false, true] }),
+    D(0, 'face0', 6, 'Je sais. Mais ce que j’ai appris aux enfants, tu ne peux pas l’effacer. C’est écrit chez eux, maintenant.', { vide: [false, true] }),
+    R('contre0', 7, 'Odile prend sa craie. Elle trace sur le seuil un tout petit cercle. Le dernier. Puis elle ferme les yeux.', { pose: { 0: 'signe' }, vide: [false, true] }),
+    R('ciel', 7, 'Quand Nihil est reparti, le cercle était toujours là. Blanc sur blanc. Mais il était là.', { vide: [false, true] }),
+  ], { bande: 'odile', vide: [false, true] }),
+  S(['come', 'pernelle'], 'village', [
+    R('large', 6, 'La nuit. Dans l’atelier effacé, Côme dessine sur la table blanche. Trois tasses. Puis une quatrième. Puis une cinquième.'),
+    D(1, 'face1', 3, 'Pour qui, toutes ces tasses ?'),
+    D(0, 'face0', 5, 'Odile, Isaure, Silas. Toi. Moi. Et demain, si on revient, il en faudra beaucoup plus.'),
+    D(1, 'face1', 4, 'Tu crois qu’on reviendra ?'),
+    D(0, 'face0', 4, 'Je crois qu’il faudra faire la vaisselle. Donc oui.'),
+    R('contre1', 6, 'Pernelle rit, et pleure, et rit. Puis elle plie, avec ses deux mains, une grue pour chaque tasse.'),
+  ], { bande: 'pernelle' }),
   S(['come', 'pernelle'], 'faille', [
     R('ciel', 7, 'Le bord de la faille. En bas, des centaines d’Effacés montent la garde. Tous les vidés des cinq villes.'),
     D(1, 'face1', 5, 'Tu comptais descendre seul ? Tu as toujours été nul en calcul, Lacraie.', en(1)),
@@ -1412,11 +1683,32 @@ const FILM_SCENES = avec(HF, [
     D(1, 'contre1', 3, 'Promis. Dos à dos ?'),
     D(0, 'affrontement', 3, 'Dos à dos.'),
   ], { heros: HF }),
-  A('come', 'efface', 'faille', 100, [
+  A('come', 'efface', 'faille', 135, [
     [0, 'Pernelle, à ta gauche !'], '', 'Les grues de papier et les traits de craie tournent ensemble, comme une seule danse.', '',
     'Il en sort encore du brouillard blanc. Toujours plus.', '', [0, 'On ne lâche rien !'], '', 'Au fond de la faille, quelque chose ouvre les yeux.', '',
   ], { gagnant: 0, heros: HF, niveaux: [2, 1], pv: [2.6, 0.8], vide: [false, true], avec: [{ qui: 'pernelle', camp: 0, niveau: 2, sbire: false }, {qui: 'efface', camp: 1, niveau: 0, pv: 0.6, attente: 0, vide: true}, {qui: 'efface', camp: 1, niveau: 0, pv: 0.6, attente: 0, vide: true}, {qui: 'efface', camp: 1, niveau: 0, pv: 0.6, attente: 800, vide: true}, {qui: 'efface', camp: 1, niveau: 1, pv: 0.6, attente: 1500, vide: true}, {qui: 'efface', camp: 1, niveau: 0, pv: 0.6, attente: 2200, vide: true}, {qui: 'efface', camp: 1, niveau: 1, pv: 1, attente: 2900, vide: true}] }),
   // ---------------- Le Monde Blanc ----------------
+  S(['come', 'clarisse'], 'faille', [
+    R('large', 6, 'Le bord de la faille. Devant eux, une armée blanche monte des profondeurs. Des milliers.', { vide: [false, true] }),
+    D(0, 'face0', 3, 'On n’y arrivera jamais. Pas à deux.', { vide: [false, true] }),
+    R('ciel', 6, 'Une lumière d’or traverse le ciel. Puis des étoiles. Puis des miroirs, des vagues, des corbeaux, une fumée grise.', { fx: 'flash', vide: [false, true] }),
+    D(1, 'approche1', 5, 'Pas à deux, Maître des Sceaux. Tu as regagné cinq pages. Cinq Gardiens. Et tous ceux qu’ils ont amenés.', { ...en(1), vide: [false, true] }),
+    R('contre0', 7, 'Clarisse. Isaure. Aldric. Fergus. Silas et ses corbeaux. Derrière eux, tous ceux que Côme a ramenés en chemin.', { vide: [false, true] }),
+    D(0, 'face0', 3, 'Alors… ensemble.', { vide: [false, true] }),
+  ], { vide: [false, true] }),
+  A('come', 'efface', 'faille', 260, [
+    [0, 'Tous ensemble !'], '', 'Le soleil d’Ivoire, le ciel de Haute-Étoile, le Palais des Miroirs, la Marée Haute. Contre le Blanc.', '',
+    [0, 'Silas, à droite !'], '', 'La fumée grise de Silas enveloppe les Effacés et les endort sans les blesser.', '',
+    'Fergus rit à pleins poumons au milieu des vagues. Aldric ne dit rien. Il n’en a pas besoin.', '', [0, 'Il en vient encore !'], '',
+    'Isaure fait tomber les étoiles, une à une, et chacune rallume un visage.', '', [0, 'Le chemin est ouvert !'], '',
+  ], { gagnant: 0, heros: HF, niveaux: [2, 0], pv: [2.8, 0.9], vide: [false, true], avec: [{ qui: 'clarisse', camp: 0, niveau: 2, sbire: false }, { qui: 'isaure', camp: 0, niveau: 2, sbire: false }, { qui: 'aldric', camp: 0, niveau: 2, sbire: false, attente: 1500 }, { qui: 'fergus', camp: 0, niveau: 2, sbire: false, attente: 1500 }, { qui: 'silas', camp: 0, niveau: 1, sbire: false, attente: 3600 }, ...effaces(10, { pas: 700 })] }),
+  S(['come', 'silas'], 'faille', [
+    R('large', 5, 'La voie est libre, jusqu’au fond de la faille. Les Gardiens restent en haut, pour tenir.', { vide: [false, true] }),
+    D(1, 'face1', 4, 'Va, petit. Nous, on tient le bord.', { vide: [false, true] }),
+    D(0, 'face0', 3, 'Silas… Odile…', { vide: [false, true] }),
+    D(1, 'face1', 5, 'Je sais. Pernelle m’a raconté. Va lui rendre son cercle. Le dernier qu’elle a tracé.', { vide: [false, true] }),
+    D(1, 'contre1', 4, 'Et ne fais pas bouillir l’eau.', { vide: [false, true] }),
+  ], { bande: 'silas', vide: [false, true] }),
   S(['come', 'nihil'], 'faille', [
     R('ciel', 8, 'Sous Ivoire, la cité a laissé place à une faille. Au fond, il n’y a rien. Rien du tout.', { heros: HF, vide: [false, true] }),
     R('approche1', 6, 'Aurèle Nihil attend, assis sur le vide, les mains ouvertes.', { ...en(1), vide: [false, true] }),
@@ -1427,7 +1719,7 @@ const FILM_SCENES = avec(HF, [
     D(0, 'face0', 4, 'Une page blanche ne fait de bien à personne non plus.', { vide: [false, true] }),
     D(1, 'yeux1', 3, 'Assez parlé.', { vide: [false, true], fx: 'flash' }),
   ], { heros: HF, vide: [false, true] }),
-  A('pernelle', 'nihil', 'faille', 90, [
+  A('pernelle', 'nihil', 'faille', 125, [
     [0, 'Lacraie, prépare ton Tableau ! Je gagne du temps !'], '', [1, 'Le papier aussi était blanc, avant.'], '', 'Les grues de papier tourbillonnent autour du Néant.', '',
   ], { gagnant: 1, niveaux: [2, 1], pv: [2, 3], ...VN }),
   S(['come', 'nihil'], 'faille', [
@@ -1438,10 +1730,21 @@ const FILM_SCENES = avec(HF, [
     R('deux', 5, 'Deux Territoires s’ouvrent. Le Grand Tableau d’abord. Puis, autour de lui, le Monde Blanc.', { fx: 'bataille', vide: [false, true] }),
     D(0, 'face0', 4, 'Le noir du tableau… contre le blanc du néant.', { fx: 'bataille', vide: [false, true] }),
   ], { heros: HF, vide: [false, true] }),
-  A('come', 'nihil', 'faille', 200, [
+  A('come', 'nihil', 'faille', 230, [
     'Le Grand Tableau s’ouvre. Tout autour, le Monde Blanc attend, comme une marée.', '', [1, 'Ton tableau tient. Pour l’instant.'], '', [0, 'Pas encore !'], '',
     'Puis le Monde Blanc s’étend. Il ronge le tableau noir par les bords.', '', [0, 'Je ne lâche pas !'], '', [1, 'Le Blanc finit toujours par gagner.'], '', [0, 'Pas aujourd’hui !'], '',
   ], { gagnant: 1, heros: HF, niveaux: [1, 2], pv: [3, 3.4], tient: 25, regles: { jauges: [100, 100], choc: 200 }, ...VN }),
+  S(['odile', 'come'], 'faille', [
+    R('ciel', 7, 'Tout est blanc. Il n’y a plus de haut, plus de bas, plus de nom. Côme flotte.', { vide: [false, false], fx: 'vide' }),
+    R('approche0', 6, 'Quelqu’un est assis dans le blanc. Une vieille femme, avec une tasse.', en(0)),
+    D(1, 'face1', 3, 'Maîtresse Odile ?'),
+    D(0, 'face0', 5, 'Tu es en retard, Côme. Tu es toujours en retard. Mais tu viens toujours.'),
+    D(1, 'face1', 4, 'Je n’y arrive pas. Il efface tout. Même ce que je dessine dans ma tête.'),
+    D(0, 'face0', 6, 'Alors arrête de dessiner pour toi. Dessine pour eux. Un trait fait avec le cœur ne s’efface jamais tout à fait.'),
+    D(1, 'face1', 3, 'Vous allez revenir ?'),
+    D(0, 'face0', 5, 'Non, mon grand. Ce qui est effacé ne revient pas. Mais ce qu’on a appris, si.'),
+    R('contre1', 6, 'Elle pose la tasse dans ses mains. Elle est chaude. Puis le blanc se referme.'),
+  ], { bande: 'odile' }),
   S(['come', 'clarisse'], 'faille', [
     R('zenith0', 5, 'Côme tombe. Le Monde Blanc recouvre tout. Le carnet glisse de ses mains.', { ...ko(0), heros: HF }),
     R('ciel', 6, 'Alors, au-dessus de la faille, une lumière. Le soleil d’Ivoire, qui revient.', ko(0)),
@@ -1451,7 +1754,28 @@ const FILM_SCENES = avec(HF, [
     D(0, 'face0', 4, 'Cinq villes. Cinq couleurs. Un seul trait.', { heros: HX }),
     D(0, 'tour0', 5, 'Grand Tableau… complet !', { fx: 'territoire0', pose: { 0: 'signe' }, heros: HX }),
   ], { heros: HF }),
-  A('come', 'nihil', 'faille', 260, [
+  S(['come', 'pernelle'], 'faille', [
+    R('large', 6, 'Dans le blanc, Côme tombe. Il ne sait plus depuis combien de temps.', { vide: [false, false], fx: 'vide' }),
+    R('approche1', 5, 'Une main l’attrape. Une main à deux doigts.', { vide: [false, false] }),
+    D(1, 'face1', 4, 'Tu croyais que j’allais te laisser y aller seul ? Encore ?', { vide: [false, false] }),
+    D(0, 'face0', 4, 'Pernelle… Comment tu…', { vide: [false, false] }),
+    D(1, 'face1', 6, 'Une grue de papier. Pliée d’une main. Elle a suivi ton trait de craie jusqu’ici. Elle sait toujours où tu es.', { vide: [false, false] }),
+    D(1, 'contre1', 5, 'Je ne peux pas me battre ici. Mais je peux te tenir. Alors je te tiens.', { vide: [false, false] }),
+    D(0, 'face0', 3, '…Merci.', { vide: [false, false] }),
+    R('ciel', 6, 'Autour d’eux, des centaines de grues de papier. Chacune porte un nom, écrit à la main. Les noms des gens de Brume-Haute.', { vide: [false, false] }),
+    D(1, 'face1', 4, 'Ils t’attendent tous. Va le chercher, ton Aurèle.', { vide: [false, false] }),
+  ], { bande: 'pernelle', vide: [false, false] }),
+  S(['come', 'nihil'], 'faille', [
+    R('large', 6, 'Côme se relève, une tasse invisible entre les mains. En face, l’homme sans couleurs attend.', { vide: [false, true] }),
+    D(1, 'face1', 4, 'Tu reviens encore. Tu ne te lasses jamais ?', { vide: [false, true] }),
+    D(0, 'face0', 3, 'Aurèle.', { vide: [false, true] }),
+    R('contre1', 6, 'L’homme sans couleurs ne bouge plus. Le Monde Blanc, autour d’eux, tremble.', { vide: [false, true] }),
+    D(1, 'face1', 4, 'Qu’est-ce que tu as dit ?', { vide: [false, true] }),
+    D(0, 'face0', 6, 'Aurèle. C’est ton nom. Le copiste de la bibliothèque. Rosalind me l’a montré. Personne ne te l’a dit depuis mille ans.', { vide: [false, true] }),
+    D(1, 'face1', 5, 'Tais-toi… Un nom, ça s’efface… Tout s’efface…', { vide: [false, true], fx: 'vide' }),
+    D(0, 'face0', 4, 'Pas celui-là. Je viens de l’écrire. Avec le cœur.', { vide: [false, true] }),
+  ], { vide: [false, true] }),
+  A('come', 'nihil', 'faille', 300, [
     'Le Tableau complet. La pluie de craie redouble.', '', [1, 'Ces couleurs… je les avais oubliées.'], '', [0, 'Tu ne les as pas oubliées. Tu as eu peur de les revoir !'], '',
     { t: 'Nihil frappe. Côme roule dans la poussière blanche.', chute: 0 }, [1, 'Ta maîtresse aussi est tombée comme ça. Sans un bruit.'],
     [0, 'Ne parle pas d’elle… NE PARLE PAS D’ELLE !', { eveil: 0 }], 'La craie de Côme brûle. Ses yeux aussi.', '',
@@ -1483,7 +1807,35 @@ const FILM_SCENES = avec(HF, [
     D(0, 'face0', 4, 'Un dernier combat. Celui qu’on s’était promis. Le perdant porte les seaux.'),
     D(1, 'contre1', 3, 'Enfin une bonne idée.'),
   ], { heros: HX }),
-  A('come', 'pernelle', 'village', 110, [
+  S(['silas', 'isaure'], 'observatoire', [
+    R('titre', 7, 'Haute-Étoile. Les tasses ont été recollées. On voit les fêlures. Silas dit que c’est plus joli comme ça.'),
+    D(1, 'face1', 4, 'Ton thé est presque buvable, Silas.'),
+    D(0, 'face0', 4, 'L’eau ne bout pas. J’ai mis vingt et un ans à comprendre.'),
+    R('ciel', 6, 'Sur la table, il y a trois tasses. La troisième reste pleine. Tous les soirs, ils la remplissent quand même.'),
+  ], { bande: 'odile' }),
+  S(['gedeon', 'lucie'], 'mine', [
+    R('large', 6, 'Sous la montagne, la mine de Gédéon a rouvert. Les champignons de Lucie éclairent les galeries.'),
+    D(0, 'face0', 4, 'Plus personne ne descend sans lampe. Plus jamais.'),
+    D(1, 'face1', 4, 'Et plus personne n’arrache mes champignons.'),
+    D(0, 'face0', 3, 'Ça, je ne promets rien.'),
+  ]),
+  S(['ombeline', 'wilhelmine'], 'lanternes', [
+    R('ciel', 6, 'Sur le canal, la nuit, deux gardiennes. L’une allume les lanternes. L’autre veille sur l’ombre entre elles.'),
+    D(1, 'face1', 4, 'Tu sais que tu fais peur aux bateliers ?'),
+    D(0, 'face0', 4, 'Je sais. Mais ils me saluent, maintenant. Ils me regardent.'),
+  ]),
+  S(['theo', 'cyprien'], 'toits', [
+    R('large', 6, 'Sur les toits de Brume-Haute, un garçon à plumes et un voleur de vent jouent aux cartes. Ils trichent tous les deux.'),
+    D(0, 'face0', 4, 'Ma sœur veut devenir sorcière de la craie. À cause de lui. Elle dessine sur les vaches.'),
+    D(1, 'face1', 4, 'Chez moi aussi. C’est une épidémie.'),
+  ]),
+  S(['come', 'clarisse'], 'citadelle', [
+    R('titre', 7, 'Ivoire. La cité a retrouvé ses couleurs. Les fresques ont été repeintes, un peu différentes. Par des enfants.'),
+    D(1, 'face1', 5, 'Ta cinquième page s’est remplie toute seule, cette nuit-là. Ma signature est revenue quand ses yeux ont changé de couleur.'),
+    D(0, 'face0', 4, 'Et la sixième ? Celle que j’ai dessinée pour lui ?'),
+    D(1, 'contre1', 5, 'Celle-là, personne ne la signe. Elle est à lui. C’est la seule chose qu’il ait jamais eue.'),
+  ]),
+  A('come', 'pernelle', 'village', 145, [
     [1, 'Cette fois, pas de match nul !'], '', [0, 'Cette fois, je gagne aux points ET pour de vrai !'], '', 'Sur le seuil de l’atelier, le cercle de craie brille un peu plus fort.', '',
   ], { gagnant: 'nul', heros: HX, pv: [2.2, 2.2] }),
   S(['come', 'pernelle'], 'village', [
@@ -1497,8 +1849,17 @@ const FILM_SCENES = avec(HF, [
   ], { heros: HX }),
 ]);
 
-FILM_SCENES.push(generique('La Nuit sans Craie', 'Un film des Carnets de Côme', FILM_SCENES, null, { acteurs: ['come', 'pernelle'], duree: 26 }));
-export const FILM = { id: 'film', titre: 'La Nuit sans Craie', resume: 'À voir après la saison 2 de la série. Un an après le Voyage, le Néant efface le monde, page après page. Côme doit regagner ses cinq signatures, à l’envers, et écrire la dernière sur celui qui a tracé le tout premier sceau.', scenes: FILM_SCENES };
+FILM_SCENES.push(generique('La Nuit sans Craie', 'Un film des Carnets de Côme', FILM_SCENES, null, { acteurs: ['come', 'pernelle'], duree: 30 }));
+FILM_SCENES.push(S(['come', 'pernelle'], 'village', [
+  R('titre', 7, 'Brume-Haute. Un an plus tard. Quelqu’un frappe à la porte de l’atelier.', { heros: HX }),
+  R('large', 6, 'Sur le seuil, une petite fille de Freux-les-Marais. Elle tient un bout de craie tout usé.', { heros: HX }),
+  D(1, 'face1', 4, 'Côme ! Il y a une apprentie pour toi. Elle dit que tu lui as promis.'),
+  D(0, 'face0', 4, 'Je lui ai promis. Entre.', { heros: HX }),
+  R('approche0', 7, 'Il s’accroupit devant elle. Il prend sa petite main, et la craie dedans.', { heros: HX }),
+  D(0, 'face0', 6, 'Tiens ta craie comme un oiseau. Trop fort, tu l’étouffes. Trop doucement, il s’envole.', { heros: HX }),
+  R('ciel', 8, 'Elle trace un trait. Puis un autre. La craie ne casse pas. Et quelque part, une vieille femme sourit.', { heros: HX }),
+], { bande: 'odile', heros: HX }));
+export const FILM = { id: 'film', titre: 'La Nuit sans Craie', date: FILM_FINAL, petit: 'SCEAU · le film final', resume: 'Le film final, à voir après la saison 2 : il clôt la saga. Un an après le Voyage, le Néant efface le monde, page après page. Côme doit regagner ses cinq signatures, à l’envers, et écrire la dernière sur celui qui a tracé le tout premier sceau.', scenes: FILM_SCENES };
 
 /* ---------------- La durée ---------------- */
 /** Durée d'un plan (s) : au moins d, et le temps d'écrire le texte (40 lettres/s) + 0,6 s. */
@@ -1514,3 +1875,544 @@ export function avancee(scenes, iScene, iPlan, tp) {
   if (sc?.plans[iPlan]) fait += Math.min(tp, dureePlan(sc.plans[iPlan]));
   return fait / dureeDe(scenes);
 }
+
+/* ================================================================== */
+/* Le film 1 : Le Pacte de Fumée (entre la saison 1 et la saison 2)    */
+/* ================================================================== */
+// Les Cendreux : les Brumeux sans maître, rallumés par une page blanche (même corps, yeux vides).
+const cendreux = (n, { pas = 600, debut = 0, pv = 0.7 } = {}) => Array.from({ length: n }, (_, i) => ({ qui: 'brumeux', camp: 1, niveau: i === n - 1 ? 1 : 0, pv: i === n - 1 ? 1 : pv, attente: debut + Math.floor(i / 2) * pas, vide: true }));
+const FILM1_SCENES = avec(H5, [
+  // ---------------- Prologue ----------------
+  S(['chefbrume'], 'caldeira', [
+    R('ciel', 7, 'Trois jours après la chute de Silas Fumerolle. Le Cratère des Cendres, au bout du monde.'),
+    R('large', 7, 'Les Brumeux n’ont plus de maître. Sans sa fumée, ils s’effilochent. Un bras. Un masque. Un souffle.', en(0)),
+    D(0, 'face0', 5, 'Nous étions sa fumée. Sans lui, nous nous effaçons.'),
+    D(0, 'bas0', 4, 'Je ne veux pas m’effacer.'),
+  ]),
+  S(['chefbrume', 'brumeux'], 'caldeira', [
+    R('approche1', 5, 'À ses pieds, un Brumeux tout jeune. Il n’a déjà plus de jambes. Juste de la brume.', en(1)),
+    D(1, 'face1', 4, 'Capitaine… Je ne sens plus rien…'),
+    D(0, 'face0', 4, 'Tiens bon. Le maître reviendra. Il revient toujours.'),
+    D(1, 'face1', 4, 'Il ne reviendra pas. Il a perdu. Je l’ai vu.'),
+    R('contre0', 7, 'Le jeune Brumeux s’efface entre ses bras. Il ne reste que son masque. Le Capitaine le serre contre lui, longtemps.'),
+  ]),
+  S(['chefbrume', 'nihil'], 'caldeira', [
+    R('approche1', 6, 'Au bord du cratère, un homme. Ses yeux n’ont pas de couleur. Il tient une feuille de papier.', { ...en(1), vide: [false, true] }),
+    D(1, 'face1', 5, 'Une page blanche. Écris ton nom dessus. Tu n’auras plus jamais besoin de maître.', { vide: [false, true] }),
+    D(0, 'face0', 3, 'Qui êtes-vous ?', { vide: [false, true] }),
+    D(1, 'face1', 4, 'Quelqu’un qui aime les pages blanches.', { vide: [false, true] }),
+    R('contre0', 6, 'Le Capitaine prend la page. Ses yeux deviennent blancs. Et la fumée revient, plus froide qu’avant.', { vide: [true, true], fx: 'vide' }),
+    R('ciel', 5, 'Quand il relève la tête, l’homme sans couleurs n’est plus là.', { vide: [true, false], pose: { 1: 'cache' } }),
+  ], { bande: 'silas' }),
+  S(['odile', 'come'], 'village', [
+    R('large', 6, 'Brume-Haute, dix jours après la chute de Silas. Le village sent encore un peu la fumée.'),
+    D(0, 'face0', 4, 'Tu passes par Haute-Étoile, n’est-ce pas ? Pour la quatrième page.', en(0)),
+    D(1, 'face1', 2, 'Oui.'),
+    R('approche0', 5, 'Odile sort une lettre de sa manche. Pliée en quatre. Fermée d’un petit cercle de craie.'),
+    D(0, 'face0', 5, 'Pour Silas. Il est chez Isaure. Il n’a nulle part ailleurs où aller. Il n’a jamais eu nulle part ailleurs.'),
+    D(1, 'face1', 4, 'Vous lui écrivez ? Après tout ce qu’il a fait ?'),
+    D(0, 'face0', 3, 'Surtout après.'),
+    D(1, 'face1', 3, 'Qu’est-ce qu’il y a dedans ?'),
+    D(0, 'contre0', 5, 'Ce que je n’ai pas su lui dire il y a vingt ans. Et une recette de thé.'),
+  ], { bande: 'odile' }),
+  S(['come', 'pernelle'], 'village', [
+    R('large', 5, 'Au puits, Pernelle plie une grue. Une main, un genou, les dents. La grue tombe en morceaux.'),
+    D(1, 'face1', 4, 'Quatre cent douze. Ne dis rien.'),
+    D(0, 'face0', 4, 'Je ne disais rien. Je regardais. Elle était presque bien, celle-là.'),
+    D(1, 'face1', 5, 'Va chercher ta page, Lacraie. Si quelqu’un te vole quelque chose en route, je le rattraperai. Comme d’habitude.'),
+  ], { bande: 'pernelle' }),
+  S(['come'], 'observatoire', [
+    R('titre', 9, 'SCEAU — LE PACTE DE FUMÉE'),
+    R('large', 7, 'Haute-Étoile. Deux semaines après la chute de Silas.'),
+    D(0, 'approche0', 5, 'Trois pages. Il en reste deux. Isaure d’abord.', en(0)),
+    D(0, 'face0', 5, 'Et après, Ivoire. La Grande Gardienne que personne n’a jamais battue.'),
+    R('contre0', 5, 'Côme Lacraie, apprenti. Trois signatures, un astrolabe, et toujours pas de vrai chapeau.'),
+  ]),
+  // ---------------- Acte 1 : l'observatoire ----------------
+  S(['come', 'isaure'], 'observatoire', [
+    D(1, 'approche1', 4, 'Te voilà. Tu tombes bien : j’ai un invité. Et il ne sait pas faire le thé.', en(1)),
+    D(0, 'face0', 3, 'Un invité ?'),
+    D(1, 'face1', 5, 'Il est arrivé il y a dix jours. À pied. Sans un mot. Il a pris un balai, et il balaie.'),
+    D(1, 'contre1', 4, 'Il balaie la poussière d’étoiles. Toute la journée.'),
+  ]),
+  S(['come', 'silas'], 'observatoire', [
+    R('approche1', 6, 'Sous la coupole, un homme balaie. Ses manches sont propres. Pas un fil de fumée.', en(1)),
+    D(0, 'yeux0', 3, 'Toi.'),
+    D(1, 'face1', 4, 'L’apprenti. Tu as grandi, en deux semaines.'),
+    D(0, 'face0', 5, 'Pernelle ne sent toujours pas ses doigts. Tu le savais, ça ? Elle ne peut plus plier.'),
+    D(1, 'face1', 3, 'Je le savais.'),
+    D(0, 'face0', 3, 'Et c’est tout ?'),
+    R('contre1', 6, 'Silas pose le balai. Il regarde ses mains. Longtemps. Comme s’il ne les avait jamais vues.'),
+    D(1, 'face1', 5, 'Je suis désolé. C’est la première fois que je le dis depuis vingt ans. Ça ne répare rien.'),
+    D(0, 'face0', 3, 'Non. Ça ne répare rien.'),
+    R('dos0', 5, 'Côme sort de la coupole. Il ne se retourne pas.'),
+  ], { bande: 'silas' }),
+  S(['come', 'isaure'], 'observatoire', [
+    R('large', 5, 'L’après-midi. Isaure attend Côme au milieu de la coupole ouverte.'),
+    D(1, 'face1', 5, 'Tu veux ta quatrième page ? Montre-moi ton ciel. Le vrai. Pas celui que tu as dessiné contre Ombeline.'),
+    D(0, 'face0', 3, 'Contre vous ? Maintenant ?'),
+    D(1, 'face1', 4, 'Un ciel, ça s’ouvre quand on a le temps, petit ? Je croyais qu’Aldric t’avait appris ça.'),
+    R('deux', 2, '', { fx: 'flash' }),
+  ]),
+  A('come', 'isaure', 'observatoire', 110, [
+    [0, 'Ouvre-toi… Grand Tableau !'], '', 'Les étoiles de Côme s’allument. Puis, au-dessus d’elles, d’autres étoiles. Plus hautes. Plus vieilles.', '',
+    [1, 'Ton ciel est beau. Le mien est plus grand.'], '', 'La Voûte d’Isaure s’étend et recouvre le Tableau, doucement, comme une couverture.', '',
+    [0, 'Je ne vois plus le haut…'], '',
+  ], { gagnant: 1, heros: H5, niveaux: [2, 2], pv: [2.4, 2.8], tient: 8, regles: { jauges: [100, 100], choc: 60 } }),
+  S(['come', 'isaure'], 'observatoire', [
+    R('zenith0', 5, 'Côme est allongé sur le dos, au milieu de la coupole. Il regarde le vrai ciel.', so(0)),
+    D(1, 'face1', 5, 'Pas encore, Côme. Tu as relié des étoiles. Il te reste à comprendre ce qui les tient.'),
+    D(0, 'face0', 3, 'Les traits.'),
+    D(1, 'face1', 4, 'Tu le dis. Tu ne le sais pas encore.'),
+  ]),
+  S(['isaure', 'silas'], 'observatoire', [
+    R('titre', 6, 'Il y a vingt-deux ans. Sur le toit de l’atelier de Brume-Haute, trois apprentis regardaient le ciel.'),
+    D(0, 'face0', 4, 'Celle-là, c’est la mienne. La plus brillante.'),
+    D(1, 'face1', 5, 'Tu dis ça de toutes. Odile, réveille-toi, Isaure a encore volé une étoile.'),
+    R('large', 5, 'Entre eux, une troisième apprentie dort, la craie à la main. Elle sourit en dormant.'),
+    D(0, 'face0', 4, 'Silas. Promets-moi qu’on restera trois. Quoi qu’il arrive.'),
+    D(1, 'face1', 3, 'Promis. Toujours trois.'),
+    R('ciel', 6, 'Deux ans plus tard, le maître choisissait Odile. Et Silas partait dans la nuit.'),
+  ], { bande: 'odile' }),
+  S(['come', 'isaure'], 'observatoire', [
+    R('ciel', 6, 'La nuit. Sur la terrasse, Côme regarde les étoiles. Isaure s’assoit à côté de lui.'),
+    D(1, 'face1', 5, 'Tu as le droit d’être en colère. Moi aussi, je l’ai été. Vingt ans.'),
+    D(0, 'face0', 4, 'Et maintenant, vous lui faites du thé.'),
+    D(1, 'face1', 6, 'Il fait du thé affreux. Mais il vient le boire avec moi, tous les soirs, en regardant le ciel. Comme avant.'),
+    D(1, 'contre1', 5, 'Ta constellation, tu sais ce qui la tient ? Pas les étoiles. Les traits entre elles.'),
+    R('ciel', 5, 'Une étoile s’éteint. Puis dix. Le ciel se couvre d’une fumée blanche.', { fx: 'secousse' }),
+  ]),
+  S(['isaure', 'chefbrume'], 'observatoire', [
+    R('large', 5, 'Ils sortent de la fumée par dizaines. Des masques. Et derrière les masques, des yeux tout blancs.', { ...ca, vide: [false, true] }),
+    D(1, 'approche1', 4, 'Bonsoir, l’Astre. Nous venons chercher le maître.', { ...en(1), vide: [false, true] }),
+    D(0, 'face0', 4, 'Le maître, comme tu dis, balaie mon observatoire. Il est occupé.', { vide: [false, true] }),
+    D(1, 'face1', 4, 'Alors nous prendrons quelque chose qui compte pour lui.', { vide: [false, true] }),
+    R('deux', 2, '', { fx: 'flash', vide: [false, true] }),
+  ]),
+  A('isaure', 'chefbrume', 'observatoire', 150, [
+    [0, 'Pluie d’étoiles !'], '', 'Les météores d’Isaure tombent sur la colline. Mais chaque étoile qui touche le Capitaine… disparaît.', '',
+    [1, 'Une page blanche boit tout ce qu’on écrit dessus.'], '', [0, 'Mes étoiles… Il les efface ?'], '',
+    'Côme arrive en courant, la craie à la main. Trop tard.', '', [1, 'Dors, l’Astre.'], '',
+  ], { gagnant: 1, niveaux: [2, 2], pv: [2.4, 3], ...VN }),
+  S(['come', 'chefbrume'], 'observatoire', [
+    R('zenith0', 5, 'Isaure tombe. La fumée blanche l’enroule comme un cocon.', { vide: [false, true] }),
+    D(0, 'face0', 3, 'Lâche-la !', { vide: [false, true] }),
+    D(1, 'face1', 4, 'L’apprenti d’Odile. Même pas besoin de toi. Mais puisque tu insistes.', { vide: [false, true] }),
+    R('deux', 2, '', { fx: 'flash', vide: [false, true] }),
+  ]),
+  A('come', 'chefbrume', 'observatoire', 80, [
+    [0, 'Flèche de craie !'], '', 'La flèche touche le Capitaine. La craie s’efface dans sa poitrine, comme de l’eau dans le sable.', '',
+    [1, 'Tu écris. J’efface. Tu ne gagneras jamais à ce jeu-là.'], '', [0, 'Il absorbe tout…'], '',
+  ], { gagnant: 1, heros: H5, niveaux: [2, 2], pv: [2.2, 3], intouchable: 1, ...VN }),
+  S(['silas', 'chefbrume'], 'observatoire', [
+    R('large', 5, 'Côme est à terre. Silas sort de la coupole, un balai à la main. Rien d’autre.', { ...ko(0), vide: [false, true] }),
+    D(1, 'face1', 4, 'Maître. Vous avez vieilli, sans votre fumée.', { vide: [false, true] }),
+    D(0, 'face0', 4, 'Qu’est-ce qu’on t’a fait ? Tes yeux…', { vide: [false, true] }),
+    D(1, 'face1', 6, 'On m’a donné ce que vous ne m’avez jamais donné. Ma propre page. Maintenant, je veux le reste : votre fumée. Toute.', { vide: [false, true] }),
+    D(1, 'face1', 6, 'Au Cratère des Cendres. Dans trois jours. Apportez-la, ou l’Astre ne se réveillera plus.', { vide: [false, true] }),
+    R('ciel', 6, 'La fumée blanche se retire. Elle emporte Isaure dans son cocon.', { vide: [false, true] }),
+  ], { bande: 'silas' }),
+  // ---------------- Le pacte ----------------
+  S(['come', 'silas'], 'observatoire', [
+    R('titre', 6, 'L’aube. La coupole est vide. Le thé d’Isaure refroidit sur la table.'),
+    D(0, 'face0', 4, 'Ta fumée. Où est-elle ?'),
+    D(1, 'face1', 6, 'Dans ton cercle. Le Grand Cercle que tu as tracé autour de moi, à Brume-Haute. Elle n’en est jamais sortie.'),
+    D(1, 'face1', 4, 'Tant que ton cercle tient, je ne suis qu’un vieil homme avec un balai.'),
+    D(0, 'face0', 3, 'Alors il tiendra.'),
+    D(1, 'face1', 5, 'Seul, tu ne le battras pas. Tu l’as vu : il efface ce que tu écris.'),
+    D(0, 'face0', 5, 'Et je devrais te rendre ta fumée ? Celle qui a pris la main de Pernelle ?'),
+    D(1, 'face1', 5, 'Non. Dessine-moi un cercle plus petit. Juste assez grand pour qu’elle ne touche que lui.'),
+    R('contre0', 6, 'Côme regarde ses mains. La craie. Le carnet. Trois pages. Il pense à Isaure dans son cocon. Il pense à Pernelle.'),
+    D(0, 'face0', 5, 'Si tu touches à quelqu’un d’autre, un seul, je referme tout. Pour toujours.'),
+    D(1, 'face1', 3, 'Marché conclu.'),
+    R('approche0', 5, 'Côme sort la lettre d’Odile. Il la pose sur la table, à côté du thé froid.'),
+    D(0, 'face0', 3, 'C’est d’Odile. Pour toi.'),
+    D(1, 'face1', 5, 'Pas maintenant. Si je l’ouvre maintenant, je ne pourrai plus me battre.'),
+    R('large', 7, 'Ils ne se serrent pas la main. Mais Côme trace, autour du poignet de Silas, un tout petit cercle de craie.', { pose: { 0: 'signe' } }),
+  ], { bande: 'silas' }),
+  // ---------------- Acte 2 : la route ----------------
+  S(['come', 'cyprien'], 'lucioles', [
+    R('ciel', 6, 'La Forêt des Lucioles. Le chemin le plus court vers le Cratère.'),
+    R('approche1', 5, 'Un corbeau se pose sur l’épaule de Côme. Puis un garçon à plumes descend d’un arbre.', en(1)),
+    D(1, 'face1', 4, 'Mes corbeaux ont vu la fumée blanche passer cette nuit. Ils ont eu peur. Mes corbeaux n’ont jamais peur.'),
+    D(1, 'face1', 4, 'Alors j’ai prévenu quelqu’un.'),
+    D(0, 'face0', 3, 'Qui ?'),
+    R('large', 6, 'Une nuée de grues de papier sort du sous-bois. Elles sont tordues, mal pliées. Elles volent quand même.'),
+  ]),
+  S(['pernelle', 'silas'], 'lucioles', [
+    D(0, 'approche0', 4, 'Lacraie. Tu as oublié de m’attendre. Encore.', en(0)),
+    R('approche1', 5, 'Puis elle voit l’homme derrière Côme. Sa main grise se serre.', en(1)),
+    D(0, 'face0', 3, 'Lui.'),
+    D(1, 'face1', 3, 'Pernelle.'),
+    D(0, 'face0', 5, 'Tu sais combien de grues j’ai ratées, ces deux semaines ? Quatre cent douze. Je les ai comptées.'),
+    D(1, 'face1', 4, 'Je n’ai rien à dire qui t’aiderait.'),
+    D(0, 'face0', 5, 'Alors ne dis rien. Marche devant. Que je puisse te voir.'),
+  ], { bande: 'pernelle' }),
+  A('come', 'brumeux', 'lucioles', 160, [
+    [0, 'Embuscade !'], '', 'Les Cendreux sortent des troncs, des racines, de la lumière même des lucioles.', '',
+    [1, 'L’apprenti… effacez l’apprenti…'], '', 'Pernelle plie d’une main, un genou à terre. Ses grues tordues tranchent quand même.', '',
+    [0, 'Silas, derrière toi !'], '', 'Silas se bat avec son balai. Sans fumée. Il prend un coup qui était pour Pernelle.', '',
+  ], { gagnant: 0, heros: H5, niveaux: [2, 0], pv: [2.4, 0.9], avec: [{ qui: 'pernelle', camp: 0, niveau: 1, sbire: false }, { qui: 'cyprien', camp: 0, niveau: 1, sbire: false }, ...cendreux(6, { pas: 650 })], vide: [false, true] }),
+  S(['pernelle', 'silas'], 'lucioles', [
+    R('large', 5, 'Les Cendreux se dissipent. Silas est assis contre un arbre. Il saigne à l’épaule.', so(1)),
+    D(0, 'face0', 4, 'Pourquoi tu as fait ça ? Ce coup était pour moi.'),
+    D(1, 'face1', 4, 'Justement.'),
+    R('contre0', 6, 'Pernelle le regarde longtemps. Puis, de sa bonne main, elle déchire un pan de sa manche et lui bande l’épaule. Mal. Mais elle le fait.'),
+    D(0, 'face0', 4, 'Ça ne veut pas dire que je te pardonne.'),
+    D(1, 'face1', 3, 'Je sais.'),
+  ], { bande: 'pernelle' }),
+  S(['come', 'pernelle'], 'lucioles', [
+    R('ciel', 7, 'La nuit, autour d’un feu. Les lucioles tournent au-dessus d’eux. Silas dort, ou fait semblant.'),
+    D(1, 'face1', 5, 'Tu lui as rendu sa fumée. Un petit peu. Je l’ai vu, le cercle sur son poignet.'),
+    D(0, 'face0', 4, 'Pour Isaure. Je n’avais pas le choix.'),
+    D(1, 'face1', 5, 'On a toujours le choix. Tu as choisi de lui faire confiance. Ça, c’est plus difficile que de le battre.'),
+    D(0, 'face0', 3, 'Tu m’en veux ?'),
+    D(1, 'face1', 6, 'Non. Je m’en veux à moi. Parce que tout à l’heure, quand il a pris le coup, j’ai eu peur pour lui. Et je ne voulais pas.'),
+    R('contre1', 6, 'Pernelle essaie de plier une grue avec sa main grise. Le petit doigt bouge. À peine. Elle ne dit rien. Côme non plus.'),
+  ], { bande: 'pernelle' }),
+  S(['come', 'ombeline'], 'lucioles', [
+    R('ciel', 6, 'Plus tard dans la nuit, les lucioles s’éteignent toutes en même temps.', ca),
+    R('approche1', 5, 'Une ombre s’assoit de l’autre côté du feu. Elle ne vient pas se battre.', en(1)),
+    D(1, 'face1', 4, 'Tu m’as dit que je n’étais pas de travers. Juste triste.'),
+    D(0, 'face0', 3, 'Ombeline.'),
+    D(1, 'face1', 5, 'Personne ne m’avait jamais regardée assez longtemps pour le voir. Alors je suis venue te prévenir.'),
+    D(1, 'face1', 4, 'Ils arrivent. Par le noir. Et le noir, c’est chez moi.'),
+    R('deux', 2, '', { fx: 'flash' }),
+  ]),
+  A('come', 'brumeux', 'lucioles', 130, [
+    [1, 'Effacez… le feu…'], '', 'Ombeline avale la lumière. Les Cendreux ne voient plus rien. Côme, si : des étoiles de craie au sol.', '',
+    [0, 'Point… trait… point !'], '', 'Les Cendreux tombent dans le noir, un à un, sans comprendre d’où vient le coup.', '', [0, 'Merci, Ombeline !'], '',
+  ], { gagnant: 0, heros: H5, niveaux: [2, 0], pv: [2.4, 0.9], avec: [{ qui: 'ombeline', camp: 0, niveau: 2, sbire: false }, ...cendreux(5, { pas: 700 })], vide: [false, true] }),
+  S(['come', 'ombeline'], 'lucioles', [
+    R('large', 5, 'Les lucioles se rallument, une à une. Ombeline recule vers le bord de la lumière.'),
+    D(0, 'face0', 3, 'Viens avec nous.'),
+    D(1, 'face1', 5, 'Non. Mais le noir de cette forêt, je le garde pour toi. Personne ne passera derrière vous.'),
+    R('dos1', 5, 'Elle disparaît. Pour la première fois, Côme trouve que le noir a l’air gentil.', { pose: { 1: 'cache' } }),
+  ]),
+  S(['silas', 'chefbrume'], 'cimetiere', [
+    R('titre', 6, 'Cette nuit-là, Silas ne dort pas. Il raconte, à voix basse, à personne en particulier.'),
+    R('large', 6, 'Il y a quinze ans. Un village brûlé, au pied du Cratère. Dans les cendres, un garçon. Il tremble.', ca),
+    D(0, 'approche0', 4, 'Tu as un nom ?', en(0)),
+    D(1, 'face1', 3, 'Plus maintenant.', en(1)),
+    R('contre0', 6, 'Silas lui tend un masque. Un masque de fumée, le premier qu’il ait jamais fait.'),
+    D(0, 'face0', 5, 'Avec ça, personne ne verra que tu as peur. Même pas toi.'),
+    R('ciel', 7, '« Je lui ai appris à se cacher. Je ne lui ai jamais appris à vivre sans masque. Ce qu’il est devenu, c’est moi qui l’ai plié. »'),
+  ], { bande: 'silas' }),
+  S(['come', 'cyprien'], 'lanternes', [
+    R('titre', 7, 'Freux-les-Marais. Le village de Cyprien, au bord des marais. Celui qui avait perdu son soleil.'),
+    R('large', 6, 'Sur chaque porte, une lanterne dessinée à la craie. Des centaines. Certaines de travers, dessinées par des enfants.'),
+    D(1, 'face1', 5, 'Ils ont pris ta craie et ils ont dessiné partout. Même sur les vaches. Surtout sur les vaches.', en(1)),
+    D(0, 'face0', 4, 'Elles brillent. Toutes.'),
+    D(1, 'face1', 5, 'Le soir, les enfants s’assoient devant les portes. Ils disent que c’est le soleil qui est revenu en petits morceaux.'),
+    R('approche0', 6, 'Une petite fille tire la manche de Côme. Elle lui tend un dessin : un garçon avec un bâton de craie. Et un très grand chapeau.'),
+    D(0, 'face0', 3, '…Même elle.'),
+    R('ciel', 5, 'Le soir tombe. Sur le marais, une fumée blanche avance. Les enfants rentrent en courant.', { fx: 'secousse' }),
+  ]),
+  A('come', 'brumeux', 'lanternes', 140, [
+    [0, 'Cyprien, les enfants !'], '', 'Les Cendreux entrent dans le village. Puis ils s’arrêtent devant les portes.', '',
+    [1, 'La lumière… elle nous brûle…'], '', 'Les lanternes de craie s’allument toutes en même temps. Une lumière douce, blanche, têtue.', '',
+    [0, 'Un trait fait avec le cœur ne s’efface jamais tout à fait !'], '', 'Les corbeaux plongent. Les grues de Pernelle les suivent. Le village tient.', '',
+  ], { gagnant: 0, heros: H5, niveaux: [2, 0], pv: [2.4, 0.9], avec: [{ qui: 'cyprien', camp: 0, niveau: 2, sbire: false }, { qui: 'pernelle', camp: 0, niveau: 1, sbire: false }, ...cendreux(6, { pas: 650 })], vide: [false, true] }),
+  S(['come', 'cyprien'], 'lanternes', [
+    R('large', 5, 'La fumée blanche recule dans le marais. Pas une porte n’a été franchie.'),
+    D(1, 'face1', 5, 'Tu vois ? Une lanterne qu’on vole, ça s’éteint. Une lanterne qu’on dessine…'),
+    D(0, 'face0', 3, '…ça ne s’efface pas.'),
+    D(1, 'face1', 5, 'C’est toi qui m’as dit ça. Sur le canal. Je ne l’ai jamais oublié.'),
+    R('contre0', 6, 'Côme plie le dessin de la petite fille et le range dans le carnet. Entre la deuxième et la troisième page.'),
+  ]),
+  S(['come'], 'lanternes', [
+    R('ciel', 6, 'La nuit, à Freux-les-Marais. Côme écrit à la lueur d’une lanterne de craie.'),
+    D(0, 'face0', 5, 'Maîtresse Odile. J’ai donné votre lettre. Il ne l’a pas ouverte. Il dit qu’après, il ne pourrait plus se battre.'),
+    D(0, 'face0', 5, 'Je lui ai rendu un peu de sa fumée. Je ne sais pas si j’ai eu raison. Pernelle dit qu’on a toujours le choix.'),
+    D(0, 'face0', 5, 'Les enfants d’ici dessinent des lanternes sur les vaches. Vous auriez ri. Vous auriez dit que les traits étaient de travers.'),
+    D(0, 'yeux0', 4, 'J’ai peur. Je vous le dis à vous parce que vous m’avez appris que c’était comme ça qu’on savait qu’on tenait à quelqu’un.'),
+  ], { bande: 'odile' }),
+  S(['come', 'theo'], 'nuages', [
+    R('titre', 7, 'L’Île des Nuages. Pour passer la mer de nuages, il faut un vent. Et le vent, ici, a un propriétaire.'),
+    R('approche1', 5, 'Sur un rocher, un garçon fait tourner une plume au bout de son doigt.', en(1)),
+    D(1, 'face1', 4, 'Tiens ! L’artiste ! Et la fille aux grues ! Ça fait une éternité !'),
+    D(0, 'face0', 4, 'Théo. On doit traverser. C’est urgent.'),
+    D(1, 'face1', 5, 'Tout est urgent, avec toi. Le passage, c’est un carnet. Ou un combat. Je préfère le combat, c’est moins lourd à porter.'),
+    D(0, 'face0', 3, 'Très bien. Je…'),
+    R('large', 4, 'Une main grise se pose sur l’épaule de Côme. Pernelle passe devant lui.'),
+  ]),
+  S(['pernelle', 'theo'], 'nuages', [
+    D(0, 'face0', 5, 'Sur les toits, je t’ai battu avec deux mains. Voyons ce que ça donne avec une seule.'),
+    D(1, 'face1', 4, 'Une revanche ! J’adore les revanches !'),
+    R('deux', 2, '', { fx: 'flash' }),
+  ], { bande: 'pernelle' }),
+  A('pernelle', 'theo', 'nuages', 115, [
+    [1, 'Tu plies de travers !'], '', [0, 'Le vent aussi, ça se plie de travers !'], '',
+    'Les grues tordues prennent le vent n’importe comment. Théo ne sait jamais d’où elles arrivent.', '', [1, 'C’est de la triche ! C’est génial !'], '',
+    [0, 'Une main suffit !'], '',
+  ], { gagnant: 0, niveaux: [2, 1], pv: [2.2, 2] }),
+  S(['pernelle', 'theo'], 'nuages', [
+    R('large', 5, 'Théo est assis sur un nuage, échevelé. Il rit.', so(1)),
+    D(1, 'face1', 5, 'Avec une seule main ! Je vais devoir raconter ça à tout le monde.'),
+    D(0, 'face0', 4, 'Raconte. Et donne-nous un vent.'),
+    D(1, 'face1', 5, 'Un vent ? Je vous donne une tempête. Et je viens avec vous. Les histoires où on gagne avec une main, je veux voir la fin.'),
+  ]),
+  A('come', 'brumeux', 'nuages', 130, [
+    [0, 'Ils volent, maintenant ?!'], '', 'Les Cendreux tombent du ciel comme une neige blanche. Théo les renvoie d’un coup de vent.', '',
+    [1, 'Effacez… le vent…'], '', 'Pernelle plie au-dessus du vide. Une main. Les grues tiennent.', '', [0, 'Accrochez-vous !'], '',
+  ], { gagnant: 0, heros: H5, niveaux: [2, 0], pv: [2.4, 0.9], avec: [{ qui: 'theo', camp: 0, niveau: 1, sbire: false }, { qui: 'pernelle', camp: 0, niveau: 1, sbire: false }, ...cendreux(6, { pas: 650 })], vide: [false, true] }),
+  S(['come', 'chefbrume'], 'nuages', [
+    R('approche1', 5, 'Sur le dernier nuage, le Capitaine les attend. Seul. Il veut voir.', { ...en(1), vide: [false, true] }),
+    D(1, 'face1', 4, 'Montre-moi ton fameux cercle, l’apprenti. Celui qui a enfermé mon maître.', { vide: [false, true] }),
+    D(0, 'face0', 3, 'Avec plaisir.', { vide: [false, true] }),
+    R('deux', 2, '', { fx: 'flash', vide: [false, true] }),
+  ]),
+  A('come', 'chefbrume', 'nuages', 90, [
+    [0, 'Grand Cercle !'], '', 'Le cercle se referme autour du Capitaine. Parfait. Puis la craie pâlit, trait après trait, et disparaît.', '',
+    [1, 'Ta craie a bon goût.'], '', [1, 'Garde tes forces pour le Cratère.'], '',
+  ], { gagnant: 'stop', heros: H5, niveaux: [2, 2], pv: [2.4, 3], intouchable: 1, ...VN }),
+  S(['come', 'pernelle'], 'nuages', [
+    R('large', 5, 'Le Capitaine est reparti. Côme reste assis au bord du nuage, la craie entre les doigts.'),
+    D(0, 'face0', 4, 'Mon plus beau cercle. Il l’a bu comme un verre d’eau.'),
+    D(0, 'face0', 4, 'Qu’est-ce que je vais faire, au Cratère ? Je n’ai rien d’autre.'),
+    D(1, 'face1', 5, 'Tu sais combien de fois je t’ai vu dire ça ? Sur les toits. Au canal. Sous la montagne. Devant Silas.'),
+    D(1, 'face1', 5, 'Et à chaque fois, le lendemain, tu as trouvé un dessin que personne n’avait jamais fait.'),
+    D(0, 'face0', 3, 'Et si cette fois, il n’y en a pas ?'),
+    D(1, 'face1', 5, 'Alors on le cherchera à deux. Une main chacun. Ça fait deux mains. C’est déjà ça.'),
+    R('contre0', 5, 'Côme rit. Un tout petit rire. Mais il range la craie derrière son oreille, comme avant.'),
+  ], { bande: 'pernelle' }),
+  S(['come', 'silas'], 'nuages', [
+    R('ciel', 7, 'La traversée. La mer de nuages, rouge sous le soleil couchant. Au loin, la colonne de fumée du Cratère.'),
+    D(0, 'face0', 4, 'Pourquoi il veut ta fumée ? Il en a déjà une.'),
+    D(1, 'face1', 6, 'La sienne est blanche. Empruntée. La page boit tout ce qu’il est. Il lui faut quelque chose à écrire dessus, sinon elle finira par le boire, lui.'),
+    D(1, 'face1', 5, 'Celui qui lui a donné cette page le sait. Il ne lui a pas fait un cadeau.'),
+    D(0, 'face0', 3, 'Qui est-ce ?'),
+    D(1, 'face1', 5, 'Je ne sais pas. Mais j’ai déjà vu ces yeux-là. Une fois. Dans un livre très ancien, à l’atelier.'),
+  ], { bande: 'silas' }),
+  S(['come', 'theo'], 'nuages', [
+    R('large', 5, 'À la proue du nuage, Théo fait tourner sa plume. Il ne rit pas, pour une fois.'),
+    D(1, 'face1', 4, 'Tu sais pourquoi j’avais volé ton carnet, sur les toits ?'),
+    D(0, 'face0', 3, 'Pour le vendre en bas.'),
+    D(1, 'face1', 6, 'Pour le vendre en bas. Ma petite sœur toussait tout l’hiver. Le guérisseur de la vallée voulait cinq pièces d’or. Ton carnet en valait dix.'),
+    D(0, 'face0', 3, 'Et elle ?'),
+    D(1, 'face1', 5, 'Le vent a tourné cet hiver-là. Un vent chaud. J’ai passé trois nuits à le pousser jusqu’à chez nous. Elle va bien.'),
+    D(1, 'contre1', 4, 'Depuis, je ne vole plus de carnets. Juste du vent.'),
+  ]),
+  S(['pernelle', 'silas'], 'nuages', [
+    R('large', 5, 'Pernelle s’acharne sur une grue. La feuille glisse. Silas la regarde sans rien dire, puis s’approche.'),
+    D(1, 'face1', 5, 'Odile pliait avec une seule main, quand l’autre tenait la craie. Le pouce fait le premier pli. Le genou tient la feuille.'),
+    D(0, 'face0', 4, 'Je ne t’ai rien demandé.'),
+    D(1, 'face1', 3, 'Je sais.'),
+    R('contre0', 7, 'Il s’éloigne. Pernelle attend qu’il ait le dos tourné. Le pouce. Le genou. La grue tient. Presque droite.'),
+    D(0, 'face0', 3, '…Merci.'),
+    R('dos1', 4, 'Silas ne se retourne pas. Mais il a entendu.'),
+  ], { bande: 'pernelle' }),
+  S(['come', 'silas'], 'nuages', [
+    R('ciel', 6, 'Minuit, au milieu de la mer de nuages. Côme ne dort pas. Silas non plus.'),
+    D(0, 'face0', 4, 'Apprends-moi comment pense la fumée.'),
+    D(1, 'face1', 4, 'Tu veux que je t’apprenne ? Moi ?'),
+    D(0, 'face0', 5, 'Tu es le seul à le savoir. Et je ne veux pas perdre une troisième fois.'),
+    D(1, 'face1', 3, 'Alors attaque-moi.'),
+    R('deux', 2, '', { fx: 'flash' }),
+  ], { bande: 'silas' }),
+  A('come', 'silas', 'nuages', 120, [
+    [1, 'La fumée ne se bat pas. Elle attend que tu te fatigues.'], '', [0, 'Alors je ne me fatigue pas !'], '',
+    'Le vieux sorcier et l’apprenti tournent sur le nuage. Personne ne gagne. Ce n’est pas le but.', '',
+    [1, 'Tu frappes encore là où je suis. Frappe là où je vais aller.'], '', [0, 'Comme une constellation… Les traits, pas les étoiles…'], '',
+  ], { gagnant: 'stop', heros: H5, niveaux: [2, 2], pv: [2.4, 2.4] }),
+  S(['come', 'silas'], 'nuages', [
+    R('large', 5, 'Ils s’assoient, essoufflés, au bord du nuage.'),
+    D(1, 'face1', 5, 'Tu sais ce qui me rendait fou, à l’atelier ? Odile ne travaillait jamais aussi dur que moi. Et elle était meilleure.'),
+    D(0, 'face0', 4, 'Pernelle dit la même chose de moi. Moi, je ne travaille pas moins. Je suis juste têtu.'),
+    D(1, 'face1', 5, 'Non. Toi, tu regardes les autres. Moi, je ne regardais que le carnet.'),
+    R('ciel', 6, 'À l’horizon, la colonne blanche du Cratère monte jusqu’aux étoiles.'),
+  ], { bande: 'silas' }),
+  S(['isaure', 'rosalind'], 'nuages', [
+    R('ciel', 7, 'Pendant ce temps, dans le cocon blanc, Isaure rêve. Un rêve tout blanc, sans haut ni bas.', { fx: 'vide' }),
+    R('approche1', 5, 'Quelqu’un marche dans son rêve. Une femme aux cheveux pleins de brume.', en(1)),
+    D(1, 'face1', 5, 'Rosalind Songe. N’aie pas peur, l’Astre. Je passe d’un rêve à l’autre. Je garde les dormeurs.'),
+    D(0, 'face0', 4, 'Je n’arrive pas à me réveiller. Tout est blanc.'),
+    D(1, 'face1', 5, 'Alors pense à quelque chose de très lumineux. Je tiendrai le blanc à distance.'),
+    D(0, 'face0', 4, 'Un garçon. Avec une craie. Il relie les étoiles.'),
+    D(1, 'face1', 6, 'Je l’ai déjà rêvé, ce garçon. Un jour, il viendra me voir. Le jour où le blanc sera partout.'),
+    R('ciel', 5, 'Dans le rêve d’Isaure, une petite étoile s’allume. Elle tient.'),
+  ], { vide: [false, false] }),
+  // ---------------- Acte 3 : le Cratère ----------------
+  S(['come', 'gedeon'], 'caldeira', [
+    R('titre', 7, 'Le Cratère des Cendres. Des rails tordus descendent vers le fond, là où la fumée blanche tourne.'),
+    R('approche1', 5, 'Au bord du cratère, un homme garde le chemin. Tout le métal de la montagne flotte autour de lui.', en(1)),
+    D(1, 'face1', 4, 'Le gamin à la craie. Tu as poussé, depuis la faille.'),
+    D(0, 'face0', 3, 'Gédéon. Tu travailles pour lui ?'),
+    D(1, 'face1', 6, 'Il m’a promis une page blanche. Une page pour effacer le jour où la galerie s’est refermée. Où mon père est resté dedans.'),
+    D(0, 'face0', 5, 'Une page blanche n’efface pas ce qui est arrivé. Elle efface celui qui l’a vécu.'),
+    D(1, 'bas1', 3, 'Tais-toi et bats-toi.'),
+    R('deux', 2, '', { fx: 'secousse' }),
+  ]),
+  A('come', 'gedeon', 'caldeira', 140, [
+    [1, 'Le fer est à moi !'], '', 'Les rails se lèvent comme des serpents. Côme ne recule pas.', '',
+    [0, 'Grand Cercle !'], '', 'Le cercle de craie se referme autour de Gédéon. Les rails retombent, un à un.', '', [1, 'Il y a un mois, tu ne tenais pas debout…'], '',
+    [0, 'Il y a un mois, je ne savais pas pourquoi je me battais.'], '',
+  ], { gagnant: 0, heros: H5, niveaux: [2, 2], pv: [2.4, 2.4] }),
+  S(['come', 'gedeon'], 'caldeira', [
+    R('large', 5, 'Gédéon est à genoux dans le cercle.', so(1)),
+    R('approche0', 6, 'Côme ouvre son sac. Il en sort une vieille lampe de mineur. Il l’a portée depuis la montagne. Un nom gravé : Limaille.'),
+    D(0, 'face0', 5, 'Elle était au fond de la galerie. Je l’ai gardée. Je ne savais pas pourquoi. Maintenant, je sais.'),
+    R('contre1', 7, 'Gédéon prend la lampe. Ses mains tremblent. L’homme qui attirait tout le fer de la montagne n’arrive plus à la tenir droite.'),
+    D(1, 'face1', 4, 'Il l’allumait tous les matins. Il disait que c’était sa petite étoile.', so(1)),
+    D(1, 'face1', 5, 'Va. Le Capitaine est au fond. Et l’homme qui lui a donné sa page… il est revenu hier. Il regardait. Juste regarder.'),
+  ]),
+  S(['come', 'silas'], 'caldeira', [
+    R('large', 6, 'Le bord du cratère. En bas, la fumée blanche tourne comme un œil.'),
+    D(1, 'face1', 5, 'Écoute-moi bien. Si je perds la tête, là-dedans… si je touche à quelqu’un d’autre…'),
+    D(1, 'face1', 4, 'Tu refermes le cercle. Sur moi. Pour toujours. Sans hésiter.'),
+    D(0, 'face0', 3, 'Je n’hésiterai pas.'),
+    D(1, 'face1', 4, 'Menteur. Tu es comme elle. Tu hésites toujours. C’est pour ça que je te fais confiance.'),
+    R('contre0', 5, 'Ils descendent. Derrière eux, Pernelle, Cyprien, Théo. Et cent grues tordues.'),
+  ], { bande: 'silas' }),
+  S(['silas', 'chefbrume'], 'caldeira', [
+    R('ciel', 6, 'Le fond du Cratère. Au centre, le cocon d’Isaure flotte dans la fumée blanche.', { vide: [false, true] }),
+    R('approche1', 5, 'Le Capitaine attend. Derrière lui, tous les Cendreux du monde.', { ...en(1), vide: [false, true] }),
+    D(1, 'face1', 4, 'Maître. Vous avez apporté la fumée ?', { vide: [false, true] }),
+    D(0, 'face0', 4, 'Je l’ai apportée. Mais pas pour toi.', { vide: [false, true] }),
+    R('contre0', 6, 'Côme pose la craie sur le petit cercle du poignet de Silas. Il efface un seul trait. Le cercle s’ouvre.', { pose: { 0: 'signe' }, vide: [false, true] }),
+    R('large', 6, 'La fumée sort des manches de Silas. Grise, chaude, vivante. Pour la première fois depuis vingt ans, elle sent le feu.', { fx: 'flash', vide: [false, true] }),
+  ], { bande: 'silas' }),
+  A('come', 'brumeux', 'caldeira', 220, [
+    [0, 'Tout le monde, ensemble !'], '', 'La craie, le papier, le vent, les corbeaux et la fumée. Contre une marée de masques blancs.', '',
+    [1, 'Effacez… effacez-les…'], '', 'Théo souffle sa tempête. Les Cendreux s’envolent comme des feuilles mortes.', '',
+    [0, 'Silas, à gauche !'], '', 'La fumée grise de Silas protège Pernelle. Il ne touche personne d’autre. Pas un seul.', '',
+    [0, 'Encore une vague !'], '', 'Les corbeaux de Cyprien plongent par centaines dans la fumée blanche.', '',
+    [1, 'Ils sont trop nombreux…'], '', 'Des rails tordus tombent du bord du cratère : Gédéon descend, sa lampe allumée à la ceinture.', '', 'Le Capitaine regarde ses Cendreux tomber. Il ne bouge pas. Il attend son maître.', '',
+  ], { gagnant: 0, heros: H5, niveaux: [2, 0], pv: [2.6, 0.9], avec: [{ qui: 'pernelle', camp: 0, niveau: 1, sbire: false }, { qui: 'silas', camp: 0, niveau: 2, sbire: false }, { qui: 'theo', camp: 0, niveau: 1, sbire: false }, { qui: 'gedeon', camp: 0, niveau: 1, sbire: false, attente: 4200 }, ...cendreux(8, { pas: 600 })], vide: [false, true] }),
+  S(['silas', 'chefbrume'], 'caldeira', [
+    D(1, 'face1', 4, 'Seul à seul, maître. Comme avant.', { vide: [false, true] }),
+    D(0, 'face0', 6, 'Avant, je t’ai appris à te battre. Je ne t’ai jamais appris à rien d’autre. C’est ma faute, ce que tu es devenu.', { vide: [false, true] }),
+    D(1, 'face1', 3, 'Alors donnez-moi votre fumée.', { vide: [false, true] }),
+    D(0, 'face0', 3, 'Viens la chercher.', { vide: [false, true] }),
+    R('deux', 2, '', { fx: 'flash', vide: [false, true] }),
+  ], { bande: 'silas' }),
+  A('silas', 'chefbrume', 'caldeira', 160, [
+    [0, 'Brouillard Noir !'], '', 'La fumée de Silas devient un Territoire. Mais la page blanche boit le brouillard comme de l’eau.', '',
+    [1, 'Votre fumée est délicieuse, maître. Encore !'], '', [0, 'Il l’avale… toute…'], '',
+    'Le brouillard pâlit. Silas tombe à genoux.', '',
+  ], { gagnant: 1, niveaux: [2, 2], pv: [2.4, 3], tient: 5, regles: { jauges: [100, 100], choc: 60 }, ...VN }),
+  S(['come', 'silas'], 'caldeira', [
+    R('zenith1', 5, 'Silas est à terre. Sa fumée s’échappe vers le Capitaine, fil après fil.', { ...ko(1), vide: [false, true] }),
+    D(1, 'face1', 4, 'Côme… La page… Elle boit ce qu’on écrit dessus…', { ...ko(1), vide: [false, true] }),
+    D(0, 'face0', 3, 'Alors je n’écris plus.', { vide: [false, true] }),
+    D(1, 'face1', 3, 'Quoi ?', { vide: [false, true] }),
+    D(0, 'face0', 6, 'Une constellation, ce ne sont pas les étoiles. Ce sont les traits entre elles. Isaure me l’a dit. Je vais relier. Pas écrire.', { vide: [false, true] }),
+    R('contre0', 5, 'Côme se relève. Il ne lève pas sa craie. Il lève les yeux.', { pose: { 0: 'signe' }, vide: [false, true] }),
+  ]),
+  S(['come', 'chefbrume'], 'caldeira', [
+    R('approche1', 5, 'Le Capitaine marche vers lui. Toute la fumée de Silas tourne autour de sa page.', { ...en(1), vide: [false, true] }),
+    D(1, 'face1', 5, 'Tu sais ce que c’est, d’attendre quinze ans qu’un maître te regarde ? Il ne regardait que le carnet de ta maîtresse.', { vide: [false, true] }),
+    D(0, 'face0', 4, 'Je sais. Il me l’a dit cette nuit, sur un nuage.', { vide: [false, true] }),
+    D(1, 'face1', 5, 'Alors tu sais pourquoi je veux tout effacer. Sa fumée. Ton carnet. Ce monde où personne ne m’a écrit.', { vide: [false, true] }),
+    D(0, 'face0', 4, 'Moi, je t’ai vu. Sur la colline, avec le masque du petit Brumeux contre toi.', { vide: [false, true] }),
+    D(1, 'face1', 3, '…Tais-toi. Ouvre ton Territoire.', { vide: [false, true] }),
+    R('deux', 2, '', { fx: 'flash', vide: [false, true] }),
+  ]),
+  A('come', 'chefbrume', 'caldeira', 240, [
+    [1, 'Ton Territoire va nourrir ma page, l’apprenti !'], '', 'La page blanche s’ouvre comme un gouffre. Le Territoire volé du Capitaine aspire tout.', '',
+    [0, 'Ouvre-toi… Grand Tableau !'], '', 'Il n’y a rien d’écrit sur le Tableau. Seulement des étoiles. Celles d’Isaure, tombées dans le cratère. Et des traits qui les relient.', '',
+    [1, 'Je ne peux pas… boire… ce qui n’est pas écrit…'], '', [0, 'Pernelle ! Théo ! Cyprien ! Silas !'], '',
+    'Chaque ami de Côme devient une étoile sur le Tableau. Les traits les relient. La constellation tient.', '',
+    [1, 'Maître… Pourquoi vous m’avez donné un masque ?'], '', [0, 'Pour qu’un jour, quelqu’un te l’enlève !'], '',
+    [1, 'Non… Ma page… elle se remplit…'], '', [0, 'Une page qu’on remplit d’amis, ce n’est plus une page blanche !'], '',
+  ], { gagnant: 0, heros: H5, niveaux: [2, 2], pv: [3, 3], tient: 12, regles: { jauges: [100, 100], choc: 60 }, ...VN }),
+  S(['come', 'chefbrume'], 'caldeira', [
+    R('large', 6, 'Le Grand Tableau se referme. Le Capitaine est à genoux. Ses yeux ne sont plus blancs. Ils sont gris, ordinaires, fatigués.', { ...so(1), fx: 'flash' }),
+    R('approche1', 5, 'La page tombe de sa poitrine. Elle est couverte de petites étoiles reliées par des traits.', so(1)),
+    D(1, 'face1', 4, 'Je ne m’efface plus… Pourquoi je ne m’efface plus ?', so(1)),
+    D(0, 'face0', 5, 'Parce que tu n’as plus besoin d’un maître. Ni d’une page. Juste de quelqu’un qui te regarde.'),
+    R('ciel', 6, 'Au-dessus du cratère, le cocon blanc se déchire. Isaure tombe doucement, comme une étoile qui a décidé de revenir.'),
+  ]),
+  S(['come', 'chefbrume'], 'caldeira', [
+    R('large', 6, 'Autour du cratère, les Cendreux s’arrêtent. Leurs masques tombent, un à un, dans les cendres.'),
+    R('ciel', 7, 'Dessous, il y a des visages. Des gens. Des orphelins de villages brûlés, des mineurs perdus, des marins sans bateau.'),
+    D(1, 'face1', 5, 'Ils m’ont suivi parce que je leur ai donné un masque. Comme lui me l’avait donné.'),
+    D(0, 'face0', 5, 'Alors donne-leur autre chose, maintenant. Freux-les-Marais a besoin de bras. Et la mine de Gédéon aussi.'),
+    D(1, 'face1', 4, 'Et moi ? Qu’est-ce que je fais, sans masque ?'),
+    D(0, 'face0', 4, 'Tu apprends à avoir un nom.'),
+  ]),
+  S(['come', 'gedeon'], 'caldeira', [
+    D(1, 'face1', 4, 'Gamin. L’homme sans couleurs… je l’ai entendu parler, une nuit, au bord du cratère.', en(1)),
+    D(1, 'face1', 5, 'Il parlait tout seul. Il disait un nom. Le sien, je crois. Aurèle.'),
+    D(0, 'face0', 3, 'Aurèle…'),
+    D(1, 'face1', 5, 'Il disait aussi : « Le premier sceau a été tracé sur moi. » Je n’ai pas compris. Je préfère ne pas comprendre.'),
+    R('contre0', 6, 'Côme ouvre le carnet. Trois pages signées. Et derrière, la couverture, toute blanche. Il la referme très vite.'),
+  ]),
+  S(['come', 'theo'], 'caldeira', [
+    D(1, 'face1', 4, 'Bon ! Moi, je rentre. Ma sœur va vouloir l’histoire en entier. Avec les bruitages.', en(1)),
+    D(0, 'face0', 3, 'Merci, Théo. Pour le vent.'),
+    D(1, 'face1', 5, 'Hé, l’artiste. Le jour où tu vas à Ivoire, siffle trois fois face au vent. J’arriverai. Peut-être en retard. Comme toi.'),
+    R('dos1', 5, 'Une bourrasque, et Théo n’est plus là. Il reste une plume, posée sur le carnet.'),
+  ]),
+  // ---------------- Épilogue ----------------
+  S(['silas', 'isaure'], 'caldeira', [
+    D(1, 'approche1', 4, 'Silas. Tu as encore fait un thé affreux, j’imagine.', en(1)),
+    D(0, 'face0', 4, 'Je n’ai pas eu le temps. J’étais occupé à me faire battre.'),
+    R('contre0', 6, 'Isaure rit. Silas aussi. Un rire rouillé, qui n’a pas servi depuis vingt ans.'),
+    D(1, 'face1', 5, 'Tu as rendu ta fumée pour moi.'),
+    D(0, 'face0', 4, 'Pas toute. Il m’en reste un fil. Juste un.'),
+  ], { bande: 'silas' }),
+  S(['pernelle', 'silas'], 'caldeira', [
+    R('approche1', 5, 'Silas s’approche de Pernelle. Il tend la main vers sa main grise. Elle ne recule pas.', en(1)),
+    D(1, 'face1', 5, 'Ce qui reste de ma fumée, c’est celle qui t’a prise. Je peux la reprendre. Un peu.'),
+    D(0, 'face0', 3, 'Et toi ?'),
+    D(1, 'face1', 4, 'Moi, je n’en aurai plus. Tant mieux.'),
+    R('contre0', 8, 'Le dernier fil de fumée quitte la main de Pernelle. Elle est toujours grise. Mais le petit doigt bouge. Puis l’annulaire.', { fx: 'flash' }),
+    D(0, 'face0', 4, 'Deux doigts. Deux doigts !'),
+    D(1, 'face1', 4, 'Le reste, c’est toi qui le feras. Avec le temps.'),
+    D(0, 'contre0', 5, 'Ça ne veut toujours pas dire que je te pardonne.'),
+    D(1, 'face1', 3, 'Je sais.'),
+    R('large', 5, 'Mais elle plie une grue. Une petite grue, un peu tordue. Et elle la pose dans la main de Silas.'),
+  ], { bande: 'pernelle' }),
+  S(['silas', 'isaure'], 'observatoire', [
+    R('titre', 6, 'Haute-Étoile. Le soir. Silas ouvre enfin la lettre.'),
+    R('approche0', 9, '« Silas. Je t’ai attendu au bout du voyage. Longtemps. Puis je me suis dit que tu reviendrais quand tu saurais faire le thé. »'),
+    R('contre0', 9, '« L’eau ne doit pas bouillir. Tu l’as toujours fait bouillir. Tu as toujours tout fait trop fort. C’est pour ça que je t’aimais bien. »'),
+    R('large', 7, '« Viens boire le thé à Brume-Haute quand tu voudras. Il y aura trois tasses. Il y a toujours eu trois tasses. — Odile »'),
+    D(1, 'face1', 4, 'Tu pleures, Silas ?'),
+    D(0, 'face0', 4, 'C’est la fumée.'),
+    D(1, 'face1', 3, 'Tu n’en as plus.'),
+    R('ciel', 7, 'Ce soir-là, Silas fait le thé. L’eau ne bout pas. Isaure dit qu’il est encore affreux. Elle en reprend deux fois.'),
+  ], { bande: 'odile' }),
+  S(['come', 'isaure'], 'observatoire', [
+    R('titre', 7, 'Haute-Étoile, trois jours plus tard. Le ciel est plein.'),
+    D(1, 'face1', 5, 'Ta quatrième page… je la signerai. Mais pas aujourd’hui.'),
+    D(0, 'face0', 3, 'Encore une épreuve ?'),
+    D(1, 'face1', 6, 'Une vraie. Quand tu reviendras, je ne te ferai pas de cadeau. Tu as battu une page blanche. Moi, je suis un ciel entier.'),
+    D(0, 'face0', 4, 'Alors je reviendrai avec un plus grand Tableau.'),
+    D(1, 'contre1', 5, 'Et un vrai chapeau, Côme. Par pitié.'),
+  ]),
+  S(['come', 'pernelle'], 'observatoire', [
+    D(1, 'face1', 4, 'Je rentre à Brume-Haute. Odile m’attend. Et mes quatre cent douze grues ratées.'),
+    D(0, 'face0', 4, 'Quatre cent treize, maintenant. Celle de Silas compte ?'),
+    D(1, 'face1', 4, 'Celle-là, elle est réussie.'),
+    D(0, 'face0', 4, 'À la fin du voyage, alors.'),
+    D(1, 'contre1', 4, 'À la fin du voyage. Avec deux mains, cette fois.', vi(1)),
+    R('titre', 8, 'Le lendemain, Côme Lacraie repart. Vers Ivoire, la cité blanche. Trois pages sous le bras. Et toujours pas de vrai chapeau.', vi(0)),
+  ], { bande: 'pernelle' }),
+]);
+FILM1_SCENES.push(S(['odile', 'silas'], 'village', [
+  R('titre', 7, 'Brume-Haute, un mois plus tard. Un matin de printemps.'),
+  R('large', 6, 'Quelqu’un frappe à la porte de l’atelier. Deux personnes : un vieil homme sans fumée, et une femme qui regarde le ciel même en plein jour.'),
+  D(0, 'approche0', 3, 'Silas. Isaure.', en(0)),
+  D(1, 'face1', 4, 'On vient boire le thé. Si tu as encore trois tasses.'),
+  D(0, 'face0', 4, 'J’ai toujours eu trois tasses.'),
+  R('contre1', 7, 'Silas fait le thé. L’eau ne bout pas. Odile goûte, longtemps, sans rien dire.'),
+  D(0, 'face0', 3, 'Il est affreux.'),
+  D(1, 'face1', 3, 'Je sais.'),
+  R('ciel', 7, 'Sur le seuil, Pernelle plie une grue. Avec ses deux mains : la droite tremble encore. La grue tient.'),
+], { bande: 'odile', heros: H5 }));
+FILM1_SCENES.push(generique('Le Pacte de Fumée', 'Un film des Carnets de Côme', FILM1_SCENES, 'Saison 2 · La Cité d’Ivoire · samedi 6 février 2027', { arene: 'observatoire', duree: 24 }));
+// Après le générique : la page étoilée, dans les cendres.
+FILM1_SCENES.push(S(['nihil'], 'caldeira', [
+  R('large', 6, 'Le Cratère, la nuit. Dans les cendres, une page couverte de petites étoiles.', { vide: [true, false] }),
+  R('approche0', 5, 'Une main la ramasse. Une main sans couleur.', { ...en(0), vide: [true, false] }),
+  D(0, 'face0', 5, 'Le petit à la craie… Il relie au lieu d’écrire.', { vide: [true, false] }),
+  D(0, 'yeux0', 5, 'Intéressant. Les pages blanches finissent toujours par se remplir. Et les pages pleines… par se vider.', { vide: [true, false], fx: 'vide' }),
+], { bande: 'silas' }));
+export const FILM1 = { id: 'film1', titre: 'Le Pacte de Fumée', date: FILM_1, petit: 'SCEAU · film 1',
+  resume: 'À voir après la saison 1. Les Brumeux sans maître ont reçu une page blanche, et elle efface tout ce qu’on écrit dessus. Pour sauver Isaure, Côme doit faire un pacte avec l’homme qui a pris la main de Pernelle : Silas Fumerolle.', scenes: FILM1_SCENES };
+
+/** Les deux films, dans l'ordre de l'histoire. Un film se regarde à partir de son samedi. */
+export const FILMS = [FILM1, FILM];
+export const filmDispo = (f, jour) => f.date <= jour;

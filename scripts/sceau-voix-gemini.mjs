@@ -17,7 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Mp3Encoder } from '@breezystack/lamejs';
-import { FILM, EPISODES } from '../public/shared/sceau/cinema.js';
+import { FILMS, EPISODES } from '../public/shared/sceau/cinema.js';
 import { repliques, castingDe, emotionDe, crisAEnregistrer, JEU_CRIS } from '../public/shared/sceau/voixcine.js';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
@@ -35,7 +35,7 @@ fs.mkdirSync(WAV, { recursive: true });
 const liste = new Set(fs.existsSync(LISTE) ? JSON.parse(fs.readFileSync(LISTE, 'utf8')) : []);
 const sauver = () => fs.writeFileSync(LISTE, JSON.stringify([...liste].sort()));
 
-let toutes = [...repliques([FILM.scenes, ...EPISODES.map((e) => e.scenes)]), ...(arg('sans-cris') ? [] : crisAEnregistrer())];
+let toutes = [...repliques([...FILMS.map((f) => f.scenes), ...EPISODES.map((e) => e.scenes)]), ...(arg('sans-cris') ? [] : crisAEnregistrer())];
 if (arg('essai')) {
   const un = (id) => toutes.find((r) => r.id === id && /!/.test(r.texte)) || toutes.find((r) => r.id === id);
   toutes = [un('recit'), un('come'), un('pernelle')].filter(Boolean);
