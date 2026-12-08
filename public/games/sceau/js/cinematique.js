@@ -353,6 +353,8 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     if (arb && scene && mg) {
       if (plan.chute !== undefined) { const evs = arb.chute(plan.chute); if (evs.length) { scene.evenements(evs, m); bruits(evs, m); mangaEvs(evs); } }
       if (plan.eveil !== undefined) eveiller(plan.eveil);
+      // Un Territoire du scénario : une première fois, le démon, la grande bataille qui bascule, un Sceau qui se brise.
+      for (const k of ['ouvre', 'eveille', 'perce', 'tente']) if (plan[k] !== undefined) { const evs = arb[k](plan[k]); if (evs.length) { scene.evenements(evs, m); bruits(evs, m); mangaEvs(evs); } }
     }
   }
 

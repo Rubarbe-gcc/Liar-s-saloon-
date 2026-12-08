@@ -176,6 +176,8 @@ export function ajouter(m, id, { camp: cp = 1, niveau = 0, pv = 1, sbire = true,
   return c;
 }
 const sorcierDe = (c) => (c.kind === 'sorcier' ? SORCIER[c.id] : null);
+/** La clé du Territoire de c : celle de sa fiche, ou sa forme éveillée (c.terrK, Cinéma). */
+export const cleTerritoire = (c) => c?.terrK || SORCIER[c?.id]?.territoire.k;
 const multDe = (c, k, defaut = 1) => (c.kind === 'sorcier' ? SORCIER[c.id].mult[k] ?? defaut : defaut);
 const terrActif = (m) => (m.territoire && m.territoire.phase === 'actif' ? m.territoire : null);
 /** Le Territoire de l'autre (on en est la victime) : sa clé, sinon null. */
@@ -310,7 +312,7 @@ function controler(m, c, k) {
   { const tr = m.territoire;
     if (tr && tr.phase === 'bataille' && appui(T.U) && c.bataT <= 0 && c.etourdi <= 0) {
       c.bataT = BATAILLE.recharge;
-      tr.em = clamp(tr.em + (c.e === 0 ? 1 : -1) * BATAILLE.appui * retard(tr, c.e), 0, 1);
+      if (!tr.fige) tr.em = clamp(tr.em + (c.e === 0 ? 1 : -1) * BATAILLE.appui * retard(tr, c.e), 0, 1);   // (fige : le Cinéma mène le front)
       ev(m, 'pousse', { joueur: c.e, x: c.x, y: c.y });
     } }
   // Le Territoire : lancer le sien, ou répondre à celui de l'autre (le Choc).
@@ -607,7 +609,7 @@ function toucher(m, src, cible, dg, o = {}) {
   dg = Math.round(dg * 10) / 10;
   cible.pv = Math.max(0, cible.pv - dg);
   src.stats.degats += dg;
-  if (enBataille(m)) { const tr = m.territoire; tr.em = clamp(tr.em + (src.e === 0 ? 1 : -1) * dg * BATAILLE.degat * retard(tr, src.e), 0, 1); }
+  if (enBataille(m) && !m.territoire.fige) { const tr = m.territoire; tr.em = clamp(tr.em + (src.e === 0 ? 1 : -1) * dg * BATAILLE.degat * retard(tr, src.e), 0, 1); }
   else { gagnerJauge(m, src, dg * TERRITOIRE.donne); gagnerJauge(m, cible, dg * TERRITOIRE.recu); }
   if (possede(m, src) === 'encre') src.pv = Math.min(src.pvMax, src.pv + dg * 0.3);
   { const vol = regleDe(m, src).vol; if (vol) src.pv = Math.min(src.pvMax, src.pv + dg * vol); }
@@ -1259,8 +1261,8 @@ function signe(m, c) {
   const s = SORCIER[c.id];
   c.action = { k: 'signe', t: 0 };
   c.vx = 0; c.vy = 0;
-  m.territoire = { e: c.e, k: s.territoire.k, phase: 'signe', t: 0, ticks: 0 };
-  ev(m, 'signe', { joueur: c.e, nom: s.territoire.k });
+  m.territoire = { e: c.e, k: cleTerritoire(c), phase: 'signe', t: 0, ticks: 0 };
+  ev(m, 'signe', { joueur: c.e, nom: m.territoire.k });
   // L'histoire : le premier Territoire de la manche rencontre toujours celui de l'autre.
   if (m.regles.choc && !m.chocFait && m.c.every((x) => x.kind === 'sorcier' && x.pv > 0)) { m.chocFait = true; lancerChoc(m, c.e, 1 - c.e); }
 }
@@ -1277,7 +1279,7 @@ function briserSigne(m, c) {
 function lancerChoc(m, a, b) {
   const tr = m.territoire;
   for (const c of m.c) if (c.action && c.action.k === 'signe') c.action = null;
-  m.territoire = { phase: 'choc', t: 0, e: a, k: tr.k, a, b, ka: tr.k, kb: SORCIER[m.c[b].id].territoire.k, appuis: [0, 0] };
+  m.territoire = { phase: 'choc', t: 0, e: a, k: tr.k, a, b, ka: tr.k, kb: cleTerritoire(m.c[b]), appuis: [0, 0] };
   m.proj = [];
   ev(m, 'choc', { joueur: a, nom: tr.k, texte: m.territoire.kb });
 }
@@ -1302,14 +1304,14 @@ function choc(m, k) {
   if (tr.appuis[0] !== tr.appuis[1]) g = tr.appuis[0] > tr.appuis[1] ? 0 : 1;
   else g = m.c[0].pv / m.c[0].pvMax >= m.c[1].pv / m.c[1].pvMax ? tr.a : tr.b;
   for (const c of m.c) { c.jauge = 0; c.action = null; c.bataT = 0; }
-  const kg = SORCIER[m.c[g].id].territoire.k;
+  const kg = cleTerritoire(m.c[g]);
   ev(m, 'choc-fin', { joueur: g, nom: kg, n: tr.appuis[g], texte: `${tr.appuis[0]}-${tr.appuis[1]}` });
   ouvrirBataille(m, g);
 }
 
 /** La bataille de Territoires : les deux restent ouverts ; g (le vainqueur du Choc) part avec un peu d'avance. */
 export function ouvrirBataille(m, g = 0, em = null) {
-  const ka = SORCIER[m.c[0].id]?.territoire.k, kb = SORCIER[m.c[1].id]?.territoire.k;
+  const ka = cleTerritoire(m.c[0]), kb = cleTerritoire(m.c[1]);
   m.territoire = { phase: 'bataille', t: 0, e: g, k: g === 0 ? ka : kb, ka, kb, em: em ?? 0.5 + (g === 0 ? 1 : -1) * BATAILLE.depart, ticks: 0 };
   m.proj = [];
   ev(m, 'bataille', { joueur: g, nom: ka, texte: kb });
@@ -1420,7 +1422,7 @@ function majTerritoire(m) {
       ev(m, 'mine', { joueur: c.e, n: mi.id, x: mi.x, y: mi.y, texte: 'encre' });
     }
   }
-  if (m.territoire && tr.t >= (sorcierDe(m.c[tr.e])?.territoire.duree || TERRITOIRE.duree)) { m.territoire = null; ev(m, 'territoire-fin', { joueur: tr.e, nom: tr.k }); }
+  if (m.territoire && tr.t >= (m.c[tr.e]?.dureeT || sorcierDe(m.c[tr.e])?.territoire.duree || TERRITOIRE.duree)) { m.territoire = null; ev(m, 'territoire-fin', { joueur: tr.e, nom: tr.k }); }
 }
 
 /** Les Territoires faits de briques communes (REGLES_T) : une image de leur règle. */

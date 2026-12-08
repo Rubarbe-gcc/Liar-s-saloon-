@@ -161,6 +161,8 @@ MOTIFS.mecanique = () => { for (let i = 0; i < 8; i++) bruit({ duree: 0.05, type
 MOTIFS.saline = () => { bruit({ duree: 1.8, type: 'highpass', f: 3000, v: 0.12, a: 0.6 }); arpege([988, 1319, 1760], { type: 'sine', v: 0.06, pas: 0.25, duree: 1.2, depart: 0.4 }); };
 MOTIFS.creuset = () => { for (let i = 0; i < 5; i++) ton({ f: 300 + i * 60, f2: 900, duree: 0.1, type: 'sine', v: 0.1, retard: 0.2 + i * 0.25 }); ton({ f: 196, f2: 185, duree: 2, type: 'triangle', v: 0.08, a: 0.4 }); };
 MOTIFS.blanc = () => { ton({ f: 2093, duree: 2.4, type: 'sine', v: 0.04, a: 1 }); ton({ f: 41, duree: 2.4, type: 'sine', v: 0.35, a: 0.8 }); bruit({ duree: 0.6, type: 'lowpass', f: 300, v: 0.4, retard: 1.6 }); };
+MOTIFS.page = () => { MOTIFS.blanc(); ton({ f: 98, f2: 49, duree: 2, type: 'sawtooth', v: 0.08, retard: 0.4 }); };
+MOTIFS.vivant = () => { MOTIFS.tableau(); for (let i = 0; i < 5; i++) ton({ f: [523, 659, 784, 988, 1047][i], duree: 0.5, type: 'triangle', v: 0.05, retard: 1.4 + i * 0.12 }); };
 const MOTIF_DE = { craie: 'tableau', feu: 'forge', foudre: 'ciel', givre: 'lac', pierre: 'menhirs', encre: 'encre', onde: 'echos', 'gravité': 'puits', verre: 'miroirs', tranchant: 'epees', espace: 'horizon', glaise: 'atelier', 'végétal': 'jardin', temps: 'clepsydre', lune: 'meute', soleil: 'zenith', vent: 'tempete', poison: 'marais', 'marée': 'maree', ombre: 'eclipse', aimant: 'pole', 'rêve': 'reverie', essaim: 'ruche', corbeaux: 'nuee', papier: 'origami', 'chaînes': 'geole', spores: 'sporee', chance: 'grandjeu', spectre: 'limbes', 'fumée': 'brouillard', musique: 'concert', soie: 'grandetoile', rouages: 'mecanique', sel: 'saline', mercure: 'creuset', 'néant': 'blanc' };
 // Le grain de chaque élément sur un coup (v : force).
 const TIMBRES = {

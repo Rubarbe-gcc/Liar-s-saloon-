@@ -35,7 +35,15 @@ fs.mkdirSync(WAV, { recursive: true });
 const liste = new Set(fs.existsSync(LISTE) ? JSON.parse(fs.readFileSync(LISTE, 'utf8')) : []);
 const sauver = () => fs.writeFileSync(LISTE, JSON.stringify([...liste].sort()));
 
-let toutes = [...repliques([...FILMS.map((f) => f.scenes), ...EPISODES.map((e) => e.scenes)]), ...(arg('sans-cris') ? [] : crisAEnregistrer())];
+// Dans l'ordre où on les regarde : chaque épisode en entier (le 1, puis le 2…), puis les cris des combats, puis les films.
+// `g` = le groupe : les lots ne mélangent jamais deux groupes, pour qu'un épisode soit fini avant de passer au suivant.
+const vuCle = new Set();
+const groupe = (lignes, g) => lignes.filter((x) => !vuCle.has(x.cle) && vuCle.add(x.cle)).map((x) => ({ ...x, g }));
+let toutes = [
+  ...EPISODES.flatMap((e) => groupe(repliques([e.scenes]), `ep${e.n}`)),
+  ...(arg('sans-cris') ? [] : groupe(crisAEnregistrer(), 'cris')),
+  ...FILMS.flatMap((f) => groupe(repliques([f.scenes]), f.id)),
+];
 if (arg('essai')) {
   const un = (id) => toutes.find((r) => r.id === id && /!/.test(r.texte)) || toutes.find((r) => r.id === id);
   toutes = [un('recit'), un('come'), un('pernelle')].filter(Boolean);
@@ -202,7 +210,7 @@ function decouper(wav, textes) {
 const LOT = Math.max(1, +val('lot', 20));
 const parPerso = new Map();
 // Les cris d'un personnage forment leurs propres lots (un autre jeu d'acteur que ses répliques).
-for (const r of aFaire) { const k = r.cri ? `${r.id}#cris` : r.id; if (!parPerso.has(k)) parPerso.set(k, []); parPerso.get(k).push(r); }
+for (const r of aFaire) { const k = `${r.g}|${r.cri ? `${r.id}#cris` : r.id}`; if (!parPerso.has(k)) parPerso.set(k, []); parPerso.get(k).push(r); }
 const file = [];
 for (const lignes of parPerso.values()) {
   let lot = [], lettres = 0;

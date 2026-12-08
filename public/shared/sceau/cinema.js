@@ -5,9 +5,9 @@
  * Tout est inventé : personnages, lieux, histoire.
  */
 
-import { pas, mettreATerre, camp, ajouter } from './combat.js';
-import { MANCHE, DASH, TERRITOIRE } from './regles.js';
-import { SORCIER } from './sorciers.js';
+import { pas, mettreATerre, camp, ajouter, ouvrirBataille, cleTerritoire } from './combat.js';
+import { MANCHE, DASH, TERRITOIRE, BATAILLE, REGLES_T } from './regles.js';
+import { SORCIER, INCANTATIONS, TERRITOIRES } from './sorciers.js';
 
 /* ---------------- Les sbires ---------------- */
 /** Des hommes de main inventés, masqués et encapuchonnés : le moteur leur prête le corps et les sorts d'un sorcier (id),
@@ -23,6 +23,49 @@ export const SBIRES = {
   efface: { id: 'nihil', nom: 'Effacé', surnom: 'ce qu’il reste d’un sorcier vidé', tenue: capuche('#e8e8ec', '#ffffff', '#dcdce0', '#c8c8cc') },
 };
 export const idDe = (a) => SBIRES[a]?.id ?? a;
+
+/* ---------------- Le démon du Cinéma ---------------- */
+/** Malcendre, le Démon du Cratère (inventé) : Odile l'a scellé sous le Cratère il y a quarante ans ; la page blanche efface
+ *  le sceau à la fin du film 1. Pas jouable (pas dans SORCIERS). Son Territoire, la Fournaise sans Fin, ne se referme pas
+ *  tout seul (une heure) : seule une bataille de Territoires le recouvre. */
+export const DEMON = 'malcendre';
+SORCIER[DEMON] = {
+  id: DEMON, nom: 'Malcendre', surnom: 'le Démon du Cratère', element: 'cendre',
+  couleurs: { robe: '#1a0a08', accent: '#ff4a0a', peau: '#4a3430', cheveux: '#0a0606' },
+  style: 'Le feu qui ne s’éteint pas : des boules de braise, des murs de flammes, la terre qui tremble, des bonds qui explosent.',
+  mult: { pv: 1.4, vitesse: 1, frappe: 1.3, sorts: 1.7, feu: 1.1, eclair: 1, givre: 1, mur: 1, mine: 1, dash: 0 },
+  ia: { distance: 8, feu: 0.5, eclair: 0.3, givre: 0.15, mine: 0.1, mur: 0.05 },
+  frappe: 'Griffe de cendre', sorts: ['boule-feu', 'mur-flammes', 'seisme', 'bond-braise'],
+  dessin: { taille: 1.12, carrure: 1.55, cheveux: 'pics', tenue: 'cape', manteau: '#120a08', chemise: '#2a0c06', pantalon: '#140a08', bottes: '#0a0504', col: 'fourrure', gants: 'gantelets', epaulette: [-1, 1], marques: ['visage', 'bras', 'torse'], tete: 'cornes' },
+  territoire: { k: 'fournaise', nom: 'La Fournaise sans Fin', effet: 'Un four qui ne se referme jamais : il brûle, il attire, et il se nourrit de ce qu’il brûle.', signe: 'paumes', ciel: '#160402', brume: '#3a0a04', sol: '#200604', lumiere: '#ff3a0a', duree: 60 * 60 * 60 },
+  devise: 'Tout ce qui brûle me nourrit.',
+};
+INCANTATIONS.fournaise = ['Tout ce qui brûle me nourrit.', 'Tout ce que je nourris brûle encore.', 'Ne te referme jamais, Fournaise sans Fin.'];
+TERRITOIRES.fournaise = { ...SORCIER[DEMON].territoire, sorcier: DEMON, couleur: '#ff4a0a', incantation: INCANTATIONS.fournaise };
+REGLES_T.fournaise = { dg: 1.2, recu: 0.7, attire: 0.5, brule: { toutes: 30, dg: 1.2 } };
+
+/* ---------------- Les quatre niveaux de maîtrise ---------------- */
+/** Ce que le Cinéma raconte : chaque niveau est une marche au-dessus du précédent. */
+export const NIVEAUX_MAITRISE = [
+  { n: 1, nom: 'La maîtrise du Sceau', texte: 'Les sorts seulement. Les apprentis et les sbires en restent là.' },
+  { n: 2, nom: 'Le Territoire', texte: 'Ouvrir son monde, quelques secondes.' },
+  { n: 3, nom: 'Le Territoire constant', texte: 'Le tenir aussi longtemps qu’on respire : Clarisse, le démon Malcendre, Nihil ; Côme à la fin du film.' },
+  { n: 4, nom: 'Le Territoire éveillé', texte: 'Une autre forme du même monde, avec de nouveaux pouvoirs : Nihil (la Page Arrachée), puis Côme (le Tableau Vivant).' },
+];
+/** Niveau 3 : ceux qui tiennent leur Territoire (au Cinéma, il dure CONSTANT fois plus longtemps). Côme y arrive avec le Tableau complet (terr 3). */
+export const CONSTANTS = ['clarisse', 'nihil'];
+export const CONSTANT = 15;
+/** Niveau 4 : la forme éveillée de leur Territoire (combattant.terrK), qui ne se referme pas de la scène. */
+export const EVEILS = { nihil: 'page', come: 'vivant' };
+export const EVEIL_DUREE = 30;
+INCANTATIONS.page = ['Avant le blanc…', '…il y avait la page.', 'Éveille-toi, Monde Blanc. La Page Arrachée.'];
+TERRITOIRES.page = { k: 'page', nom: 'La Page Arrachée', effet: 'Le Monde Blanc éveillé : un envers sans fond où des pages arrachées tombent vers le haut. Il attire, efface, et chaque page qui touche fait mal.',
+  signe: 'vide', ciel: '#d8d8dc', brume: '#9a9aa4', sol: '#f0f0f2', lumiere: '#b8b8ff', sorcier: 'nihil', couleur: '#9a9aff', incantation: INCANTATIONS.page };
+REGLES_T.page = { dg: 1.4, recu: 0.6, lentK: 0.35, attire: 1.3, brule: { toutes: 45, dg: 1.5 }, pluie: { toutes: 40, dg: 6, look: 'papier', bord: true, v: 22, guide: 0.06, r: 0.4, kb: 5 } };
+INCANTATIONS.vivant = ['Un trait, puis un autre.', 'Ce que je dessine respire.', 'Éveille-toi, Tableau Vivant.'];
+TERRITOIRES.vivant = { k: 'vivant', nom: 'Le Tableau Vivant', effet: 'Le Grand Tableau éveillé : ses dessins sortent de l’ardoise et vivent. La craie de cinq couleurs pleut, soigne Côme, et chaque coup lui rend de la vie.',
+  signe: 'trace', ciel: '#0c1714', brume: '#2a4a40', sol: '#14241e', lumiere: '#ffe08a', sorcier: 'come', couleur: '#ffd34a', incantation: INCANTATIONS.vivant };
+REGLES_T.vivant = { dg: 1.35, recu: 0.65, lentK: 0.3, vol: 0.25, soin: 1.5, pluie: { toutes: 35, dg: 6, look: 'craie', v: 24, r: 0.35, guide: 0.07 }, piege: { toutes: 90, dg: 9, look: 'craie' } };
 /** Les sorciers d'une scène pour le moteur, et les tenues de tous ses combattants (acteurs, puis alliés et sbires de `combat.avec`). */
 export function distribuer(sc) {
   const tous = [...sc.acteurs, ...(sc.combat?.avec || []).map((x) => x.qui)];
@@ -51,9 +94,39 @@ export const HIERARCHIE = [
   ['come2', 'Le Grand Tableau — Côme, à partir de l’épisode 6 « Une minute » (il bat Aldric, puis Fergus)'],
   ['isaure', 'Le Puits — Isaure, Gardienne de Haute-Étoile'],
   ['come3', 'Le Grand Tableau étoilé — Côme, le film (un an plus tard)'], ['clarisse', 'Le Zénith — Clarisse, la Grande Gardienne d’Ivoire'],
-  ['nihil', 'Le Monde Blanc — Aurèle Nihil'], ['come4', 'Le Grand Tableau complet — Côme, la fin du film'],
+  ['malcendre', 'La Fournaise sans Fin — Malcendre, le démon du Cratère (film 1 : elle ne se referme jamais)'],
+  ['nihil', 'Le Monde Blanc — Aurèle Nihil (constant)'], ['come4', 'Le Grand Tableau complet — Côme, la fin du film (constant)'],
+  ['page', 'La Page Arrachée — le Monde Blanc éveillé'], ['vivant', 'Le Tableau Vivant — le Grand Tableau éveillé'],
 ];
 const RANG = Object.fromEntries(HIERARCHIE.map(([k], i) => [k, i]));
+
+/* ---------------- Le classement de puissance ---------------- */
+/** Tous les combattants du Cinéma, du plus faible au plus fort (puissance sur 100). Côme monte avec l'histoire (come1 → come4),
+ *  et une forme éveillée (page, vivant) compte comme le personnage le plus fort. */
+export const CLASSEMENT = [
+  ['brumeux', 5, 'Brumeux, homme de fumée de Silas'], ['efface', 8, 'Effacé, sorcier vidé par Nihil'],
+  ['ferrailleur', 10, 'Ferrailleur, mineur aimanté'], ['corbeau', 10, 'Corbeau de Freux'],
+  ['come1', 20, 'Côme, l’apprenti (épisodes 1 à 5)'], ['chefbrume', 25, 'Capitaine des Brumeux'],
+  ['theo', 30, 'Théo'], ['pernelle', 32, 'Pernelle'], ['cyprien', 34, 'Cyprien'], ['lucie', 36, 'Lucie'], ['wilhelmine', 38, 'Wilhelmine'],
+  ['gaspard', 40, 'Gaspard'], ['hector', 44, 'Hector'], ['gedeon', 46, 'Gédéon'], ['silas', 50, 'Silas'], ['ombeline', 52, 'Ombeline'], ['rosalind', 55, 'Rosalind'],
+  ['tobias', 60, 'Tobias, Gardien de Brume-Haute'], ['fergus', 62, 'Fergus, Gardien de Port-Lanterne'], ['aldric', 65, 'Aldric, Gardien de Cristalbourg'],
+  ['come2', 68, 'Côme, épisode 6 « Une minute » à la fin de la saison'], ['isaure', 72, 'Isaure, Gardienne de Haute-Étoile'],
+  ['come3', 78, 'Côme, un an plus tard (le film final)'], ['odile', 82, 'Maîtresse Odile'], ['clarisse', 85, 'Clarisse, la Grande Gardienne d’Ivoire'],
+  ['malcendre', 90, 'Malcendre, le Démon du Cratère'], ['nihil', 94, 'Aurèle Nihil'], ['come4', 95, 'Côme, le Tableau complet'],
+  ['page', 98, 'Nihil éveillé (la Page Arrachée)'], ['vivant', 100, 'Côme éveillé (le Tableau Vivant)'],
+];
+const PUISSANCE = Object.fromEntries(CLASSEMENT.map(([k, p]) => [k, p]));
+/** La puissance du combattant cle (clé du Cinéma : 'brumeux', 'come'…) à ce moment de l'histoire. */
+export function puissanceDe(cle, heros, terrK) {
+  if (terrK && PUISSANCE[terrK] !== undefined) return PUISSANCE[terrK];
+  if (cle === 'come') return PUISSANCE[heros?.rangT ?? ['come1', 'come1', 'come3', 'come4'][heros?.terr ?? 1]];
+  return PUISSANCE[cle] ?? PUISSANCE[idDe(cle)] ?? 40;
+}
+/** Ouvrir son Territoire : ses chances de gagner augmentent de 30 % (puissance 0) à 80 % (puissance 100). */
+export const avantageTerritoire = (p) => 0.3 + 0.5 * Math.max(0, Math.min(100, p)) / 100;
+/** Ce que ça change à l'écran, Territoire ouvert : chances 50 % × (1 + avantage), soit un rapport de forces r = p / (1 − p),
+ *  partagé entre les coups qu'il donne (× √r) et ceux qu'il reçoit (÷ √r). De ×1,36 (puissance 0) à ×3 (puissance 100). */
+export const forceTerritoire = (a) => { const p = Math.min(0.95, 0.5 * (1 + a)); return Math.sqrt(p / (1 - p)); };
 /** Le rang du Territoire de l'acteur id. Côme : heros.rangT (son étape dans l'histoire), sinon d'après son Territoire (terr 1 → esquisse, 2 → étoilé, 3 → complet). */
 export const rangTerritoire = (id, heros) => RANG[id === 'come' ? heros?.rangT ?? ['come1', 'come1', 'come3', 'come4'][heros?.terr ?? 1] : idDe(id)] ?? RANG.gedeon;
 
@@ -77,16 +150,46 @@ const ENCAISSE = 0.1;
 /** Pour montrer l'écart entre deux sorciers (o, pris dans le combat de la scène) :
  *  intouchable: e → e esquive tout (pas de côté, image fantôme) et ne perd jamais de vie ;
  *  tient: s → au Choc, le Territoire le plus faible s'ouvre quand même et tient s secondes avant que l'autre le recouvre. */
-export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros } = {}) {
-  const rang = (e) => rangTerritoire(m.c[e].id, heros);
+export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles = [], sansTerr = [], bataille = false, eveilles = [] } = {}) {
+  const rang = (e) => (RANG[m.c[e].terrK] ?? rangTerritoire(m.c[e].id, heros));
+  // Niveau 3 : un Territoire constant dure CONSTANT fois plus longtemps. Niveau 4 : déjà éveillé (une scène précédente).
+  m.c.forEach((c) => { if (idDe(c.id) === 'come' ? (heros?.terr ?? 1) >= 3 : CONSTANTS.includes(idDe(c.id))) c.dureeT = TERRITOIRE.duree * CONSTANT; });
+  for (const e of eveilles) { const c = m.c[e], k = c && EVEILS[idDe(c.id)]; if (k) { c.terrK = k; c.dureeT = TERRITOIRE.duree * EVEIL_DUREE; } }
+  // Ceux qui n'ont pas encore de Territoire (APPRENTIS pas encore passés par leur première fois, et tous les sbires).
+  const verrou = new Set();
+  cles.forEach((k, e) => { if (sansTerr.includes(k)) verrou.add(e); });
+  m.c.forEach((c, e) => { if (c.sbire) verrou.add(e); });   // (après renforcer : les sbires sont marqués)
+  const bloque = (e) => verrou.has(e);
+  let attente = -1;   // un Territoire du scénario qui attend son moment (l'acteur à terre, ou le Territoire d'un plus fort ouvert)
+  /** Ouvre le Territoire en attente si c'est possible maintenant (voir ouvre). */
+  function tenter(evs) {
+    const e = attente, c = m.c[e], tr = m.territoire;
+    if (e < 0 || !c || c.pv <= 0 || c.releve > 0 || m.phase !== 'combat' || tr?.phase === 'bataille' || tr?.phase === 'choc' || tr?.phase === 'signe') return;
+    if (tr?.e === e && (tr.phase === 'dome' || tr.phase === 'actif')) { attente = -1; return; }   // déjà ouvert
+    const autre = tr && (tr.phase === 'dome' || tr.phase === 'actif') ? tr : null;
+    if (autre?.phase === 'dome') return;   // on attend que son dôme se referme
+    for (const x of m.c) if (x.action?.k === 'signe') x.action = null;
+    attente = -1;
+    if (autre && bataille && e < 2 && autre.e < 2) {
+      for (const x of m.c) x.jauge = 0;
+      ouvrirBataille(m, e, 0.5);
+      m.territoire.fige = true;   // seul le scénario fait avancer le front
+      bat = { f0: m.f, perce: null, emP: 0.5, ga: gagnant === 0 || gagnant === 1 ? gagnant : e };
+      evs.push({ type: 'bataille', joueur: e, nom: m.territoire.ka, texte: m.territoire.kb });
+      return;
+    }
+    if (autre && rang(e) <= rang(autre.e)) { attente = e; return; }   // plus faible : il attend que l'autre se referme
+    c.jauge = 0;
+    ouvrir(e, evs, !!autre);
+  }
+  let bat = null;     // la grande bataille de Territoires du scénario : { f0, perce, emP, ga }
   const avales = new Set();   // ceux dont le Territoire a été recouvert : ils ne le rouvrent plus de la scène
   let relais = null;   // { fort, f } : le plus fort ouvrira le sien à l'image f, par-dessus celui du plus faible
   /** Le Territoire de e s'ouvre (signe passé, le dôme se referme : la cinématique d'ouverture) ; celui de l'autre est avalé. */
-  function ouvrir(e, evs) {
-    const tr = m.territoire, f = m.c[1 - e], c = m.c[e], k = SORCIER[c.id].territoire.k;
-    const recouvre = tr && tr.e === f.e && tr.phase === 'actif' ? tr.k : null;   // son monde reste visible jusqu'à ce que le dôme du plus fort se ferme
-    evs.push({ type: 'sceau-brise', joueur: f.e });
-    avales.add(f.e);
+  function ouvrir(e, evs, briser = true) {
+    const tr = m.territoire, f = m.c[1 - e], c = m.c[e], k = cleTerritoire(c);
+    const recouvre = tr && tr.phase === 'actif' ? tr.k : null;   // (le sien, quand il s'éveille)   // son monde reste visible jusqu'à ce que le dôme du plus fort se ferme
+    if (briser) { evs.push({ type: 'sceau-brise', joueur: f.e }); avales.add(f.e); }
     for (const x of m.c) { if (x.action?.k === 'signe') x.action = null; x.jauge = 0; }
     m.territoire = { e, k, phase: 'dome', t: 0, ticks: 0, recouvre };
     m.proj = [];
@@ -101,6 +204,38 @@ export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros } = {})
     perdant, stop,
     /** Le combat est fini (K.O. de la finale). */
     tombe: () => !stop && m.phase === 'fin-manche',
+    /** e n'a pas (encore) le droit d'ouvrir son Territoire dans cette scène. */
+    verrouille: (e) => bloque(e),
+    /** Le scénario : e ouvre son Territoire (sa première fois, ou le Territoire d'un démon). Contre un Territoire déjà ouvert :
+     *  la grande bataille si la scène en a une, sinon il le recouvre s'il est plus développé, ou attend qu'il se referme. */
+    ouvre(e) {
+      if (!m.c[e]) return [];
+      verrou.delete(e);
+      attente = e;
+      const evs = [];
+      tenter(evs);
+      return evs;
+    },
+    /** Le scénario : e éveille son Territoire (niveau 4) : ouvert, il change de forme sous nos yeux ; pendant une bataille, son côté change ;
+     *  fermé, il s'ouvre directement sous sa forme éveillée. */
+    eveille(e) {
+      const c = m.c[e], k = c && EVEILS[idDe(c.id)];
+      if (!k || c.terrK === k) return [];
+      c.terrK = k; c.dureeT = TERRITOIRE.duree * EVEIL_DUREE;
+      verrou.delete(e); avales.delete(e);
+      const tr = m.territoire, evs = [];
+      if (tr?.phase === 'bataille') {
+        if (e === 0) tr.ka = k; else tr.kb = k;
+        tr.k = tr.e === 0 ? tr.ka : tr.kb;
+        evs.push({ type: 'territoire', joueur: e, nom: k });
+      } else if (tr && tr.e === e && (tr.phase === 'actif' || tr.phase === 'dome')) ouvrir(e, evs, false);
+      else { attente = e; tenter(evs); }
+      return evs;
+    },
+    /** Le scénario : la bataille bascule, e prend le dessus et recouvre l'autre monde. */
+    perce(e) { if (bat && bat.perce === null) { bat.perce = m.f; bat.emP = m.territoire?.em ?? 0.5; bat.ga = e; } return []; },
+    /** Le scénario : e tente d'ouvrir le sien, et son Sceau se brise contre le Territoire déjà ouvert. */
+    tente(e) { const c = m.c[e]; if (!c || c.pv <= 0) return []; c.jauge = 0; c.etourdi = Math.max(c.etourdi, 40); return [{ type: 'sceau-brise', joueur: e }]; },
     /** Le scénario fait tomber e : il se relèvera sur place. Rend l'événement à montrer. */
     chute(e) {
       const c = m.c[e];
@@ -116,6 +251,15 @@ export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros } = {})
         if (perdant >= 0) { const v = m.c[gagnant]; if (v.pv > 0) v.pv = Math.max(v.pv, v.pvMax * 0.45); }
       }
       for (const e of avales) m.c[e].jauge = Math.min(m.c[e].jauge, 90);
+      m.c.forEach((c, e) => { if (bloque(e)) c.jauge = 0; });
+      // La grande bataille : le front suit le scénario (le perdant domine d'abord, puis le vainqueur perce).
+      const trB = m.territoire;
+      if (bat && trB?.phase === 'bataille') {
+        const u = (m.f - bat.f0) / 60, sg = bat.ga === 0 ? 1 : -1;
+        trB.t = Math.min(trB.t, BATAILLE.duree - 2);
+        if (bat.perce === null) trB.em = 0.5 - sg * (0.33 * (1 - Math.exp(-u / 7)) - 0.05 * Math.sin(u * 1.9));
+        else { const v = Math.min(1, (m.f - bat.perce) / 150); trB.em = bat.emP + ((sg > 0 ? 1.02 : -0.02) - bat.emP) * v * v; }
+      }
       const I = m.c[intouchable];
       if (I) I.intouchable = I.pv > 0;
       const avant = m.c.map((c) => c.pv), trAvant = m.territoire;
@@ -132,33 +276,45 @@ export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros } = {})
       const iChoc = evs.findIndex((ev) => ev.type === 'choc');
       if (iChoc >= 0) {
         evs.splice(iChoc, 1);
-        const r0 = rang(0), r1 = rang(1), fort = r0 !== r1 ? (r0 > r1 ? 0 : 1) : gagnant === 0 || gagnant === 1 ? gagnant : m.territoire.a;
+        const r0 = rang(0), r1 = rang(1);
+        let fort = r0 !== r1 ? (r0 > r1 ? 0 : 1) : gagnant === 0 || gagnant === 1 ? gagnant : m.territoire.a;
+        if (bloque(fort)) fort = 1 - fort;   // celui qui n'a pas encore de Territoire ne l'emporte pas
         const deja = trAvant && (trAvant.phase === 'dome' || trAvant.phase === 'actif') ? trAvant : null;
-        if (deja) {   // un Territoire est déjà ouvert : il reste ; la tentative de l'autre se brise contre lui
+        if (bloque(fort)) {   // aucun des deux n'en a : rien ne s'ouvre
+          for (const x of m.c) if (x.action?.k === 'signe') x.action = null;
+          m.territoire = deja;
+        } else if (deja) {   // un Territoire est déjà ouvert : il reste ; la tentative de l'autre se brise contre lui
           const autre = m.c[1 - deja.e];
           for (const x of m.c) if (x.action?.k === 'signe') x.action = null;
           autre.jauge = 0;
           m.territoire = deja;
           if (deja.e === fort) evs.push({ type: 'sceau-brise', joueur: autre.e });
-        } else if (tient > 0 && !relais) {   // le plus faible ouvre le sien et tient un moment
-          const faible = m.c[1 - fort], k = SORCIER[faible.id].territoire.k;
+          if ((m.c[deja.e].dureeT || SORCIER[m.c[deja.e].id]?.territoire.duree || 0) > TERRITOIRE.duree * 4) avales.add(autre.e);   // contre un Territoire sans fin, on ne retente pas
+        } else if (tient > 0 && !relais && !bloque(1 - fort)) {   // le plus faible ouvre le sien et tient un moment
+          const faible = m.c[1 - fort], k = cleTerritoire(faible);
           for (const x of m.c) { if (x.action?.k === 'signe') x.action = null; }
           faible.jauge = 0;
           m.territoire = { e: faible.e, k, phase: 'dome', t: 0, ticks: 0 };
           m.proj = [];
           evs.push({ type: 'territoire', joueur: faible.e, nom: k });
           relais = { fort, f: m.f + TERRITOIRE.dome + tient * 60 };
-        } else ouvrir(fort, evs);
+        } else ouvrir(fort, evs, !bloque(1 - fort));
       }
       if (relais && m.f >= relais.f && m.phase === 'combat' && m.c[0].pv > 0 && m.c[1].pv > 0 && !(m.territoire?.phase === 'dome')) { ouvrir(relais.fort, evs); relais = null; }   // (attend qu'aucun ne soit à terre)
+      tenter(evs);
+      for (const ev of evs) if (ev.type === 'bataille-fin') avales.add(1 - ev.joueur);   // le monde recouvert ne se rouvre plus
       for (const ev of evs) if (ev.type === 'releve') calme[ev.joueur] = m.f + 25 * 60;
+      // Un Territoire ouvert : son maître domine, selon sa puissance (CLASSEMENT, avantageTerritoire).
+      const trF = m.territoire?.phase === 'actif' ? m.territoire : null, maitre = trF && m.c[trF.e];
+      const kT = maitre ? forceTerritoire(avantageTerritoire(puissanceDe(cles[trF.e] ?? maitre.id, heros, maitre.terrK))) : 1;
       m.c.forEach((c, e) => {
-        const d = avant[e] - c.pv;
+        let d = avant[e] - c.pv;
         if (e === intouchable && c.pv > 0) { c.pv = avant[e]; return; }
         if (c.pv <= 0 || d <= 0) return;
-        if (c.sbire) { if (m.regles.tenir[camp(c)] === false) c.pv = Math.max(0.5, c.pv - d * 0.5); return; }   // un sbire encaisse tout (et plus encore en finale)
-        if (!(m.regles.tenir[e] ?? m.regles.tenir[camp(c)])) c.pv = Math.max(0.5, c.pv - d * 2);    // en finale
-        else c.pv = avant[e] - d * ENCAISSE * (m.f < calme[e] ? 0.3 : 1); // pendant les dialogues : on encaisse longtemps
+        if (maitre) d = camp(c) === camp(maitre) ? d / kT : d * kT;
+        if (c.sbire) { c.pv = Math.max(0.5, avant[e] - d * (m.regles.tenir[camp(c)] === false ? 1.5 : 1)); return; }   // un sbire encaisse tout (et plus encore en finale)
+        if (!(m.regles.tenir[e] ?? m.regles.tenir[camp(c)])) c.pv = Math.max(0.5, avant[e] - d * 3);    // en finale
+        else c.pv = Math.max(0.5, avant[e] - d * ENCAISSE * (m.f < calme[e] ? 0.3 : 1)); // pendant les dialogues : on encaisse longtemps
       });
       // Double K.O. : le second s'écroule avec le premier.
       if (gagnant === 'nul' && m.phase === 'fin-manche') for (const c of m.c) if (c.pv > 0) { c.pv = 0; evs.push({ type: 'ko', joueur: c.e, src: 1 - c.e, x: c.x, y: c.y }); }
@@ -177,11 +333,11 @@ const S = (acteurs, arene, plans, x = {}) => ({ acteurs, arene, plans, ...x });
  * Une ligne : 'récit', [q, 'réplique'], [q, 'réplique', { … }] ou { t: 'récit', … } ; en plus : chute: e (le scénario fait tomber e,
  * il se relève sur place), eveil: e (e entre dans une colère qui l'éveille : plus fort et plus rapide jusqu'à la fin du combat).
  */
-function A(a, b, arene, duree, lignes, { heros, niveaux = [1, 1], pv = [2.4, 2.4], regles = {}, vide, graine, gagnant, intouchable, tient, avec } = {}) {
+function A(a, b, arene, duree, lignes, { heros, niveaux = [1, 1], pv = [2.4, 2.4], regles = {}, vide, graine, gagnant, intouchable, tient, avec, bataille, eveilles } = {}) {
   const d = duree / lignes.length;
   return {
     acteurs: [a, b], arene, vide,
-    combat: { heros, niveaux, graine, gagnant, intouchable, tient, avec, regles: { pv, ...regles } },
+    combat: { heros, niveaux, graine, gagnant, intouchable, tient, avec, bataille, eveilles, cles: [a, b, ...(avec || []).map((x) => x.qui)], regles: { pv, ...regles } },
     plans: lignes.map((l) => (typeof l === 'string' ? { cam: 'jeu', d, t: l } : Array.isArray(l) ? { cam: 'jeu', d, q: l[0], t: l[1], ...l[2] } : { cam: 'jeu', d, ...l })),
   };
 }
@@ -1422,7 +1578,7 @@ const FILM_SCENES = avec(HF, [
     D(1, 'contre1', 3, 'Alors je m’occupe des chaînes.'),
   ], { heros: HF }),
   A('lucie', 'hector', 'mine', 160, [
-    [0, 'Mes champignons ont besoin de leur montagne !'], '', 'Les chaînes d’Hector claquent dans la galerie.', '', [1, '…'], '', [0, 'Même vidé, il frappe fort !'], '',
+    [0, 'Mes champignons ont besoin de leur montagne !'], '', 'Les chaînes d’Hector claquent dans la galerie.', '', [1, '…'], '', [0, 'Mes champignons… vous m’entendez ? Alors poussez. Sporée !', { ouvre: 0 }], '', 'Pour la première fois, la galerie se couvre de lumière bleue. Lucie a ouvert son Territoire.', '', [0, 'Même vidé, il frappe fort !'], '',
   ], { gagnant: 0, pv: [2.2, 2.2], ...VN }),
   S(['come', 'lucie'], 'mine', [
     R('large', 6, 'Lucie est assise au milieu de ses champignons. Ils sont tous blancs. Pas un ne brille.', so(1)),
@@ -1495,7 +1651,7 @@ const FILM_SCENES = avec(HF, [
     D(1, 'contre1', 4, 'Va au port. Fergus a besoin de toi. L’ombre, je la garde pour moi.'),
   ], { heros: HF }),
   A('wilhelmine', 'ombeline', 'lanternes', 160, [
-    'La lanterne contre l’ombre.', '', [0, 'Une flamme, même petite, fait toujours une ombre plus petite qu’elle.'], '', [1, '…'], '', 'Le canal se rallume, une lanterne après l’autre.', '',
+    'La lanterne contre l’ombre.', '', [0, 'Une flamme, même petite, fait toujours une ombre plus petite qu’elle.'], '', [1, '…'], '', [0, 'Cent ans que j’attends de savoir le faire. Limbes, ouvrez-vous !', { ouvre: 0 }], '', 'Le canal se rallume, une lanterne après l’autre.', '',
   ], { gagnant: 0, niveaux: [2, 1], pv: [2.2, 2.2], ...VN }),
   S(['come', 'ombeline'], 'lanternes', [
     R('large', 5, 'Ombeline est assise au bord du canal. Ses yeux sont redevenus noirs. Elle regarde ses mains.', so(1)),
@@ -1564,7 +1720,7 @@ const FILM_SCENES = avec(HF, [
     D(0, 'face0', 4, 'Va, l’artiste ! Je tiens le port.', { vide: [false, true] }),
   ], { vide: [false, true] }),
   A('cyprien', 'silas', 'marche', 160, [
-    'Les corbeaux contre la fumée.', '', [0, 'Mes corbeaux voient à travers n’importe quel brouillard !'], '', [1, '…'], '', 'Le port retrouve ses couleurs, toit après toit.', '',
+    'Les corbeaux contre la fumée.', '', [0, 'Mes corbeaux voient à travers n’importe quel brouillard !'], '', [1, '…'], '', [0, 'Tu m’as dit un jour que je n’en aurais jamais. Regarde-moi, Silas ! La Nuée !', { ouvre: 0 }], '', 'Le port retrouve ses couleurs, toit après toit.', '',
   ], { gagnant: 0, niveaux: [2, 1], pv: [2.2, 2.2], ...VN }),
   // ---------------- Brume-Haute ----------------
   S(['cyprien', 'silas'], 'marche', [
@@ -1730,9 +1886,14 @@ const FILM_SCENES = avec(HF, [
     R('deux', 5, 'Deux Territoires s’ouvrent. Le Grand Tableau d’abord. Puis, autour de lui, le Monde Blanc.', { fx: 'bataille', vide: [false, true] }),
     D(0, 'face0', 4, 'Le noir du tableau… contre le blanc du néant.', { fx: 'bataille', vide: [false, true] }),
   ], { heros: HF, vide: [false, true] }),
-  A('come', 'nihil', 'faille', 230, [
+  A('come', 'nihil', 'faille', 320, [
     'Le Grand Tableau s’ouvre. Tout autour, le Monde Blanc attend, comme une marée.', '', [1, 'Ton tableau tient. Pour l’instant.'], '', [0, 'Pas encore !'], '',
     'Puis le Monde Blanc s’étend. Il ronge le tableau noir par les bords.', '', [0, 'Je ne lâche pas !'], '', [1, 'Le Blanc finit toujours par gagner.'], '', [0, 'Pas aujourd’hui !'], '',
+    [0, 'Il devrait déjà se refermer… Pourquoi il ne faiblit pas ?'], '', [1, 'Parce qu’il ne se referme pas. Plus depuis mille ans. Un Territoire constant, apprenti.'], '',
+    [1, 'Et tu n’as vu que la première page.'], '', [1, 'Éveille-toi, Monde Blanc… La Page Arrachée.', { eveille: 1 }], '',
+    'Le blanc se déchire comme une feuille. Derrière, il n’y a même plus de blanc : un envers sans fond, où des pages arrachées tombent vers le haut.',
+    { t: 'Les pages fondent sur Côme. Chacune efface un peu de lui.', chute: 0 }, '', [0, 'Qu’est-ce que… c’est que ça…'], '',
+    [1, 'Le dernier palier. Un Territoire éveillé. Personne ne l’a atteint depuis moi.'], '', '',
   ], { gagnant: 1, heros: HF, niveaux: [1, 2], pv: [3, 3.4], tient: 25, regles: { jauges: [100, 100], choc: 200 }, ...VN }),
   S(['odile', 'come'], 'faille', [
     R('ciel', 7, 'Tout est blanc. Il n’y a plus de haut, plus de bas, plus de nom. Côme flotte.', { vide: [false, false], fx: 'vide' }),
@@ -1749,10 +1910,16 @@ const FILM_SCENES = avec(HF, [
     R('zenith0', 5, 'Côme tombe. Le Monde Blanc recouvre tout. Le carnet glisse de ses mains.', { ...ko(0), heros: HF }),
     R('ciel', 6, 'Alors, au-dessus de la faille, une lumière. Le soleil d’Ivoire, qui revient.', ko(0)),
     D(1, 'bas1', 5, 'Debout, Maître des Sceaux. Tu n’as pas fait tout ce chemin pour t’arrêter à la dernière page.', { ...en(1), ...ko(0) }),
+    D(1, 'face1', 6, 'Écoute. Il y a quatre marches. La première, c’est le Sceau : tes sorts. La deuxième, le Territoire : ton monde, quelques secondes.', ko(0)),
+    D(1, 'face1', 6, 'La troisième, c’est le Territoire constant : un monde qu’on tient aussi longtemps qu’on respire. Le mien. Celui du démon. Le sien.', ko(0)),
+    D(1, 'bas1', 6, 'Et tout en haut, le Territoire éveillé : le même monde, sous une autre forme, avec d’autres pouvoirs. Lui seul y est arrivé.', ko(0)),
+    D(0, 'face0', 4, 'Et moi… je suis encore sur la deuxième marche.', ko(0)),
+    D(1, 'face1', 4, 'Alors monte. Pas tout seul.', ko(0)),
     R('large', 7, 'Derrière elle, les voix des Gardiens. Tobias, Fergus, Aldric, Isaure. Et Lucie, Cyprien, Wilhelmine.', ko(0)),
     R('face0', 6, 'Les cinq Gardiens lui lancent chacun un bâton de craie. Gris, bleu, transparent, argenté. Et le dernier, doré.', so(0)),
     D(0, 'face0', 4, 'Cinq villes. Cinq couleurs. Un seul trait.', { heros: HX }),
     D(0, 'tour0', 5, 'Grand Tableau… complet !', { fx: 'territoire0', pose: { 0: 'signe' }, heros: HX }),
+    D(0, 'face0', 4, 'Il ne se refermera plus. Plus jamais.', { fx: 'territoire0', heros: HX }),
   ], { heros: HF }),
   S(['come', 'pernelle'], 'faille', [
     R('large', 6, 'Dans le blanc, Côme tombe. Il ne sait plus depuis combien de temps.', { vide: [false, false], fx: 'vide' }),
@@ -1775,12 +1942,18 @@ const FILM_SCENES = avec(HF, [
     D(1, 'face1', 5, 'Tais-toi… Un nom, ça s’efface… Tout s’efface…', { vide: [false, true], fx: 'vide' }),
     D(0, 'face0', 4, 'Pas celui-là. Je viens de l’écrire. Avec le cœur.', { vide: [false, true] }),
   ], { vide: [false, true] }),
-  A('come', 'nihil', 'faille', 300, [
-    'Le Tableau complet. La pluie de craie redouble.', '', [1, 'Ces couleurs… je les avais oubliées.'], '', [0, 'Tu ne les as pas oubliées. Tu as eu peur de les revoir !'], '',
+  A('come', 'nihil', 'faille', 360, [
+    [0, 'Grand Tableau… complet !', { ouvre: 0 }], '', 'Le Tableau complet. La pluie de craie redouble.', '',
+    [1, 'Ces couleurs… je les avais oubliées.'], '', [0, 'Tu ne les as pas oubliées. Tu as eu peur de les revoir !'], '',
+    [1, 'Alors je vais les arracher. Une par une. La Page Arrachée !', { ouvre: 1 }], '',
+    'Deux mondes se heurtent au fond de la faille : un tableau noir qui ne se referme plus, et l’envers du Monde Blanc.', '',
     { t: 'Nihil frappe. Côme roule dans la poussière blanche.', chute: 0 }, [1, 'Ta maîtresse aussi est tombée comme ça. Sans un bruit.'],
     [0, 'Ne parle pas d’elle… NE PARLE PAS D’ELLE !', { eveil: 0 }], 'La craie de Côme brûle. Ses yeux aussi.', '',
+    [0, 'Ce n’est plus un tableau… C’est un monde qui respire. Éveille-toi… Tableau Vivant !', { eveille: 0 }], '',
+    'Les dessins sortent de l’ardoise. Les grues de Pernelle, les loups de craie, les étoiles d’Isaure. Ils courent, ils volent, ils vivent. En cinq couleurs.', '',
+    [1, 'Un éveil… Toi aussi ?', { perce: 0 }], '',
     'Chaque trait rend un peu de couleur à la faille.', '', [1, 'Arrête…'], '', [0, 'Le Dernier Trait !'], '', 'Le monde retient son souffle.', '', '',
-  ], { gagnant: 0, heros: HX, niveaux: [2, 1], pv: [3, 3], regles: { jauges: [100, 0] }, ...VN }),
+  ], { gagnant: 0, heros: HX, niveaux: [2, 1], pv: [3, 3], regles: { jauges: [100, 0] }, bataille: true, eveilles: [1], ...VN }),
   S(['come', 'nihil'], 'faille', [
     R('large', 6, 'Le Monde Blanc se fend, comme une coquille. Derrière, il y a des couleurs.', { fx: 'fissure', heros: HX, ...so(1), vide: [false, true] }),
     D(1, 'face1', 4, 'Alors efface-moi. C’est ton tour.', { ...so(1), vide: [false, true] }),
@@ -2144,6 +2317,11 @@ const FILM1_SCENES = avec(H5, [
   A('pernelle', 'theo', 'nuages', 115, [
     [1, 'Tu plies de travers !'], '', [0, 'Le vent aussi, ça se plie de travers !'], '',
     'Les grues tordues prennent le vent n’importe comment. Théo ne sait jamais d’où elles arrivent.', '', [1, 'C’est de la triche ! C’est génial !'], '',
+    'Pernelle ferme les yeux. Elle n’a jamais réussi. Pas une seule fois. Même avec deux mains.', '',
+    [0, 'Une main… suffit. Ouvre-toi, Ville de Papier !', { ouvre: 0 }], '',
+    'Une ville de papier se déplie autour d’eux. De travers, toute tordue. Mais debout. Son tout premier Territoire.', '',
+    [1, 'Hé ! Moi aussi ! Moi aussi, je veux ! Tempête !', { ouvre: 1 }], '',
+    'Le vent de Théo arrache les toits de papier. Deux premiers Territoires, dans le même ciel, le même soir.', '',
     [0, 'Une main suffit !'], '',
   ], { gagnant: 0, niveaux: [2, 1], pv: [2.2, 2] }),
   S(['pernelle', 'theo'], 'nuages', [
@@ -2244,7 +2422,11 @@ const FILM1_SCENES = avec(H5, [
     R('deux', 2, '', { fx: 'secousse' }),
   ]),
   A('come', 'gedeon', 'caldeira', 140, [
-    [1, 'Le fer est à moi !'], '', 'Les rails se lèvent comme des serpents. Côme ne recule pas.', '',
+    [1, 'Le fer est à moi !'], '',
+    [1, 'Mon père l’ouvrait au fond de la mine. Moi, jamais. Pas une fois…'], '',
+    [1, 'Mais ce soir, la montagne m’écoute. Pôle de Fer !', { ouvre: 1 }], '',
+    'Pour la première fois, le Territoire de Gédéon s’ouvre. Tout le fer du cratère se tourne vers lui.', '',
+    'Les rails se lèvent comme des serpents. Côme ne recule pas.', '',
     [0, 'Grand Cercle !'], '', 'Le cercle de craie se referme autour de Gédéon. Les rails retombent, un à un.', '', [1, 'Il y a un mois, tu ne tenais pas debout…'], '',
     [0, 'Il y a un mois, je ne savais pas pourquoi je me battais.'], '',
   ], { gagnant: 0, heros: H5, niveaux: [2, 2], pv: [2.4, 2.4] }),
@@ -2288,7 +2470,7 @@ const FILM1_SCENES = avec(H5, [
   ], { bande: 'silas' }),
   A('silas', 'chefbrume', 'caldeira', 160, [
     [0, 'Brouillard Noir !'], '', 'La fumée de Silas devient un Territoire. Mais la page blanche boit le brouillard comme de l’eau.', '',
-    [1, 'Votre fumée est délicieuse, maître. Encore !'], '', [0, 'Il l’avale… toute…'], '',
+    [1, 'Votre fumée est délicieuse, maître. Encore !', { ouvre: 1 }], '', [0, 'Il l’avale… toute…'], '',
     'Le brouillard pâlit. Silas tombe à genoux.', '',
   ], { gagnant: 1, niveaux: [2, 2], pv: [2.4, 3], tient: 5, regles: { jauges: [100, 100], choc: 60 }, ...VN }),
   S(['come', 'silas'], 'caldeira', [
@@ -2330,6 +2512,100 @@ const FILM1_SCENES = avec(H5, [
     D(0, 'face0', 5, 'Alors donne-leur autre chose, maintenant. Freux-les-Marais a besoin de bras. Et la mine de Gédéon aussi.'),
     D(1, 'face1', 4, 'Et moi ? Qu’est-ce que je fais, sans masque ?'),
     D(0, 'face0', 4, 'Tu apprends à avoir un nom.'),
+  ]),
+  // ---------------- Le démon du Cratère ----------------
+  S(['come', 'chefbrume'], 'caldeira', [
+    R('large', 6, 'Mais la page, tombée dans les cendres, fume encore. Elle a bu trop de choses ce soir : un brouillard, des Territoires, la peur de cent Cendreux.'),
+    D(1, 'face1', 4, 'Non… Elle brûle… Elle ne devait pas brûler…', so(1)),
+    R('ciel', 6, 'La page glisse vers le cœur du cratère, comme si quelqu’un l’appelait. Au fond, sur la roche noire, un cercle de craie très ancien.'),
+    D(0, 'yeux0', 4, 'Ce trait… C’est celui de Maîtresse Odile.'),
+    R('approche1', 6, 'La page se pose sur le cercle. Et le cercle, trait après trait, s’efface.', { fx: 'vide' }),
+    D(1, 'face1', 6, 'Le Maître des Cendres… On racontait son nom aux Cendreux pour leur faire peur. Ce n’était pas une histoire…'),
+    R('deux', 3, '', { fx: 'secousse' }),
+  ]),
+  S(['come', 'malcendre'], 'caldeira', [
+    R('titre', 7, 'Le cratère se rallume. La lave monte. Et de la lave, quelque chose se lève : un géant de cendre, avec des cornes de braise.', { fx: 'flash', ...en(1) }),
+    D(1, 'face1', 6, 'Quarante ans. Quarante ans sous la craie d’une gamine. Où est-elle ? Que je la remercie.', en(1)),
+    D(0, 'face0', 4, 'Elle n’est plus là. Il n’y a que moi.'),
+    D(1, 'contre1', 5, 'Un apprenti. Le monde a bien rapetissé, pendant que je dormais.'),
+    D(1, 'bas1', 5, 'Je suis Malcendre. Tout ce qui brûle me nourrit. Et ce soir, tout brûle.'),
+    R('ciel', 7, 'Un Territoire, d’habitude, tient quelques secondes. Celui-là ne se referme jamais. Il se nourrit de ce qu’il brûle.'),
+    R('deux', 2, '', { fx: 'flash' }),
+  ]),
+  A('come', 'malcendre', 'caldeira', 170, [
+    [1, 'Ne te referme jamais, Fournaise sans Fin !', { ouvre: 1 }], '',
+    'Le cratère entier devient un four. L’air brûle. Au-dessus, un soleil noir cerclé de feu.', '',
+    [0, 'Grand Cercle !'], '', 'Le cercle de craie fond avant même de se refermer.', '',
+    'Pernelle déplie sa Ville de Papier. Le feu la dévore en une seconde. Gédéon lève son Pôle : le fer coule comme de l’eau.', '',
+    [0, 'Ouvre-toi… Grand Tableau !', { tente: 0 }], '', 'Le Tableau se brise contre la Fournaise comme du verre.', '',
+    { t: 'Côme est projeté dans les cendres.', chute: 0 }, '',
+    [1, 'Brûlez. Tous. Ma Fournaise a tout son temps.'], '',
+  ], { gagnant: 'stop', heros: H5, niveaux: [2, 3], pv: [3, 4], intouchable: 1 }),
+  S(['come', 'silas'], 'caldeira', [
+    R('large', 6, 'Côme est à genoux dans la cendre. Autour de lui, ses amis sont tombés, un par un. La Fournaise ne faiblit pas.'),
+    D(0, 'face0', 5, 'Il ne se referme pas… Un Territoire qui ne se referme jamais… Comment on bat ça ?'),
+    D(1, 'face1', 6, 'Un Territoire constant. La troisième marche, après le Sceau et le Territoire. Odile disait qu’il n’en restait plus que deux ou trois au monde.'),
+    D(1, 'face1', 6, 'Un Territoire tient avec ce qu’on a dedans. Le sien est plein de tout ce qu’il a brûlé depuis des siècles.'),
+    D(1, 'contre1', 5, 'Le tien est presque vide, petit. Trois pages, une craie, et beaucoup d’entêtement.'),
+    D(0, 'face0', 3, 'Alors je suis fichu.'),
+    D(1, 'face1', 6, 'Non. Alors remplis-le. Pas avec ce que tu brûles. Avec ce qu’on te donne.'),
+  ], { bande: 'silas' }),
+  S(['come', 'isaure'], 'caldeira', [
+    D(1, 'face1', 5, 'Il a raison, pour une fois. Ce n’est pas un duel, Côme. Ça ne l’a jamais été.'),
+    R('approche1', 6, 'Isaure pose la main sur l’épaule de Côme. Ses étoiles quittent ses doigts et entrent dans la craie.'),
+    D(1, 'face1', 5, 'Prends mes étoiles. Toutes. Je n’en ai pas besoin cette nuit.'),
+    R('contre1', 4, 'Elle tombe à genoux, vidée, en souriant.', so(1)),
+  ], { bande: 'op1' }),
+  S(['come', 'pernelle'], 'caldeira', [
+    D(1, 'face1', 5, 'Je te l’ai dit. Pas avant la fin. Et ce n’est pas la fin.'),
+    D(1, 'contre1', 6, 'Prends mon papier. Toute ma Ville. Je la replierai plus tard. D’une main, s’il le faut.'),
+    R('approche0', 5, 'Mille grues de papier se posent sur les épaules de Côme, puis disparaissent dans la craie.'),
+  ], { bande: 'op1' }),
+  S(['come', 'gedeon'], 'caldeira', [
+    D(1, 'face1', 5, 'Mon fer, gamin. Et la lampe de mon père, avec. Elle a assez éclairé de mines.'),
+    R('approche0', 4, 'La lampe s’éteint dans la main de Gédéon. Et s’allume dans la craie.'),
+  ], { bande: 'op1' }),
+  S(['come', 'theo'], 'caldeira', [
+    D(1, 'face1', 4, 'Mon vent ! Tout mon vent ! Je te le prête, hein. Je le veux en entier après !'),
+  ], { bande: 'op1' }),
+  S(['come', 'cyprien'], 'caldeira', [
+    D(1, 'face1', 5, 'Mes corbeaux. Ils te suivront jusqu’au bout du feu. Ils me l’ont dit.'),
+  ], { bande: 'op1' }),
+  S(['come', 'silas'], 'caldeira', [
+    D(1, 'face1', 4, 'Et ma fumée. Tout ce qu’il en reste.'),
+    R('approche1', 5, 'Silas ouvre la main. Toute sa fumée grise s’enroule autour de la craie. Toute, sauf un fil.'),
+    D(0, 'face0', 3, 'Et ce fil-là ?'),
+    D(1, 'face1', 5, 'Celui-là, il est pour quelqu’un d’autre. Après. Si on s’en sort.'),
+    R('large', 7, 'Ils ont tout donné. Six sorciers vidés, à genoux dans la cendre. Et un garçon debout, avec une craie plus lourde qu’une montagne.'),
+    D(0, 'yeux0', 4, '…Je vous sens. Vous êtes tous là.', { fx: 'flash' }),
+  ], { bande: 'op1' }),
+  A('come', 'malcendre', 'caldeira', 260, [
+    [1, 'Encore debout ? Ma Fournaise ne se referme jamais, apprenti.', { ouvre: 1 }], '',
+    [0, 'Le mien non plus. Pas ce soir.'], '',
+    [0, 'Six signatures. Une craie. Ouvre-toi… Grand Tableau !', { ouvre: 0 }], '',
+    'Deux mondes se heurtent au milieu du cratère : un feu qui ne finit jamais, et un tableau noir couvert de six noms.', '',
+    [1, 'Six ? Je les brûlerai un par un !'], '',
+    'La Fournaise avance. Le Tableau recule, se fissure. La craie de Côme commence à fondre.', '',
+    [0, 'Nngh… Tenez… Tenez bon, tous…'], '',
+    'Sur le Tableau, les étoiles d’Isaure s’allument. Puis les grues de Pernelle. Le fer de Gédéon. Le vent de Théo. Les corbeaux de Cyprien. La fumée de Silas.', '',
+    [0, 'Vous n’êtes pas du bois pour son feu… Vous êtes mes traits !', { perce: 0, eveil: 0 }], '',
+    'Le Tableau recouvre la Fournaise. Pour la première fois depuis quarante ans, le feu du démon recule.', '',
+    [1, 'Impossible… Ma Fournaise… ne se ferme pas…'], '',
+    [0, 'Elle ne se ferme pas. Je dessine par-dessus !'], '',
+  ], { gagnant: 0, heros: H5, niveaux: [3, 3], pv: [3, 4], bataille: true }),
+  S(['come', 'malcendre'], 'caldeira', [
+    R('large', 6, 'Le démon tombe à genoux dans sa propre lave. Ses cornes se fendent.', so(1)),
+    D(1, 'face1', 5, 'Cette craie… Tu as sa main… La main de la gamine…', so(1)),
+    D(0, 'face0', 4, 'Non. J’ai la mienne. Et la leur.'),
+    R('approche0', 7, 'Côme trace un cercle. Un seul. Celui de Maîtresse Odile, trait pour trait, avec six couleurs dedans.'),
+    R('ciel', 7, 'Le cercle se referme sur Malcendre. La lave redescend. Le cratère se tait. Le sceau tient, plus solide qu’avant.'),
+    D(0, 'face0', 4, 'Dors bien. Cette fois, quelqu’un viendra vérifier.'),
+  ], { bande: 'odile' }),
+  S(['come', 'pernelle'], 'caldeira', [
+    R('large', 6, 'Le jour se lève sur le cratère. Six sorciers vidés dorment dans la cendre tiède.'),
+    D(1, 'face1', 5, 'Je n’arrive plus à plier une grue. Même de travers.'),
+    D(0, 'face0', 5, 'Ça reviendra. Silas dit que ça revient toujours. Il faut juste du temps. Et du thé.'),
+    D(1, 'face1', 4, 'Du thé de Silas ? Alors on n’est pas sortis du cratère.'),
   ]),
   S(['come', 'gedeon'], 'caldeira', [
     D(1, 'face1', 4, 'Gamin. L’homme sans couleurs… je l’ai entendu parler, une nuit, au bord du cratère.', en(1)),
@@ -2416,3 +2692,48 @@ export const FILM1 = { id: 'film1', titre: 'Le Pacte de Fumée', date: FILM_1, p
 /** Les deux films, dans l'ordre de l'histoire. Un film se regarde à partir de son samedi. */
 export const FILMS = [FILM1, FILM];
 export const filmDispo = (f, jour) => f.date <= jour;
+
+/** La bande-annonce d'un film : en ligne une semaine avant sa sortie (`baDispo`). */
+export const debutBA = (f) => { const d = new Date(`${f.date}T12:00:00Z`); d.setUTCDate(d.getUTCDate() - 7); return d.toISOString().slice(0, 10); };
+export const baDispo = (f, jour) => debutBA(f) <= jour;
+/** Les plans de la bande-annonce : des éclats de combats, trois répliques du film, puis la date de sortie (texte donné par l'écran). */
+const BA_LIGNES = {
+  film1: ['Quelqu’un qui aime les pages blanches.', 'Bonsoir, l’Astre. Nous venons chercher le maître.', 'Mon plus beau cercle. Il l’a bu comme un verre d’eau.'],
+  film: ['Ton soleil aussi est écrit, Gardienne.', 'Je ne peux pas me battre contre eux !', 'Et le monde a écrit la guerre, la faim, la peur. Avec mes traits.'],
+};
+export function bandeAnnonceFilm(f, quand) {
+  const bande = f.id === 'film' ? 'op2' : 'silas';
+  const cams = ['affrontement', 'crash1', 'tour0', 'yeux1'];
+  const vrais = f.scenes.filter((x) => !x.gen);
+  const combats = vrais.filter((x) => x.combat);
+  const eclat = (x, i) => S(x.acteurs, x.arene, [R(cams[i % cams.length], 1.6, '', { fx: i % 2 ? 'secousse' : 'flash' })], { gen: 'ba', bande, vide: x.vide, ...avecHeros(x.acteurs, x.combat.heros || x.heros) });
+  const lignes = vrais.filter((x) => !x.combat).flatMap((x) => x.plans.filter((p) => p.q !== undefined && p.t).map((p) => ({ x, p })));
+  const r = BA_LIGNES[f.id].map((t) => lignes.find((l) => l.p.t === t));
+  const ligne = ({ x, p }) => S(x.acteurs, x.arene, [D(p.q, `face${p.q}`, Math.max(2.6, p.t.length / 14), p.t)], { gen: 'ba', bande, vide: x.vide, ...avecHeros(x.acteurs, x.heros) });
+  const pris = (l, qs) => qs.map((q) => l[Math.floor(q * (l.length - 1))]).filter(Boolean);
+  const c = pris(combats, [0.08, 0.22, 0.36, 0.5, 0.64, 0.8, 0.95]);
+  const debut = vrais[0];
+  return [
+    S(debut.acteurs, debut.arene, [R('titre', 3.5, '', { carton: [f.id === 'film' ? 'Le film final' : 'Le premier film', 'SCEAU'] })], { gen: 'ba', bande, vide: debut.vide, ...avecHeros(debut.acteurs, debut.heros) }),
+    eclat(c[0], 0), eclat(c[1], 1), ligne(r[0]), eclat(c[2], 2), eclat(c[3], 3), ligne(r[1]), eclat(c[4], 0), eclat(c[5], 1), ligne(r[2]), eclat(c[6], 2),
+    S(['come'], c[6].arene, [R('titre', 5, '', { carton: [quand, f.titre.toUpperCase()] })], { gen: 'ba', bande, ...avecHeros(['come'], c[6].combat.heros || c[6].heros) }),
+  ];
+}
+
+/* ---------------- Les Territoires s'apprennent ---------------- */
+/** Au début, les jeunes sorciers et le Capitaine n'ont pas de Territoire (les sbires jamais). Chacun ouvre le sien pour la
+ *  première fois pendant un combat (une ligne { ouvre: e }) ; ensuite, il peut l'ouvrir dans toutes les scènes qui suivent,
+ *  dans l'ordre de l'histoire : la série, le film 1, (la saison 2), le film final. combat.sansTerr = qui ne l'a pas encore. */
+export const APPRENTIS = ['pernelle', 'theo', 'cyprien', 'wilhelmine', 'lucie', 'gedeon', 'chefbrume'];
+export const PREMIERES_FOIS = {};
+{
+  const appris = new Set();
+  for (const o of [...EPISODES, FILM1, FILM]) o.scenes.forEach((sc, i) => {
+    if (!sc.combat) return;
+    sc.combat.sansTerr = APPRENTIS.filter((k) => !appris.has(k));
+    for (const p of sc.plans) {
+      const k = p.ouvre !== undefined && sc.combat.cles[p.ouvre];
+      if (k && APPRENTIS.includes(k) && !appris.has(k)) { appris.add(k); PREMIERES_FOIS[k] = `${o.id || 'ep' + o.n}:${i}`; }
+    }
+  });
+}

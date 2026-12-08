@@ -14,7 +14,7 @@ const R = Math.random;
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const MODES = { forge: 0, ciel: 1, lac: 2, menhirs: 3, encre: 4, echos: 5, puits: 6, miroirs: 7, epees: 8, horizon: 9, atelier: 10, jardin: 11, clepsydre: 12, meute: 13,
   zenith: 14, tempete: 15, marais: 16, maree: 17, eclipse: 18, pole: 19, reverie: 20, ruche: 21, nuee: 22, origami: 23, geole: 24, sporee: 25, grandjeu: 26, limbes: 27, brouillard: 28, concert: 29,
-  grandetoile: 30, mecanique: 31, saline: 32, creuset: 33, blanc: 34, tableau: 35 };
+  grandetoile: 30, mecanique: 31, saline: 32, creuset: 33, blanc: 34, tableau: 35, fournaise: 0, page: 34, vivant: 35 };   // fournaise : le démon du Cinéma (sol de lave de la forge, son propre décor)
 
 /* ---------------- Les shaders ---------------- */
 
@@ -743,6 +743,40 @@ export function creerTerritoires(scene, { Rar, qualite = 'haute', fx }) {
 
   const monde3d = {};
   const construire = {
+    fournaise() {
+      // La Fournaise sans Fin (le démon Malcendre, Cinéma) : des côtes noires géantes qui sortent de la lave,
+      // un soleil noir cerclé de feu, de la cendre qui tombe sans arrêt.
+      const g = new THREE.Group();
+      const os = new THREE.MeshStandardMaterial({ color: '#140c0a', roughness: 0.6, metalness: 0.15, emissive: '#5a1004', emissiveIntensity: 0.5 });
+      const braise = new THREE.MeshBasicMaterial({ color: '#ff4a0a', toneMapped: false });
+      const cotes = [];
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2, c = new THREE.Group();
+        const h = 9 + (i % 3) * 4;
+        for (let k = 0; k < 6; k++) {
+          const seg = new THREE.Mesh(new THREE.CylinderGeometry(0.35 - k * 0.04, 0.45 - k * 0.04, h / 6 + 0.2, 7), k === 5 ? braise : os);
+          seg.position.set(0, (k + 0.5) * h / 6, -k * k * 0.18); seg.rotation.x = -k * 0.16; c.add(seg);
+        }
+        c.position.copy(autour(a, Rar + 4 + (i % 2) * 3, -0.5)); c.lookAt(0, -0.5, 0); c.rotateY(Math.PI);
+        g.add(c); cotes.push(c);
+      }
+      const soleil = new THREE.Mesh(new THREE.SphereGeometry(7, 32, 16), new THREE.MeshBasicMaterial({ color: '#050202' }));
+      soleil.position.set(0, 34, -40); g.add(soleil);
+      const anneau = new THREE.Mesh(new THREE.TorusGeometry(7.6, 0.5, 10, 64), braise); anneau.position.copy(soleil.position); g.add(anneau);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: LUEUR, color: '#ff3a0a', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+      halo.position.copy(soleil.position); halo.scale.setScalar(36); g.add(halo);
+      return {
+        g,
+        lampes: [[autour(0.4, Rar - 2, 3), '#ff3a0a', 34, 1], [autour(3.4, Rar - 2, 3), '#ff6a1a', 28, 1], [V(0, 14, 0), '#c0200a', 20, 0.6]],
+        maj(t, dt, f) {
+          g.position.y = (f - 1) * 10;
+          cotes.forEach((c, i) => { c.rotation.z = Math.sin(t * 0.4 + i) * 0.04; });
+          anneau.rotation.z += dt * 0.3; halo.material.opacity = 0.7 + Math.sin(t * 3) * 0.2;
+          if (R() < 1.2 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 8), 14 + R() * 6), v: V((R() - 0.5) * 0.6, -1.4, (R() - 0.5) * 0.6), couleur: R() < 0.7 ? '#2a2422' : '#ff6a1a', taille: 0.18 + R() * 0.15, vie: 6, frein: 0 });
+          if (R() < 0.6 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * Rar, 0.2), v: V((R() - 0.5), 2 + R() * 3, (R() - 0.5)), couleur: R() < 0.5 ? '#ff4a0a' : '#ffb347', taille: 0.15, vie: 1.4, frein: 0.3 });
+        },
+      };
+    },
     forge() {
       const g = new THREE.Group();
       const fer = new THREE.MeshStandardMaterial({ color: '#2a2422', metalness: 0.75, roughness: 0.45 });
@@ -1997,6 +2031,125 @@ export function creerTerritoires(scene, { Rar, qualite = 'haute', fx }) {
           for (const m of morceaux) { m.rotation.x += m.userData.v.x * dt; m.rotation.y += m.userData.v.y * dt; m.position.y += Math.sin(t + m.position.x) * 0.002; }
           anneau.scale.setScalar(1 + Math.sin(t * 0.5) * 0.05);
           if (R() < 0.8 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 6), 0.3 + R() * 6), v: V(0, 0.6, 0), couleur: '#000000', taille: 0.12, fin: 0, vie: 2.5, frein: 0 });
+        },
+      };
+    },
+    page() {
+      // La Page Arrachée (Nihil éveillé) : l'envers du Monde Blanc. Un trou noir au zénith, cerclé de violet pâle ;
+      // des pages arrachées qui tombent vers le haut, des morceaux du monde qui s'en vont avec elles.
+      const g = new THREE.Group();
+      const papier = new THREE.MeshStandardMaterial({ color: '#f4f4f6', roughness: 1, side: THREE.DoubleSide, emissive: '#303040', emissiveIntensity: 0.2 });
+      const encre = new THREE.MeshBasicMaterial({ color: '#111114', side: THREE.DoubleSide });
+      const noir = new THREE.MeshBasicMaterial({ color: '#000000' });
+      const bord = new THREE.MeshBasicMaterial({ color: '#b8b8ff', toneMapped: false });
+      const pages = [];
+      for (let i = 0; i < 44; i++) {
+        const p = new THREE.Group();
+        const f = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.8), papier); p.add(f);
+        for (let k = 0; k < 4; k++) { const l = new THREE.Mesh(new THREE.PlaneGeometry(0.9 * (0.5 + R() * 0.5), 0.06), encre); l.position.set(-0.1, 0.55 - k * 0.3, 0.01); p.add(l); }
+        p.position.copy(autour(R() * Math.PI * 2, Rar + 2 + R() * 22, -2 + R() * 32));
+        p.rotation.set(R() * 6, R() * 6, R() * 6);
+        p.scale.setScalar(0.8 + R() * 1.6);
+        p.userData = { v: 1 + R() * 2.2, rot: V((R() - 0.5) * 1.4, (R() - 0.5) * 1.4, (R() - 0.5) * 1.4) };
+        g.add(p); pages.push(p);
+      }
+      // Des morceaux d'arènes passées, arrachés eux aussi.
+      const blocs = [];
+      for (let i = 0; i < 12; i++) {
+        const b = new THREE.Mesh(new THREE.BoxGeometry(1 + R() * 3, 0.4 + R() * 1.5, 1 + R() * 3), i % 3 ? papier : noir);
+        b.position.copy(autour(R() * Math.PI * 2, Rar + 8 + R() * 16, R() * 26)); b.rotation.set(R(), R(), R());
+        b.userData.v = 0.4 + R() * 0.8; g.add(b); blocs.push(b);
+      }
+      // Le trou au zénith : un disque noir, son bord, sa lueur.
+      const trou = new THREE.Mesh(new THREE.CircleGeometry(10, 64), noir); trou.position.y = 34; trou.rotation.x = Math.PI / 2; g.add(trou);
+      const anneau = new THREE.Mesh(new THREE.TorusGeometry(10.2, 0.35, 8, 80), bord); anneau.position.y = 34; anneau.rotation.x = Math.PI / 2; g.add(anneau);
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: LUEUR, color: '#9a9aff', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+      halo.position.y = 34; halo.scale.setScalar(26); halo.material.opacity = 0.35; g.add(halo);
+      // Des fêlures noires dressées autour de l'arène, comme des déchirures.
+      for (let i = 0; i < 9; i++) {
+        const d = new THREE.Mesh(new THREE.PlaneGeometry(0.5 + R() * 0.6, 10 + R() * 12), encre);
+        d.position.copy(autour((i / 9) * Math.PI * 2 + R() * 0.3, Rar + 5 + R() * 4, 6 + R() * 4)); d.lookAt(0, d.position.y, 0); d.rotation.z = (R() - 0.5) * 0.5; g.add(d);
+      }
+      return {
+        g,
+        lampes: [[V(0, 26, 0), '#8a8aff', 14, 0.3], [autour(1, Rar, 3), '#d0d0ff', 6, 0], [autour(4, Rar, 3), '#a0a0c0', 6, 0]],
+        maj(t, dt, f) {
+          g.position.y = (f - 1) * 8;
+          for (const p of pages) {
+            p.position.y += p.userData.v * dt; p.rotation.x += p.userData.rot.x * dt; p.rotation.y += p.userData.rot.y * dt; p.rotation.z += p.userData.rot.z * dt;
+            if (p.position.y > 33) { p.position.copy(autour(R() * Math.PI * 2, Rar + 2 + R() * 22, -2)); }
+          }
+          for (const b of blocs) { b.position.y += b.userData.v * dt; b.rotation.y += dt * 0.2; if (b.position.y > 32) b.position.y = -3; }
+          anneau.scale.setScalar(1 + Math.sin(t * 0.8) * 0.04); halo.material.opacity = 0.3 + Math.sin(t * 2) * 0.1;
+          if (R() < 1.1 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 4), 0.2 + R() * 3), v: V((R() - 0.5) * 0.3, 1.5 + R() * 1.5, (R() - 0.5) * 0.3), couleur: R() < 0.7 ? '#000000' : '#9a9aff', taille: 0.13, fin: 0, vie: 3, frein: 0 });
+        },
+      };
+    },
+    vivant() {
+      // Le Tableau Vivant (Côme éveillé) : les dessins de craie sortent de l'ardoise et vivent. Des grues qui volent,
+      // des loups de craie qui courent autour de l'arène, des étoiles, et cinq anneaux aux couleurs des cinq villes.
+      const g = new THREE.Group();
+      const COUL = ['#c4c8d0', '#5ab0ff', '#eaf8ff', '#dfe6f0', '#ffd34a'];   // gris, bleu, transparent, argenté, doré
+      const mats = COUL.map((c) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false }));
+      const ardoise = new THREE.MeshStandardMaterial({ color: '#16241e', roughness: 0.95 });
+      const cadre = new THREE.MeshStandardMaterial({ color: '#7a5a2a', roughness: 0.6, metalness: 0.3, emissive: '#3a2a08', emissiveIntensity: 0.5 });
+      const haut = V(0, 1, 0);
+      /** Un trait de craie (un bâton fin) de a à b. */
+      const trait = (a, b, mat, ep = 0.07) => {
+        const d = b.clone().sub(a), m = new THREE.Mesh(new THREE.CylinderGeometry(ep, ep, d.length(), 5), mat);
+        m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(haut, d.normalize()); return m;
+      };
+      const dessin = (segs, mat, ep) => { const d = new THREE.Group(); for (const [a, b] of segs) d.add(trait(V(...a), V(...b), mat, ep)); return d; };
+      // Les tableaux noirs, vides : leurs dessins en sont sortis (il ne reste que des cadres dorés).
+      for (let i = 0; i < 7; i++) {
+        const a = (i / 7) * Math.PI * 2 + 0.2, l = 9 + R() * 4, h = 6 + R() * 3, p = new THREE.Group();
+        const fond = new THREE.Mesh(new THREE.BoxGeometry(l, h, 0.3), ardoise); fond.position.y = h / 2 + 2;
+        const bordT = new THREE.Mesh(new THREE.BoxGeometry(l + 0.8, h + 0.8, 0.2), cadre); bordT.position.set(0, h / 2 + 2, -0.15);
+        p.add(fond, bordT); p.position.copy(autour(a, Rar + 10 + R() * 4, 0)); p.lookAt(0, h / 2 + 2, 0); g.add(p);
+      }
+      // Les grues de craie : un corps, deux ailes qui battent.
+      const grues = [];
+      for (let i = 0; i < 12; i++) {
+        const o = new THREE.Group(), mat = mats[i % 5];
+        o.add(dessin([[[-0.9, 0, 0], [0.9, 0, 0]], [[0.9, 0, 0], [1.2, 0.35, 0]]], mat, 0.06));
+        const ailes = [-1, 1].map((s) => { const a = dessin([[[0, 0, 0], [0.2, 0.1, s * 1.3]], [[0.2, 0.1, s * 1.3], [-0.5, 0, s * 0.4]]], mat, 0.05); o.add(a); return a; });
+        o.userData = { r: Rar + 1 + R() * 14, h: 6 + R() * 14, v: (0.25 + R() * 0.3) * (i % 2 ? 1 : -1), a: R() * 6, ailes };
+        o.scale.setScalar(1 + R() * 0.8); g.add(o); grues.push(o);
+      }
+      // Les loups de craie : un dos, une tête, une queue, quatre pattes qui courent.
+      const loups = [];
+      for (let i = 0; i < 4; i++) {
+        const o = new THREE.Group(), mat = mats[(i * 2) % 5];
+        o.add(dessin([[[-1, 1.2, 0], [1, 1.3, 0]], [[1, 1.3, 0], [1.6, 1.8, 0]], [[1.6, 1.8, 0], [2.1, 1.5, 0]], [[2.1, 1.5, 0], [1.4, 1.35, 0]], [[1.6, 1.8, 0], [1.5, 2.2, 0]], [[-1, 1.2, 0], [-1.8, 1.7, 0]]], mat, 0.08));
+        const pattes = [[-0.8, 0.1], [-0.6, -0.1], [0.8, 0.1], [0.6, -0.1]].map(([x, z]) => { const p = dessin([[[0, 0, 0], [0, -1.2, 0]]], mat, 0.07); p.position.set(x, 1.25, z); o.add(p); return p; });
+        o.userData = { a: (i / 4) * Math.PI * 2, r: Rar + 3 + (i % 2) * 2, v: 0.35 + R() * 0.1, pattes };
+        g.add(o); loups.push(o);
+      }
+      // Les étoiles d'Isaure, dorées, et les cinq anneaux des cinq villes.
+      const etoiles = [];
+      for (let i = 0; i < 18; i++) { const e = new THREE.Mesh(new THREE.OctahedronGeometry(0.35 + R() * 0.3), mats[4]); e.position.copy(autour(R() * Math.PI * 2, R() * (Rar + 12), 8 + R() * 16)); g.add(e); etoiles.push(e); }
+      const anneaux = COUL.map((c, k) => { const t = new THREE.Mesh(new THREE.TorusGeometry(4 + k * 1.8, 0.09, 5, 72), mats[k]); t.position.y = 12 + k * 2.2; t.rotation.x = Math.PI / 2 + (R() - 0.5) * 0.3; g.add(t); return t; });
+      const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: LUEUR, color: '#ffd34a', blending: THREE.AdditiveBlending, depthWrite: false, transparent: true }));
+      halo.position.y = 26; halo.scale.setScalar(30); g.add(halo);
+      return {
+        g,
+        lampes: [[V(0, 18, 0), '#ffe08a', 28, 0], [autour(1, Rar, 4), '#5ab0ff', 14, 0], [autour(4, Rar, 4), '#ffffff', 14, 0]],
+        maj(t, dt, f) {
+          g.position.y = (f - 1) * 8;
+          for (const o of grues) {
+            const u = o.userData; u.a += u.v * dt;
+            o.position.copy(autour(u.a, u.r, u.h + Math.sin(t + u.r) * 0.8)); o.rotation.y = -u.a - (u.v > 0 ? Math.PI / 2 : -Math.PI / 2);
+            u.ailes.forEach((a, s) => { a.rotation.x = (s ? -1 : 1) * Math.sin(t * 7 + u.r) * 0.6; });
+          }
+          for (const o of loups) {
+            const u = o.userData; u.a += u.v * dt;
+            o.position.copy(autour(u.a, u.r, Math.abs(Math.sin(t * 8 + u.a * 9)) * 0.25)); o.rotation.y = -u.a - Math.PI / 2;
+            u.pattes.forEach((p, k) => { p.rotation.z = Math.sin(t * 9 + k * Math.PI / 2 + (k > 1 ? Math.PI : 0)) * 0.5; });
+          }
+          etoiles.forEach((e, k) => { e.rotation.y += dt * 1.5; e.position.y += Math.sin(t * 2 + k) * 0.01; });
+          anneaux.forEach((r, k) => { r.rotation.z += dt * (k % 2 ? -0.18 : 0.22); });
+          halo.material.opacity = 0.5 + Math.sin(t * 1.5) * 0.15;
+          if (R() < 1.3 * f) fx.emettre({ p: autour(R() * Math.PI * 2, Math.sqrt(R()) * (Rar + 4), 9 + R() * 6), v: V((R() - 0.5) * 0.4, -0.7, (R() - 0.5) * 0.4), couleur: COUL[(R() * 5) | 0], taille: 0.15, fin: 0, vie: 3, frein: 0 });
         },
       };
     },

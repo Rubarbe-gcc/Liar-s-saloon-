@@ -872,6 +872,9 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
   assert.equal(FILM1.date, '2027-01-30'); assert.equal(FILM.date, '2027-05-15'); assert.equal(dateEpisode(22), '2027-04-24');
   assert.ok(!filmDispo(FILM1, '2027-01-29') && filmDispo(FILM1, '2027-01-30') && !filmDispo(FILM, '2027-05-14'));
   assert.deepEqual(FILMS.map((f) => f.id), ['film1', 'film']);
+  const { baDispo, bandeAnnonceFilm } = C2;
+  assert.ok(!baDispo(FILM1, '2027-01-22') && baDispo(FILM1, '2027-01-23') && baDispo(FILM, '2027-05-08') && !baDispo(FILM, '2027-05-07'));
+  for (const f of FILMS) { const b = bandeAnnonceFilm(f, 'Au cinéma'); assert.ok(b.every((x) => x.gen === 'ba' && x.plans.every((p) => !p.q || p.t)), f.id); assert.equal(b.filter((x) => x.plans[0].t).length, 3, f.id + ' : trois répliques'); }
   for (const o of [...FILMS, ...EPISODES]) {
     for (const sc of o.scenes) {
       for (const id of [...C2.distribuer(sc).ids, ...(sc.combat?.avec || []).map((x) => C2.idDe(x.qui))]) assert.ok(SORCIER[id], `${o.titre} : ${id}`);
@@ -891,6 +894,11 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
   const { arbitre, debutFinale, rangTerritoire, distribuer, renforcer } = await import('../public/shared/sceau/cinema.js');
   const { camp } = await import('../public/shared/sceau/combat.js');
   const rates = [], chutes = [];
+  // Les quatre niveaux : Sceau, Territoire, Territoire constant, Territoire éveillé (une autre forme, d'autres pouvoirs, tout en haut).
+  const CI = await import('../public/shared/sceau/cinema.js'), { TERRITOIRES: TT, INCANTATIONS: II } = await import('../public/shared/sceau/sorciers.js'), { REGLES_T: RT } = await import('../public/shared/sceau/regles.js');
+  assert.equal(CI.NIVEAUX_MAITRISE.length, 4);
+  for (const k of Object.values(CI.EVEILS)) { assert.ok(TT[k] && II[k] && RT[k], `le Territoire éveillé ${k}`); assert.ok(CI.HIERARCHIE.findIndex(([x]) => x === k) > CI.HIERARCHIE.findIndex(([x]) => x === 'come4')); }
+  const eveils = new Set(), pertes = [0, 0];   // Territoire ouvert : vie perdue par son camp, par l'autre camp
   for (const o of [...FILMS, ...EPISODES]) {
     o.scenes.forEach((sc, i) => {
       if (!sc.combat) return;
@@ -903,19 +911,23 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
       const arb = arbitre(m, g, sc.combat);
       const iFin = debutFinale(sc);
       let n = 0, releves = 0, bataille = false, gagneBataille = null;
-      const { intouchable = -1 } = sc.combat, pvI = m.c[intouchable]?.pvMax, ouverts = [];
+      const { intouchable = -1 } = sc.combat, pvI = m.c[intouchable]?.pvMax, ouverts = [], vusK = new Set();
       const suivre = () => {
         const tr = m.territoire;
+        if (tr) for (const k of [tr.k, tr.ka, tr.kb]) if (k) vusK.add(k);
         if (tr?.phase === 'bataille' || tr?.phase === 'choc') bataille = true;
-        if (tr?.phase === 'dome' && tr.t === 0) ouverts.push(tr.e);
+        if (tr?.phase === 'dome' && tr.t === 0 && ouverts.at(-1) !== tr.e) { ouverts.push(tr.e); assert.ok(!arb.verrouille(tr.e), `${nom} : ${m.c[tr.e].id} n’a pas encore de Territoire`); }
         if (pvI) assert.equal(m.c[intouchable].pv, pvI, `${nom} : on ne touche pas l'intouchable`);
       };
       sc.plans.forEach((p, j) => {
         if (j >= iFin) return;
         if (p.chute !== undefined) { assert.equal(arb.chute(p.chute).length, 1, `${nom} : la chute du scénario`); n++; }
         if (p.eveil !== undefined) m.c[p.eveil].eveil = 36000;
+        for (const k of ['ouvre', 'eveille', 'perce', 'tente']) if (p[k] !== undefined) { arb[k](p[k]); suivre(); }
         for (let f = 0; f < p.d * 60; f++) {
-          for (const e of arb.pas(false)) { if (e.type === 'ko' && !e.hors) n++; if (e.type === 'releve') releves++; }
+          const trX = m.territoire?.phase === 'actif' ? m.territoire : null, pv0 = trX && m.c.map((c) => c.pv);
+          for (const e of arb.pas(false)) { if (e.type === 'ko' && !e.hors) n++; if (e.type === 'releve') releves++; if (e.type === 'bataille-fin') gagneBataille = e.joueur; }
+          if (trX && m.territoire === trX) m.c.forEach((c, e) => { const d = pv0[e] - c.pv; if (d > 0 && c.pv > 0 && !c.sbire) pertes[camp(c) === camp(m.c[trX.e]) ? 0 : 1] += d / c.pvMax; });
           suivre();
           assert.equal(m.phase, 'combat', `${nom} : le combat s'arrête avant la finale`);
         }
@@ -923,9 +935,12 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
       chutes.push(`${sc.acteurs.join("-")}:${n}`);
       if (n) assert.ok(releves >= n - 1, `${nom} : ils se relèvent`);
       const fin = dureeDe([{ plans: sc.plans.slice(iFin) }]);
-      for (let f = 0; f < (fin + 60) * 60 && !arb.tombe(); f++) { arb.pas(true); suivre(); }
-      assert.ok(!bataille, `${nom} : pas de Choc ni de bataille au Cinéma`);
-      if (sc.combat.regles?.choc) { const fort = rangTerritoire(sc.acteurs[0], sc.combat.heros) > rangTerritoire(sc.acteurs[1]) ? 0 : 1; assert.ok(ouverts.includes(fort) && ouverts.lastIndexOf(fort) >= ouverts.lastIndexOf(1 - fort), `${nom} : le plus développé recouvre l'autre (${ouverts})`); }
+      for (let f = 0; f < (fin + 60) * 60 && !arb.tombe(); f++) { for (const e of arb.pas(true)) if (e.type === 'bataille-fin') gagneBataille = e.joueur; suivre(); }
+      assert.equal(bataille, !!sc.combat.bataille, `${nom} : pas de Choc ni de bataille au Cinéma, sauf la grande bataille du scénario`);
+      for (const p of sc.plans) if (p.eveille !== undefined) { const k = CI.EVEILS[m.c[p.eveille].id]; eveils.add(k); assert.ok(vusK.has(k), `${nom} : ${m.c[p.eveille].id} éveille son Territoire (${[...vusK]})`); }
+      if (sc.combat.bataille) assert.equal(gagneBataille, g, `${nom} : la grande bataille va au vainqueur`);
+      for (const p of sc.plans) if (p.ouvre !== undefined && !sc.combat.bataille) assert.ok(ouverts.includes(p.ouvre), `${nom} : ${sc.combat.cles[p.ouvre]} ouvre son Territoire`);
+      if (sc.combat.regles?.choc && !(sc.combat.sansTerr || []).some((k) => sc.combat.cles.slice(0, 2).includes(k))) { const fort = rangTerritoire(sc.acteurs[0], sc.combat.heros) > rangTerritoire(sc.acteurs[1]) ? 0 : 1; assert.ok(ouverts.includes(fort) && ouverts.lastIndexOf(fort) >= ouverts.lastIndexOf(1 - fort), `${nom} : le plus développé recouvre l'autre (${ouverts})`); }
       if (g === 'stop') assert.equal(m.phase, 'combat');
       else if (g === 'nul') assert.ok(arb.tombe() && m.c.every((c) => c.pv <= 0), `${nom} : double K.O.`);
       else { if (!arb.tombe() || m.c.some((c) => camp(c) === 1 - g && c.pv > 0)) rates.push(nom); assert.ok(m.c[g].pv > 0, `${nom} : le vainqueur est tombé`); }
@@ -933,6 +948,14 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
   }
   console.log('chutes par combat filmé :', chutes.join(' '));
   assert.deepEqual(rates, [], 'le perdant tombe à la fin de la scène');
+  assert.deepEqual([...eveils].sort(), ['page', 'vivant'], 'Nihil puis Côme éveillent leur Territoire');
+  console.log('Territoire ouvert, vie perdue (en vies entières) : son camp', pertes[0].toFixed(1), '· l’autre', pertes[1].toFixed(1));
+  assert.ok(pertes[1] > pertes[0] * 6, 'celui qui ouvre son Territoire domine (sans l’avantage, c’était 3,6 fois)');
+  // Le classement de puissance : du plus faible au plus fort, tous les combattants du Cinéma, avantage de 30 à 80 %.
+  CI.CLASSEMENT.forEach(([, p], i) => i && assert.ok(p >= CI.CLASSEMENT[i - 1][1], 'classement croissant'));
+  for (const o of [...FILMS, ...EPISODES]) for (const sc of o.scenes) for (const k of sc.combat?.cles || []) assert.ok(CI.CLASSEMENT.some(([x]) => x === k) || k === 'come', `${k} est classé`);
+  assert.equal(CI.avantageTerritoire(0), 0.3); assert.equal(CI.avantageTerritoire(100), 0.8);
+  assert.ok(CI.puissanceDe('come', { terr: 1 }) < CI.puissanceDe('aldric') && CI.puissanceDe('come', { terr: 3 }) > CI.puissanceDe('clarisse') && CI.puissanceDe('come', {}, 'vivant') === 100);
   definirHeros(nouveauProfil());
   // Un épisode par samedi après les trois premiers.
   assert.ok(episodeDispo(1, '2026-12-07') && !episodeDispo(4, '2026-12-11') && episodeDispo(4, '2026-12-12') && !episodeDispo(5, '2026-12-18') && episodeDispo(5, '2026-12-19'));

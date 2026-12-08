@@ -555,6 +555,18 @@ function construireTete(D, c, mats) {
     const masque = new THREE.Mesh(new THREE.SphereGeometry(0.098, 18, 10, Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.55, Math.PI * 0.3), new THREE.MeshStandardMaterial({ color: '#0d0814', roughness: 0.4, metalness: 0.2, side: THREE.DoubleSide }));
     masque.scale.set(1.05, 1.1, 1.12); masque.position.set(0, -0.01, 0.006); tete.add(masque);
     const fente = boite(0.07, 0.004, 0.004, glow); fente.position.set(0, -0.05, 0.11); tete.add(fente);
+  } else if (D.tete === 'cornes') {
+    // Le démon du Cinéma : deux grandes cornes noires recourbées vers l'arrière, à la pointe rougeoyante.
+    const os = new THREE.MeshStandardMaterial({ color: '#1a1210', roughness: 0.5, metalness: 0.2, emissive: '#3a0a02', emissiveIntensity: 0.6 });
+    for (const k of [-1, 1]) {
+      const base = new THREE.Group(); base.position.set(k * 0.07, 0.085, 0.01); base.rotation.set(-0.5, 0, k * -0.55); tete.add(base);
+      let h = 0;
+      for (let i = 0; i < 4; i++) {
+        const r = 0.032 * (1 - i * 0.22), l = 0.07;
+        const seg = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.78, r, l, 8), i === 3 ? lumiere('#ff5a1a') : os);
+        seg.position.set(0, h + l / 2, -i * i * 0.012); seg.rotation.x = -i * 0.32; base.add(seg); h += l * 0.92;
+      }
+    }
   }
   if (D.col === 'capuche' && D.capucheHaute) {
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.135, 22, 14, Math.PI / 2 + 0.75, Math.PI * 2 - 1.5, 0, Math.PI * 0.72), tissu(D.manteau, { side: THREE.DoubleSide }));
