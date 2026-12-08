@@ -3,7 +3,7 @@
  * Depuis v256, il ne vit plus que dans l'appli GRAND ÉCRAN (plus d'onglet dans SCEAU). Sauvegarde `sceau.cinema` = { vus: { film1, film, ep1… }, reprise: { film: n° de scène } }.
  */
 
-import { EPISODES, FILMS, filmDispo, baDispo, bandeAnnonceFilm, dureeDe, avancee, episodeDispo, prochainEpisode, dateEpisode, FIN_SAISON1, SAISON2, classementVivant, NIVEAUX_MAITRISE, SBIRES, idDe } from '../../../shared/sceau/cinema.js';
+import { EPISODES, FILMS, filmDispo, baDispo, bandeAnnonceFilm, dureeDe, avancee, episodeDispo, prochainEpisode, dateEpisode, FIN_SAISON1, SAISON2, FIN_SAISON2, classementVivant, NIVEAUX_MAITRISE, SBIRES, idDe } from '../../../shared/sceau/cinema.js';
 
 import { preparer as listeVoix, partVoix } from './voix-cine.js';
 
@@ -154,5 +154,5 @@ export function etatCinema() {
   const s = lire(), j0 = jour();
   const sortis = EPISODES.filter((e) => episodeDispo(e.n, j0));
   const films = FILMS.filter((f) => filmDispo(f, j0) || baDispo(f, j0));
-  return { sortis: sortis.length, vus: sortis.filter((e) => s.vus[`ep${e.n}`]).length, films: films.map((f) => ({ titre: f.titre, sorti: filmDispo(f, j0), vu: !!s.vus[f.id], date: dateFr(f.date) })), nouveautes: nouveautes(), prochain: (() => { const p = prochainEpisode(j0); return { ...p, date: dateFr(p.date) }; })() };
+  return { sortis: sortis.length, vus: sortis.filter((e) => s.vus[`ep${e.n}`]).length, films: films.map((f) => ({ titre: f.titre, sorti: filmDispo(f, j0), vu: !!s.vus[f.id], date: dateFr(f.date) })), nouveautes: nouveautes(), prochain: (() => { const p = prochainEpisode(j0); return p.n <= FIN_SAISON2 ? { ...p, date: dateFr(p.date) } : null; })() };
 }

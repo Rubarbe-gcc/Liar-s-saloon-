@@ -30,7 +30,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
   el.innerHTML = `<div class="cine-scene"></div><div class="cine-bande haut"></div><div class="cine-bande bas"></div>
     <div class="cine-titre cache"><small></small><b></b></div><div class="cine-credits cache"></div>
     <div class="cine-texte cache"><span class="qui"></span><p></p><i class="suite">▼</i></div>
-    <div class="cine-prog${progres ? '' : ' cache'}"><s></s></div>
+    <div class="cine-nav${progres ? '' : ' cache'}"><button class="cn-b cn-prec" type="button" title="Scène précédente (←)">⏮</button><div class="cine-prog"><s></s><span class="cn-bulle cache"></span></div><button class="cn-b cn-suiv" type="button" title="Scène suivante (→)">⏭</button><span class="cn-num"></span></div>
     <button class="cine-passer" type="button">${progres ? 'Quitter ✕' : 'Passer ⏭'}</button><button class="cine-saut cache" type="button"></button><div class="cine-noir"></div>`;
   document.body.appendChild(el);
   const $ = (s) => el.querySelector(s);
@@ -43,7 +43,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
   const voixOk = () => !voixP || (voixP.pret ? !voixP.duree || performance.now() - voixP.debut > (voixP.duree + 0.35) * 1000 : performance.now() - voixP.depuis > 2500);
   let ecrit = 0, texteComplet = '', attente = 0, noir = 1, acc = 0, herosChange = false;
   // Le calque manga, l'arrêt sur image (gelT), le ralenti (ralT), les lignes qui tiennent tout un plan.
-  let mg = null, gelT = 0, ralT = 0, dernierMot = -1, horloge = 0, lignesPlan = null;
+  let mg = null, gelT = 0, ralT = 0, dernierMot = -1, horloge = 0, lignesPlan = null, debutScene = 0;
   // L'arbitre du combat filmé (le vainqueur du scénario) et le temps écoulé depuis le K.O. du perdant (-1 : pas encore).
   let arb = null, koT = -1;
 
@@ -375,6 +375,8 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
   function sceneSuivante() {
     iScene += 1;
     if (iScene >= scenes.length) { terminer(); return; }
+    debutScene = horloge;
+    if (progres) $('.cn-num').textContent = `Scène ${iScene + 1} / ${scenes.length}`;
     iPlan = 0;
     noir = 1;
     construire(scene0());
@@ -413,11 +415,11 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
       else if (pose === 'ko') c.pv = 0;
       else if (pose === 'sonne') c.etourdi = 999;
     });
-    // Le Territoire du plan : une bataille (les deux mondes, le front qui oscille) ou un seul monde.
+    // Le Territoire du plan : le Choc (les deux Territoires se heurtent : le vortex, les deux faisceaux) ou un seul monde.
     const ka = SORCIER[m.c[0].id]?.territoire.k, kb = m.c[1] && SORCIER[m.c[1].id]?.territoire.k;
     if (plan.fx === 'bataille' && ka && kb) {
-      const tr = m.territoire && m.territoire.phase === 'bataille' ? m.territoire : (m.territoire = { phase: 'bataille', t: 0, e: 0, k: ka, ka, kb, em: 0.5, ticks: 0 });
-      tr.t += 1; tr.em = 0.5 + Math.sin(tp * 1.4) * 0.14; tr.e = tr.em >= 0.5 ? 0 : 1; tr.k = tr.e ? kb : ka;
+      const tr = m.territoire && m.territoire.phase === 'choc' ? m.territoire : (m.territoire = { phase: 'choc', t: 0, e: 0, k: ka, a: 0, b: 1, ka, kb, appuis: [0, 0] });
+      tr.t += 1; const v = 20 + Math.sin(tp * 1.4) * 5; tr.appuis = [v, 40 - v];
     } else if (plan.fx === 'territoire0' || plan.fx === 'territoire1') {
       const e = +plan.fx.slice(-1), k = SORCIER[m.c[e].id]?.territoire.k;
       if (!m.territoire || m.territoire.k !== k) m.territoire = { phase: 'actif', e, k, t: 0, ticks: 0 };
@@ -494,8 +496,44 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     fini({ scene: iScene, complet: iScene >= scenes.length });
   }
 
+  /* ---------------- Naviguer dans l'épisode (Cinéma) : scène précédente, suivante, ou un clic sur la barre ---------------- */
+  const debuts = progres ? scenes.map((_, i) => clamp(progres(i, 0, 0), 0, 1)) : [];
+  if (progres) $('.cine-prog').insertAdjacentHTML('beforeend', debuts.map((x, i) => (i ? `<i style="left:${(x * 100).toFixed(2)}%"></i>` : '')).join(''));
+  const sceneA = (f) => { let i = 0; while (i + 1 < debuts.length && debuts[i + 1] <= f) i += 1; return i; };
+  const extrait = (i) => { const t = scenes[i]?.plans.find((p) => p.t)?.t || ''; return t.length > 46 ? `${t.slice(0, 44)}…` : t; };
+  function allerA(n) {
+    if (fin) return;
+    if (n >= scenes.length) { iScene = scenes.length; terminer(); return; }
+    voixCine.taire();
+    transition = 0;
+    iScene = clamp(n, 0, scenes.length - 1) - 1;
+    sonner('bip');
+    sceneSuivante();
+  }
+  // ⏮ : au début de la scène si elle a commencé depuis plus de 3 s, sinon la scène d'avant.
+  const precedente = () => allerA(horloge - debutScene > 3 ? iScene : iScene - 1);
+  const suivante = () => allerA(iScene + 1);
+  const fraction = (e) => { const r = $('.cine-prog').getBoundingClientRect(); return clamp((e.clientX - r.left) / r.width, 0, 1); };
+  function clicNav(e) {
+    if (e.target.closest('.cn-prec')) precedente();
+    else if (e.target.closest('.cn-suiv')) suivante();
+    else if (e.target.closest('.cine-prog')) allerA(sceneA(fraction(e)));
+  }
+  if (progres) {
+    const bulle = $('.cn-bulle');
+    $('.cine-prog').addEventListener('mousemove', (e) => {
+      const f = fraction(e), i = sceneA(f);
+      bulle.textContent = `Scène ${i + 1}${extrait(i) ? ` · « ${extrait(i)} »` : ''}`;
+      bulle.style.left = `${f * 100}%`;
+      bulle.classList.remove('cache');
+    });
+    $('.cine-prog').addEventListener('mouseleave', () => bulle.classList.add('cache'));
+  }
+
   function touche(e) {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); terminer(); }
+    else if (progres && e.key === 'ArrowLeft') { e.preventDefault(); e.stopPropagation(); precedente(); }
+    else if (progres && e.key === 'ArrowRight') { e.preventDefault(); e.stopPropagation(); suivante(); }
     else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); avancer(); }
   }
   const retailler = () => { if (scene) scene.redimensionner(); if (mg) mg.retailler(); };
@@ -508,7 +546,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     voixCine.taire();
     sceneSuivante();
   }
-  el.addEventListener('click', (e) => { if (e.target.closest('.cine-passer')) terminer(); else if (e.target.closest('.cine-saut')) sauter(); else avancer(); });
+  el.addEventListener('click', (e) => { if (e.target.closest('.cine-nav')) clicNav(e); else if (e.target.closest('.cine-passer')) terminer(); else if (e.target.closest('.cine-saut')) sauter(); else avancer(); });
   window.addEventListener('keydown', touche, true);
   window.addEventListener('resize', retailler);
   sceneSuivante();

@@ -215,18 +215,16 @@ test('deux Territoires : le Choc, le plus rapide gagne', () => {
   const fin = jouer(m, TERRITOIRE.choc + 2, (i) => (i % 4 === 0 ? T.J : 0), (i) => (i % 2 === 0 ? T.J : 0));
   const r = fin.find((e) => e.type === 'choc-fin');
   assert.equal(r.joueur, 1);
-  // Puis la bataille de Territoires : les deux restent ouverts, Sélène part devant.
-  assert.equal(m.territoire.phase, 'bataille');
-  assert.ok(m.territoire.em < 0.5);
+  // Puis seul le Territoire du gagnant s'ouvre (Sélène) ; celui de Tobias se brise, il est sonné.
+  assert.ok(fin.some((e) => e.type === 'territoire' && e.joueur === 1) && fin.some((e) => e.type === 'sceau-brise' && e.joueur === 0));
+  assert.equal(m.territoire.phase, 'dome');
+  assert.equal(m.territoire.e, 1);
   assert.equal(m.territoire.k, 'encre');
   assert.equal(m.c[0].jauge, 0);
-  // Tobias pousse son Territoire (touche Territoire) et finit par l'emporter.
-  const evs2 = jouer(m, BATAILLE.duree + 5, (i) => (i % 2 === 0 ? T.U : 0), 0);
-  const b = evs2.find((e) => e.type === 'bataille-fin');
-  assert.ok(b, 'la bataille doit finir');
-  assert.equal(b.joueur, 0);
+  assert.ok(m.c[0].etourdi > 0);
+  jouer(m, TERRITOIRE.dome + 2, 0, 0);
   assert.equal(m.territoire.phase, 'actif');
-  assert.equal(m.territoire.k, 'menhirs');
+  assert.equal(m.territoire.k, 'encre');
 });
 
 test('bataille de Territoires : les coups gagnent du terrain, et les sorts sont éveillés', () => {
@@ -938,7 +936,7 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
       for (let f = 0; f < (fin + 60) * 60 && !arb.tombe(); f++) { for (const e of arb.pas(true)) if (e.type === 'bataille-fin') gagneBataille = e.joueur; suivre(); }
       assert.equal(bataille, !!sc.combat.bataille, `${nom} : pas de Choc ni de bataille au Cinéma, sauf la grande bataille du scénario`);
       for (const p of sc.plans) if (p.eveille !== undefined) { const k = CI.EVEILS[m.c[p.eveille].id]; eveils.add(k); assert.ok(vusK.has(k), `${nom} : ${m.c[p.eveille].id} éveille son Territoire (${[...vusK]})`); }
-      if (sc.combat.bataille) assert.equal(gagneBataille, g, `${nom} : la grande bataille va au vainqueur`);
+      if (sc.combat.bataille) assert.equal(ouverts.at(-1), g, `${nom} : après le Choc, le vainqueur finit par recouvrir l'autre monde`);
       for (const p of sc.plans) if (p.ouvre !== undefined && !sc.combat.bataille) assert.ok(ouverts.includes(p.ouvre), `${nom} : ${sc.combat.cles[p.ouvre]} ouvre son Territoire`);
       if (sc.combat.regles?.choc && !(sc.combat.sansTerr || []).some((k) => sc.combat.cles.slice(0, 2).includes(k))) { const fort = rangTerritoire(sc.acteurs[0], sc.combat.heros) > rangTerritoire(sc.acteurs[1]) ? 0 : 1; assert.ok(ouverts.includes(fort) && ouverts.lastIndexOf(fort) >= ouverts.lastIndexOf(1 - fort), `${nom} : le plus développé recouvre l'autre (${ouverts})`); }
       if (g === 'stop') assert.equal(m.phase, 'combat');

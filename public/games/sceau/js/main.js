@@ -500,7 +500,7 @@ function reagir(evs) {
       case 'territoire-actif': $('cine').classList.add('cache'); son.ambiance({ tableau: 60, forge: 49, ciel: 73, lac: 82, menhirs: 41, encre: 46, echos: 52, puits: 38, miroirs: 87, epees: 58, horizon: 92, atelier: 44, jardin: 65, clepsydre: 47, meute: 55, zenith: 98, tempete: 62, marais: 39, maree: 44, eclipse: 33, pole: 50, reverie: 78, ruche: 69, nuee: 46, origami: 87, geole: 41, sporee: 58, grandjeu: 73, limbes: 36, brouillard: 43, concert: 65, grandetoile: 52, mecanique: 41, saline: 92, creuset: 58, blanc: 110 }[ev.nom] || 55, 0.06); break;
       case 'territoire-fin': son.ambiance(55, 0.035); if (m.phase === 'combat') bandeau('Le dôme se brise', '', '#ffffff'); break;
       case 'choc': S.choc(); alerte(''); $('choc').classList.remove('cache'); $('choc').style.setProperty('--c1', couleurDe(m.c[0])); $('choc').style.setProperty('--c2', couleurDe(m.c[1])); break;
-      case 'choc-fin': $('choc').classList.add('cache'); bandeau(`${nomCourt(ev.joueur)} prend l’avantage`, `Choc ${ev.texte} · la bataille commence`, couleurDe(m.c[ev.joueur])); break;
+      case 'choc-fin': $('choc').classList.add('cache'); bandeau(`${nomCourt(ev.joueur)} remporte le Choc`, `Choc ${ev.texte} · seul son Territoire s’ouvre`, couleurDe(m.c[ev.joueur])); break;
       case 'bataille': {
         S.choc(); alerte('');
         const b = $('bataille');

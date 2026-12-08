@@ -1295,18 +1295,35 @@ export function forcerChoc(m) {
 function choc(m, k) {
   const tr = m.territoire;
   tr.t += 1;
+  const force = tr.force === 0 || tr.force === 1 ? tr.force : -1;   // Cinéma : le scénario décide
   for (let e = 0; e < 2; e++) {
     const c = m.c[e];
-    if ((k[e] & T.J) & ~c.prec) tr.appuis[e] += 1;
+    if (force >= 0) { if (tr.t % (e === force ? 4 : 5) === 0) tr.appuis[e] += 1; }
+    else if ((k[e] & T.J) & ~c.prec) tr.appuis[e] += 1;
   }
   if (tr.t < TERRITOIRE.choc) return;
   let g;
-  if (tr.appuis[0] !== tr.appuis[1]) g = tr.appuis[0] > tr.appuis[1] ? 0 : 1;
+  if (force >= 0) g = force;
+  else if (tr.appuis[0] !== tr.appuis[1]) g = tr.appuis[0] > tr.appuis[1] ? 0 : 1;
   else g = m.c[0].pv / m.c[0].pvMax >= m.c[1].pv / m.c[1].pvMax ? tr.a : tr.b;
+  // Seul le gagnant ouvre son Territoire : celui du perdant se brise, il reste sonné un moment.
   for (const c of m.c) { c.jauge = 0; c.action = null; c.bataT = 0; }
-  const kg = cleTerritoire(m.c[g]);
+  const gagnant = m.c[g], perdant = m.c[1 - g], kg = cleTerritoire(gagnant);
+  perdant.etourdi = Math.max(perdant.etourdi, BATAILLE.etourdi);
+  gagnant.stats.territoires += 1;
+  m.territoire = { e: g, k: kg, phase: 'dome', t: 0, ticks: 0, gagnee: true };
+  m.proj = [];
   ev(m, 'choc-fin', { joueur: g, nom: kg, n: tr.appuis[g], texte: `${tr.appuis[0]}-${tr.appuis[1]}` });
-  ouvrirBataille(m, g);
+  ev(m, 'sceau-brise', { joueur: perdant.e });
+  ev(m, 'territoire', { joueur: g, nom: kg });
+}
+
+/** Le Cinéma : le Choc des Territoires de a et b, gagné d'avance par `force` (sans martèlement). Pas d'événement : le scénario le montre. */
+export function ouvrirChoc(m, a, b, force) {
+  for (const c of m.c) if (c.action && c.action.k === 'signe') c.action = null;
+  const ka = cleTerritoire(m.c[0]), kb = cleTerritoire(m.c[1]);
+  m.territoire = { phase: 'choc', t: 0, e: a, k: cleTerritoire(m.c[a]), a, b, ka, kb, appuis: [0, 0], force };
+  m.proj = [];
 }
 
 /** La bataille de Territoires : les deux restent ouverts ; g (le vainqueur du Choc) part avec un peu d'avance. */

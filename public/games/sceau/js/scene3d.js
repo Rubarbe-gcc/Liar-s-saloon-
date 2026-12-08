@@ -458,6 +458,162 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [],
   choc.coeur.visible = false;
   scene.add(choc.coeur);
 
+  /* ---------------- Le Choc des Territoires : la colonne de lumière, la tornade d'anneaux, les éclairs ---------------- */
+  const vortex = new THREE.Group();
+  vortex.visible = false;
+  scene.add(vortex);
+  const colMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { c0: { value: new THREE.Color() }, c1: { value: new THREE.Color() }, temps: { value: 0 }, force: { value: 0 } },
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform vec3 c0; uniform vec3 c1; uniform float temps; uniform float force; varying vec2 vUv;
+      float h(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float n(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+      void main() {
+        float s = n(vec2(vUv.x * 14.0, vUv.y * 4.0 - temps * 7.0)) * 0.7 + n(vec2(vUv.x * 31.0 + 3.0, vUv.y * 9.0 - temps * 12.0)) * 0.5;
+        float trait = pow(clamp(s, 0.0, 1.0), 3.0);
+        float haut = pow(1.0 - vUv.y, 1.6) * smoothstep(0.0, 0.04, vUv.y);
+        vec3 c = mix(c0, c1, 0.5 + 0.5 * sin(vUv.x * 6.2832 * 2.0 + temps * 3.0));
+        gl_FragColor = vec4(mix(c, vec3(1.0), trait) * (0.16 + trait * 1.25) * haut * force, 1.0); }`,
+  });
+  const HCOL = 34;
+  const colonne = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 0.9, 1, 32, 1, true), colMat);
+  colonne.scale.y = HCOL; colonne.position.y = HCOL / 2;
+  const ame = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.2, 1, 16, 1, true), new THREE.MeshBasicMaterial({ color: '#fff6e0', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }));
+  ame.scale.y = HCOL; ame.position.y = HCOL / 2;
+  // L'éclat : une étoile de rayons (dessinée une fois sur un canvas), deux qui tournent en sens contraires.
+  const RAYONS = (() => {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+    const g = cv.getContext('2d'); g.translate(128, 128);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, 128);
+    gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.1, 'rgba(255,248,225,.95)'); gr.addColorStop(0.35, 'rgba(255,215,150,.18)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.fillRect(-128, -128, 256, 256);
+    for (let i = 0; i < 56; i++) {
+      const a = (i / 56) * Math.PI * 2 + Math.random() * 0.1, L = 55 + Math.random() * 73, w = 0.008 + Math.random() * 0.022;
+      const lg = g.createLinearGradient(0, 0, Math.cos(a) * L, Math.sin(a) * L);
+      lg.addColorStop(0, 'rgba(255,255,255,.95)'); lg.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = lg; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a - w) * L, Math.sin(a - w) * L); g.lineTo(Math.cos(a + w) * L, Math.sin(a + w) * L); g.closePath(); g.fill();
+    }
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+  })();
+  const eclats = [0, 1].map(() => new THREE.Sprite(new THREE.SpriteMaterial({ map: RAYONS, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })));
+  // La tornade : des anneaux qui montent en s'élargissant, orange, or et aux couleurs des deux sorciers.
+  const ANNEAUX = 8;
+  const anneaux = Array.from({ length: ANNEAUX }, () => {
+    const a = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 6, 72), new THREE.MeshBasicMaterial({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }));
+    a.rotation.x = Math.PI / 2;
+    return a;
+  });
+  const lumVortex = new THREE.PointLight('#ffd9a0', 0, 40, 1.6);
+  lumVortex.position.y = 2;
+  vortex.add(colonne, ame, ...eclats, ...anneaux, lumVortex);
+  const ORANGES = ['#ff6a14', '#ffb02e', '#ffd25a'].map((c) => new THREE.Color(c));
+  let vortexK = 0, phaseAvant = null, batDebut = -99, prochainEclair = 0, prochaineOnde = 0;
+  const vortexPos = new THREE.Vector3(), vortexCote = new THREE.Vector3(1, 0, 0);
+  /** Le vortex, à `pos` (au sol), avec la force k (0 à 1). */
+  function majVortex(dt, k, pos, ca, cb) {
+    vortex.visible = k > 0.01;
+    if (!vortex.visible) { lumVortex.intensity = 0; return; }
+    vortex.position.copy(pos);
+    colMat.uniforms.c0.value.copy(ca).lerp(ORANGES[1], 0.35);
+    colMat.uniforms.c1.value.copy(cb).lerp(ORANGES[0], 0.35);
+    colMat.uniforms.temps.value = temps;
+    colMat.uniforms.force.value = k * (0.85 + Math.sin(temps * 31) * 0.15);
+    const pouls = 1 + Math.sin(temps * 22) * 0.12;
+    colonne.scale.set(pouls * (0.6 + k * 0.4), HCOL, pouls * (0.6 + k * 0.4));
+    ame.material.opacity = 0.5 * k;
+    eclats[0].position.set(0, 1.4, 0); eclats[1].position.set(0, 1.4, 0);
+    eclats[0].scale.setScalar((8 + Math.sin(temps * 17) * 1.2) * k); eclats[1].scale.setScalar((5 + Math.sin(temps * 23) * 1) * k); eclats[0].material.opacity = 0.6;
+    eclats[0].material.rotation = temps * 0.6; eclats[1].material.rotation = -temps * 1.1;
+    eclats[1].material.color.copy(ca).lerp(cb, 0.5 + 0.5 * Math.sin(temps * 2)).lerp(blanc, 0.4);
+    anneaux.forEach((a, i) => {
+      const ph = (temps * 0.7 + i / ANNEAUX) % 1;
+      const r = 0.7 + ph * ph * 6.5;
+      a.position.y = 0.25 + ph * 10;
+      a.scale.set(r, r, r * 0.7);
+      a.rotation.y = Math.sin(temps * 3 + i) * 0.12;
+      a.material.color.copy(i % 4 === 1 ? ca : i % 4 === 3 ? cb : ORANGES[i % 3]);
+      a.material.opacity = Math.sin(ph * Math.PI) * k;
+    });
+    lumVortex.intensity = 30 * k * pouls;
+    // Les éclairs qui jaillissent du cœur, les ondes au sol, les braises qui montent en spirale.
+    const coeur = pos.clone().add(new THREE.Vector3(0, 1.4, 0));
+    if (temps > prochainEclair && k > 0.3) {
+      prochainEclair = temps + 0.05 + R() * 0.06;
+      const a = R() * Math.PI * 2, L = 3 + R() * 6;
+      const bout = coeur.clone().add(new THREE.Vector3(Math.cos(a) * L, (R() - 0.3) * 6, Math.sin(a) * L));
+      fx.eclair(coeur, bout, R() < 0.5 ? '#ffffff' : '#bfe4ff', { epaisseur: 0.05 + R() * 0.05, duree: 0.14, branches: 2 });
+    }
+    if (temps > prochaineOnde && k > 0.3) {
+      prochaineOnde = temps + 0.42;
+      fx.anneau(pos.clone().setY(0.12), { couleur: ORANGES[0], rayon: 8, duree: 0.6, opacite: 0.9 * k });
+    }
+    for (let j = 0; j < 4; j++) {
+      const a = temps * 7 + j * Math.PI / 2, rr = 1.2 + R() * 1.5;
+      const q = pos.clone().add(new THREE.Vector3(Math.cos(a) * rr, 0.2 + R() * 2, Math.sin(a) * rr));
+      fx.emettre({ p: q, v: new THREE.Vector3(-Math.sin(a) * 6, 5 + R() * 6, Math.cos(a) * 6), couleur: ORANGES[j % 3], taille: 0.22, vie: 0.7 });
+    }
+  }
+
+  /* ---------------- Les cases manga du Choc : les deux visages qui crient, le vortex au milieu ---------------- */
+  const cases = document.createElement('div');
+  // Au Cinéma (regie), les cases vont en haut de l'image : en bas, il y a la boîte des dialogues.
+  const casesHaut = !!regie;
+  cases.className = `choc-cases cache${casesHaut ? ' haut' : ''}`;
+  cases.innerHTML = '<div class="cc-case c0"></div><div class="cc-case c1"></div><div class="cc-case c2"></div><svg class="cc-traits" viewBox="0 0 300 100" preserveAspectRatio="none"><path d="M0 0 H300" /><path d="M103.5 0 L96.5 100 M203.5 0 L196.5 100" /></svg>';
+  hote.appendChild(cases);
+  const camCase = new THREE.PerspectiveCamera(30, 1, 0.05, 300);
+  const tailleR = new THREE.Vector2();
+  let casesT = -99;
+  const CASES_DUREE = 1.9, CASES_H = 0.4;
+  function lancerCases(ca, cb) {
+    casesT = temps;
+    cases.style.setProperty('--ca', `#${ca.getHexString()}`);
+    cases.style.setProperty('--cb', `#${cb.getHexString()}`);
+    cases.classList.remove('cache');
+    cases.classList.remove('joue'); void cases.offsetWidth; cases.classList.add('joue');
+  }
+  const teteDe = (i) => {
+    const p = persos[i];
+    if (p.tete) return p.tete.getWorldPosition(new THREE.Vector3());
+    return p.racine.position.clone().add(new THREE.Vector3(0, 1.7 * (p.racine.scale.y || 1), 0));
+  };
+  /** Les trois cases, rendues par-dessus l'image (en bas de l'écran), chacune avec sa caméra. */
+  function rendreCases() {
+    const age = temps - casesT;
+    if (age > CASES_DUREE || persos.length < 2) { if (!cases.classList.contains('cache')) cases.classList.add('cache'); return; }
+    renderer.getSize(tailleR);
+    const W = tailleR.x, H = tailleR.y, h = Math.round(H * CASES_H), w = W / 3, y0 = casesHaut ? Math.round(H * 0.89) - h : 0;
+    const ta = teteDe(0), tb = teteDe(1);
+    const vues = [
+      { de: 0, vers: ta, face: tb, x: 0 },
+      { de: 2, x: w },
+      { de: 1, vers: tb, face: ta, x: 2 * w },
+    ];
+    renderer.setScissorTest(true);
+    for (const [n, v] of vues.entries()) {
+      if (age < n * 0.12) continue;   // elles arrivent l'une après l'autre
+      if (v.de === 2) {
+        camCase.fov = 62;
+        camCase.position.copy(vortexPos).addScaledVector(vortexCote, 5).add(new THREE.Vector3(0, 0.5, 0));
+        camCase.lookAt(vortexPos.clone().add(new THREE.Vector3(0, 6, 0)));
+      } else {
+        const dir = v.face.clone().sub(v.vers).setY(0).normalize();
+        const cote = new THREE.Vector3(-dir.z, 0, dir.x);
+        camCase.fov = 26 - Math.min(age, 1.5) * 4;   // un zoom lent sur le cri
+        camCase.position.copy(v.vers).addScaledVector(dir, 0.95).addScaledVector(cote, n === 0 ? 0.18 : -0.18).add(new THREE.Vector3(0, -0.04, 0));
+        camCase.lookAt(v.vers.clone().add(new THREE.Vector3(0, -0.03, 0)));
+      }
+      camCase.aspect = w / h;
+      camCase.updateProjectionMatrix();
+      renderer.setViewport(v.x, y0, w, h);
+      renderer.setScissor(v.x, y0, w, h);
+      renderer.render(scene, camCase);
+    }
+    renderer.setScissorTest(false);
+    renderer.setViewport(0, 0, W, H);
+  }
+
   const pos3 = (c, interp, i) => {
     const a = interp?.[i];
     const k = interp?.a ?? 1;
@@ -535,7 +691,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [],
       const ab = b.clone().sub(a).setY(0).normalize();
       const cote = new THREE.Vector3(-ab.z, 0, ab.x);
       const d = a.distanceTo(b);
-      return { voulu: mil.clone().addScaledVector(cote, Math.max(7, d * 0.8)).add(new THREE.Vector3(0, 3, 0)), vise: mil.add(new THREE.Vector3(0, 1.4, 0)), fov: 55, vif: tr.t < 2 };
+      return { voulu: mil.clone().addScaledVector(cote, Math.max(8, d * 0.9)).add(new THREE.Vector3(0, 3.2, 0)), vise: mil.add(new THREE.Vector3(0, 3.4, 0)), fov: 64, vif: tr.t < 2 };
     }
     if (mm.phase === 'fin' || mm.phase === 'fin-manche') {
       const g = mm.phase === 'fin' ? mm.gagnant : null;
@@ -761,6 +917,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [],
       });
       postfx.rendre(scene, camera, temps);
     } else renderer.render(scene, camera);
+    rendreCases();
   }
 
   function majTerritoire(mm, dt, P) {
@@ -862,7 +1019,25 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [],
       choc.coeur.material.color.copy(persos[0].couleur).lerp(persos[1].couleur, u);
       fx.gerbe(mil, 3, { vitesse: 8, couleurs: [persos[0].couleur, persos[1].couleur, new THREE.Color('#ffffff')], taille: 0.3, vie: 0.4 });
       cam.secousse = Math.max(cam.secousse, 0.35);
+      vortexPos.copy(mil).setY(0);
+      vortexCote.set(-(b.z - a.z), 0, b.x - a.x).normalize();
     }
+    // Le vortex : tout le Choc, et les premières secondes d'une bataille (au Cinéma, la bataille commence sans Choc).
+    const ph = tr ? tr.phase : null;
+    if (ph !== phaseAvant) {
+      if (persos.length > 1 && (ph === 'choc' || (ph === 'bataille' && phaseAvant !== 'choc'))) lancerCases(persos[0].couleur, persos[1].couleur);
+      if (ph === 'bataille') batDebut = temps;
+      phaseAvant = ph;
+    }
+    if (bat && persos.length > 1) {
+      const a = P[0], b = P[1];
+      vortexPos.copy(a).lerp(b, clamp(tr.em, 0.04, 0.96)).setY(0);
+      vortexCote.set(-(b.z - a.z), 0, b.x - a.x).normalize();
+    }
+    const vVoulu = enChoc ? 1 : bat && temps - batDebut < 2.2 ? 1 : 0;
+    vortexK += (vVoulu - vortexK) * Math.min(1, dt * (vVoulu ? 6 : 1.5));
+    if (persos.length > 1) majVortex(dt, vortexK, vortexPos, persos[0].couleur, persos[1].couleur);
+    if (vortexK > 0.3) flashCiel = Math.max(flashCiel, 0.1 * vortexK);
   }
 
   const P0 = (mm, i) => vers3d(mm.c[i].x, mm.c[i].y, 0);
@@ -1081,6 +1256,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [],
     removeEventListener('resize', redimensionner);
     fx.detruire();
     postfx?.detruire();
+    cases.remove();
     renderer.dispose();
     scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
     renderer.domElement.remove();

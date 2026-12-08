@@ -46,7 +46,7 @@ const CATALOGUE = [
       const e = etatCinema();
       const films = e.films.map((f) => `${f.sorti ? '🎞' : '🔜'} ${f.titre}${f.sorti ? (f.vu ? ' · ✓ vu' : ' · au cinéma') : ` · le ${f.date}`}`);
       return {
-        lignes: [`Saison 1 · ${e.sortis} épisodes · ${e.vus}/${e.sortis} vus`, ...films, `Prochain épisode : n° ${e.prochain.n}, ${e.prochain.date}`],
+        lignes: [`${e.sortis > 10 ? "Saisons 1 et 2" : "Saison 1"} · ${e.sortis} épisodes · ${e.vus}/${e.sortis} vus`, ...films, ...(e.prochain ? [`Prochain épisode : n° ${e.prochain.n}, ${e.prochain.date}`] : [])],
         nouveautes: e.nouveautes,
         progres: e.sortis ? e.vus / e.sortis : 0,
       };

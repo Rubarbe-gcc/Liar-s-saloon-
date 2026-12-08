@@ -5,7 +5,7 @@
  * Tout est inventé : personnages, lieux, histoire.
  */
 
-import { pas, mettreATerre, camp, ajouter, ouvrirBataille, cleTerritoire } from './combat.js';
+import { pas, mettreATerre, camp, ajouter, ouvrirChoc, cleTerritoire } from './combat.js';
 import { MANCHE, DASH, TERRITOIRE, BATAILLE, REGLES_T } from './regles.js';
 import { SORCIER, INCANTATIONS, TERRITOIRES } from './sorciers.js';
 
@@ -170,19 +170,21 @@ export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles =
     if (autre?.phase === 'dome') return;   // on attend que son dôme se referme
     for (const x of m.c) if (x.action?.k === 'signe') x.action = null;
     attente = -1;
-    if (autre && bataille && e < 2 && autre.e < 2) {
+    if (autre && bataille && !bat && e < 2 && autre.e < 2) {
+      // La grande bataille du scénario : le Choc des deux Territoires, puis seul le gagnant du Choc s'ouvre.
+      // Le futur perdant domine d'abord (il gagne le Choc) ; le vainqueur percera plus tard (perce, eveille) et recouvrira son monde.
       for (const x of m.c) x.jauge = 0;
-      ouvrirBataille(m, e, 0.5);
-      m.territoire.fige = true;   // seul le scénario fait avancer le front
-      bat = { f0: m.f, perce: null, emP: 0.5, ga: gagnant === 0 || gagnant === 1 ? gagnant : e };
-      evs.push({ type: 'bataille', joueur: e, nom: m.territoire.ka, texte: m.territoire.kb });
+      const ga = gagnant === 0 || gagnant === 1 ? gagnant : e;
+      bat = { ga, perce: null };
+      ouvrirChoc(m, e, autre.e, 1 - ga);
+      evs.push({ type: 'choc', joueur: e, nom: m.territoire.ka, texte: m.territoire.kb });
       return;
     }
     if (autre && rang(e) <= rang(autre.e)) { attente = e; return; }   // plus faible : il attend que l'autre se referme
     c.jauge = 0;
     ouvrir(e, evs, !!autre);
   }
-  let bat = null;     // la grande bataille de Territoires du scénario : { f0, perce, emP, ga }
+  let bat = null;     // la grande bataille de Territoires du scénario (un Choc) : { ga, perce }
   const avales = new Set();   // ceux dont le Territoire a été recouvert : ils ne le rouvrent plus de la scène
   let relais = null;   // { fort, f } : le plus fort ouvrira le sien à l'image f, par-dessus celui du plus faible
   /** Le Territoire de e s'ouvre (signe passé, le dôme se referme : la cinématique d'ouverture) ; celui de l'autre est avalé. */
@@ -224,16 +226,24 @@ export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles =
       c.terrK = k; c.dureeT = TERRITOIRE.duree * EVEIL_DUREE;
       verrou.delete(e); avales.delete(e);
       const tr = m.territoire, evs = [];
-      if (tr?.phase === 'bataille') {
+      if (tr?.phase === 'choc') {
         if (e === 0) tr.ka = k; else tr.kb = k;
-        tr.k = tr.e === 0 ? tr.ka : tr.kb;
-        evs.push({ type: 'territoire', joueur: e, nom: k });
+        if (tr.e === e) tr.k = k;
       } else if (tr && tr.e === e && (tr.phase === 'actif' || tr.phase === 'dome')) ouvrir(e, evs, false);
       else { attente = e; tenter(evs); }
       return evs;
     },
-    /** Le scénario : la bataille bascule, e prend le dessus et recouvre l'autre monde. */
-    perce(e) { if (bat && bat.perce === null) { bat.perce = m.f; bat.emP = m.territoire?.em ?? 0.5; bat.ga = e; } return []; },
+    /** Le scénario : la bataille bascule, e prend le dessus et son Territoire recouvre l'autre monde. */
+    perce(e) {
+      const evs = [], tr = m.territoire;
+      if (!bat || bat.perce !== null || !m.c[e]) return evs;
+      bat.perce = m.f;
+      if (tr?.phase === 'choc') { tr.force = e; return evs; }   // le Choc n'est pas fini : il le gagne
+      if (tr && tr.e === e && (tr.phase === 'dome' || tr.phase === 'actif')) return evs;   // c'est déjà son monde (éveillé)
+      verrou.delete(e); avales.delete(e);
+      ouvrir(e, evs, true);
+      return evs;
+    },
     /** Le scénario : e tente d'ouvrir le sien, et son Sceau se brise contre le Territoire déjà ouvert. */
     tente(e) { const c = m.c[e]; if (!c || c.pv <= 0) return []; c.jauge = 0; c.etourdi = Math.max(c.etourdi, 40); return [{ type: 'sceau-brise', joueur: e }]; },
     /** Le scénario fait tomber e : il se relèvera sur place. Rend l'événement à montrer. */
@@ -252,18 +262,11 @@ export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles =
       }
       for (const e of avales) m.c[e].jauge = Math.min(m.c[e].jauge, 90);
       m.c.forEach((c, e) => { if (bloque(e)) c.jauge = 0; });
-      // La grande bataille : le front suit le scénario (le perdant domine d'abord, puis le vainqueur perce).
-      const trB = m.territoire;
-      if (bat && trB?.phase === 'bataille') {
-        const u = (m.f - bat.f0) / 60, sg = bat.ga === 0 ? 1 : -1;
-        trB.t = Math.min(trB.t, BATAILLE.duree - 2);
-        if (bat.perce === null) trB.em = 0.5 - sg * (0.33 * (1 - Math.exp(-u / 7)) - 0.05 * Math.sin(u * 1.9));
-        else { const v = Math.min(1, (m.f - bat.perce) / 150); trB.em = bat.emP + ((sg > 0 ? 1.02 : -0.02) - bat.emP) * v * v; }
-      }
       const I = m.c[intouchable];
       if (I) I.intouchable = I.pv > 0;
       const avant = m.c.map((c) => c.pv), trAvant = m.territoire;
       const evs = pas(m, [0, 0]);
+      for (const ev of evs) if (ev.type === 'choc-fin' && bat) avales.add(1 - ev.joueur);   // le perdant du Choc ne rouvre pas le sien (sauf le scénario)
       if (I) for (const ev of evs.slice()) if (ev.type === 'esquive' && ev.joueur === intouchable && I.dashT <= 0 && I.pv > 0) {
         // Un coup de près : il recule d'un bond hors de portée. Un sort : un pas de côté, comme on écarte une mouche.
         const A = m.c[ev.src] || m.c[1 - intouchable], dx = I.x - A.x, dy = I.y - A.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
@@ -273,7 +276,7 @@ export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles =
         evs.push({ type: 'dash', joueur: intouchable, x: I.x, y: I.y });
       }
       // Le Choc : pas de martèlement au Cinéma, le plus développé prend le dessus.
-      const iChoc = evs.findIndex((ev) => ev.type === 'choc');
+      const iChoc = m.territoire?.force !== undefined ? -1 : evs.findIndex((ev) => ev.type === 'choc');
       if (iChoc >= 0) {
         evs.splice(iChoc, 1);
         const r0 = rang(0), r1 = rang(1);

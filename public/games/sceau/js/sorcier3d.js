@@ -829,7 +829,7 @@ export function creerSorcier3d(s) {
   let eclatFait = false, pvAvant = null, douleur = 0, ouvre = 0, videAvant = false;
   const moi = {
     eclat: false,
-    racine, couleur: new THREE.Color(c.accent), mains: bras.map((b) => b.main),
+    racine, tete, couleur: new THREE.Color(c.accent), mains: bras.map((b) => b.main),
     /** p : l'état du sorcier (moteur) ; m : le combat ; t : le temps (s). */
     maj(p, m, dt, t) {
       const cible = Math.atan2(p.fx, p.fy);
@@ -1025,7 +1025,8 @@ export function creerSorcier3d(s) {
       pvAvant = p.pv;
       douleur = Math.max(0, douleur - dt);
       const frappeNette = a && a.k === 'frappe' && a.t >= a.impact && a.t < a.impact + 8;
-      const cri = Math.max((a && a.k === 'signe') || enDome ? 1 : 0, a && a.felure ? 1 : 0, frappeNette ? 0.7 : 0, a && a.k === 'charge' ? Math.min(1, a.t / 60) * 0.6 : 0, sc && sc.lueur > 0.6 ? 0.8 : 0, douleur > 0 ? 0.5 : 0);
+      const enChoc = !!(m.territoire && (m.territoire.phase === 'choc' || (m.territoire.phase === 'bataille' && (m.territoire.t ?? 0) < 130)));
+      const cri = Math.max((a && a.k === 'signe') || enDome || enChoc ? 1 : 0, a && a.felure ? 1 : 0, frappeNette ? 0.7 : 0, a && a.k === 'charge' ? Math.min(1, a.t / 60) * 0.6 : 0, sc && sc.lueur > 0.6 ? 0.8 : 0, douleur > 0 ? 0.5 : 0);
       ouvre = lerp(ouvre, cri, Math.min(1, dt * 16));
       T.bouche.scale.set(1 - ouvre * 0.15, 1 + ouvre * 3.2, 1);
       T.bouche.position.y = -0.062 - ouvre * 0.008;
