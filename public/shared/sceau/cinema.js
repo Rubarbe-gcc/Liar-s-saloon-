@@ -105,7 +105,7 @@ const RANG = Object.fromEntries(HIERARCHIE.map(([k], i) => [k, i]));
  *  et une forme éveillée (page, vivant) compte comme le personnage le plus fort. */
 export const CLASSEMENT = [
   ['brumeux', 5, 'Brumeux, homme de fumée de Silas'], ['efface', 8, 'Effacé, sorcier vidé par Nihil'],
-  ['ferrailleur', 10, 'Ferrailleur, mineur aimanté'], ['corbeau', 10, 'Corbeau de Freux'],
+  ['ferrailleur', 10, 'Ferrailleur, mineur aimanté'],
   ['come1', 20, 'Côme, l’apprenti (épisodes 1 à 5)'], ['chefbrume', 25, 'Capitaine des Brumeux'],
   ['theo', 30, 'Théo'], ['pernelle', 32, 'Pernelle'], ['cyprien', 34, 'Cyprien'], ['lucie', 36, 'Lucie'], ['wilhelmine', 38, 'Wilhelmine'],
   ['gaspard', 40, 'Gaspard'], ['hector', 44, 'Hector'], ['gedeon', 46, 'Gédéon'], ['silas', 50, 'Silas'], ['ombeline', 52, 'Ombeline'], ['rosalind', 55, 'Rosalind'],
@@ -150,10 +150,10 @@ const ENCAISSE = 0.1;
 /** Pour montrer l'écart entre deux sorciers (o, pris dans le combat de la scène) :
  *  intouchable: e → e esquive tout (pas de côté, image fantôme) et ne perd jamais de vie ;
  *  tient: s → au Choc, le Territoire le plus faible s'ouvre quand même et tient s secondes avant que l'autre le recouvre. */
-export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles = [], sansTerr = [], bataille = false, eveilles = [] } = {}) {
+export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles = [], sansTerr = [], bataille = false, eveilles = [], maitrise = {} } = {}) {
   const rang = (e) => (RANG[m.c[e].terrK] ?? rangTerritoire(m.c[e].id, heros));
   // Niveau 3 : un Territoire constant dure CONSTANT fois plus longtemps. Niveau 4 : déjà éveillé (une scène précédente).
-  m.c.forEach((c) => { if (idDe(c.id) === 'come' ? (heros?.terr ?? 1) >= 3 : CONSTANTS.includes(idDe(c.id))) c.dureeT = TERRITOIRE.duree * CONSTANT; });
+  m.c.forEach((c, e) => { if (idDe(c.id) === 'come' ? (heros?.terr ?? 1) >= 3 : (maitrise[cles[e]] ?? (CONSTANTS.includes(idDe(c.id)) ? 3 : 2)) >= 3) c.dureeT = TERRITOIRE.duree * CONSTANT; });
   for (const e of eveilles) { const c = m.c[e], k = c && EVEILS[idDe(c.id)]; if (k) { c.terrK = k; c.dureeT = TERRITOIRE.duree * EVEIL_DUREE; } }
   // Ceux qui n'ont pas encore de Territoire (APPRENTIS pas encore passés par leur première fois, et tous les sbires).
   const verrou = new Set();
@@ -333,11 +333,11 @@ const S = (acteurs, arene, plans, x = {}) => ({ acteurs, arene, plans, ...x });
  * Une ligne : 'récit', [q, 'réplique'], [q, 'réplique', { … }] ou { t: 'récit', … } ; en plus : chute: e (le scénario fait tomber e,
  * il se relève sur place), eveil: e (e entre dans une colère qui l'éveille : plus fort et plus rapide jusqu'à la fin du combat).
  */
-function A(a, b, arene, duree, lignes, { heros, niveaux = [1, 1], pv = [2.4, 2.4], regles = {}, vide, graine, gagnant, intouchable, tient, avec, bataille, eveilles } = {}) {
+function A(a, b, arene, duree, lignes, { heros, niveaux = [1, 1], pv = [2.4, 2.4], regles = {}, vide, graine, gagnant, intouchable, tient, avec, bataille, eveilles, paliers } = {}) {
   const d = duree / lignes.length;
   return {
     acteurs: [a, b], arene, vide,
-    combat: { heros, niveaux, graine, gagnant, intouchable, tient, avec, bataille, eveilles, cles: [a, b, ...(avec || []).map((x) => x.qui)], regles: { pv, ...regles } },
+    combat: { heros, niveaux, graine, gagnant, intouchable, tient, avec, bataille, eveilles, paliers, cles: [a, b, ...(avec || []).map((x) => x.qui)], regles: { pv, ...regles } },
     plans: lignes.map((l) => (typeof l === 'string' ? { cam: 'jeu', d, t: l } : Array.isArray(l) ? { cam: 'jeu', d, q: l[0], t: l[1], ...l[2] } : { cam: 'jeu', d, ...l })),
   };
 }
@@ -1875,9 +1875,13 @@ const FILM_SCENES = avec(HF, [
     D(0, 'face0', 4, 'Une page blanche ne fait de bien à personne non plus.', { vide: [false, true] }),
     D(1, 'yeux1', 3, 'Assez parlé.', { vide: [false, true], fx: 'flash' }),
   ], { heros: HF, vide: [false, true] }),
-  A('pernelle', 'nihil', 'faille', 125, [
-    [0, 'Lacraie, prépare ton Tableau ! Je gagne du temps !'], '', [1, 'Le papier aussi était blanc, avant.'], '', 'Les grues de papier tourbillonnent autour du Néant.', '',
-  ], { gagnant: 1, niveaux: [2, 1], pv: [2, 3], ...VN }),
+  A('pernelle', 'nihil', 'faille', 190, [
+    [0, 'Lacraie, prépare ton Tableau ! Je gagne du temps !', { ouvre: 0 }], '',
+    [0, 'Une main suffit. Ville de Papier… et cette fois, ne te replie pas !'], '',
+    'Des rues de papier se déplient autour du Néant. Elles ne se replient pas. Elles ne se replieront plus.', '',
+    [1, 'Un Territoire constant… À ton âge.'], '', [0, 'J’ai eu un an pour m’entraîner. Et une seule main, ça oblige à tenir.'], '',
+    [1, 'Le papier aussi était blanc, avant.'], '', 'Les grues de papier tourbillonnent autour du Néant.', '',
+  ], { gagnant: 1, niveaux: [2, 1], pv: [2, 3], paliers: { pernelle: 3 }, ...VN }),
   S(['come', 'nihil'], 'faille', [
     R('zenith0', 5, 'Les grues de papier retombent, une à une, comme une neige grise.', { vide: [false, true] }),
     D(0, 'yeux0', 5, 'Pernelle… Tu avais promis. À la fin. Pas avant.', { vide: [false, true] }),
@@ -2735,5 +2739,94 @@ export const PREMIERES_FOIS = {};
       const k = p.ouvre !== undefined && sc.combat.cles[p.ouvre];
       if (k && APPRENTIS.includes(k) && !appris.has(k)) { appris.add(k); PREMIERES_FOIS[k] = `${o.id || 'ep' + o.n}:${i}`; }
     }
+  });
+}
+
+/* ---------------- Le classement vivant (écran Cinéma) ---------------- */
+/** Il part du début de l'histoire et bouge avec chaque épisode ou film VU (dans l'ordre de l'histoire) :
+ *  Côme monte avec ses étapes, un apprenti gagne un niveau quand il ouvre son Territoire pour la première fois,
+ *  Nihil et Côme s'éveillent dans le film final, et EVOLUTION ajoute les autres changements. */
+const SANS_TERRITOIRE = ['brumeux', 'efface', 'ferrailleur'];
+/** Le niveau de maîtrise de départ d'un personnage du classement. */
+export const niveauDe = (k) => (Object.values(EVEILS).includes(k) ? 4 : [...CONSTANTS, DEMON, 'come4'].includes(k) ? 3 : SANS_TERRITOIRE.includes(k) || APPRENTIS.includes(k) ? 1 : 2);
+/** Les épisodes et les films dans l'ordre de l'histoire (le film 1 entre les deux saisons). */
+export const CHRONO = [...EPISODES.map((e) => ({ cle: `ep${e.n}`, o: e, date: e.date || dateEpisode(e.n), n: e.n })), ...FILMS.map((f) => ({ cle: f.id, o: f, date: f.date, n: 0 }))]
+  .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.n - b.n));
+/** La progression de la maîtrise (hors Côme, qui suit son `heros`) : chaque personnage part de niveauDe, puis monte
+ *  quand il ouvre son Territoire pour la première fois (→ 2), quand une scène le dit (combat.paliers : { cle: niveau }, à partir de cette scène),
+ *  et quand il s'éveille (eveille → 4, il lui faut une forme dans EVEILS). Un niveau ne redescend jamais.
+ *  Chaque combat reçoit combat.maitrise (le niveau de ses combattants au début de la scène) ; GAINS[épisode ou film] = { cle: [avant, après] }. */
+export const GAINS = {};
+{
+  const niv = {};
+  const de = (k) => niv[k] ?? niveauDe(k);
+  const monter = (cle, k, n) => { if (k === 'come' || n <= de(k)) return; (GAINS[cle] ||= {})[k] = [GAINS[cle]?.[k]?.[0] ?? de(k), n]; niv[k] = n; };
+  for (const { cle, o } of CHRONO) o.scenes.forEach((sc) => {
+    if (!sc.combat) return;
+    for (const [k, n] of Object.entries(sc.combat.paliers || {})) monter(cle, k, n);
+    sc.combat.maitrise = Object.fromEntries(sc.combat.cles.map((k) => [k, de(k)]));
+    for (const p of sc.plans) {
+      const k = p.ouvre !== undefined && sc.combat.cles[p.ouvre];
+      if (k && APPRENTIS.includes(k)) monter(cle, k, 2);
+      if (p.eveille !== undefined) monter(cle, idDe(sc.combat.cles[p.eveille]), 4);
+    }
+  });
+}
+/** Les étapes de Côme : puissance, niveau, nom. */
+const ETAPES_COME = {
+  come0: [15, 1, 'Côme, l’apprenti sans Territoire'], come1: [20, 2, 'Côme, le Grand Tableau en esquisse'], come2: [68, 2, 'Côme, le Grand Tableau'],
+  come3: [78, 2, 'Côme, le Grand Tableau étoilé'], come4: [95, 3, 'Côme, le Tableau complet (constant)'], vivant: [100, 4, 'Côme éveillé : le Tableau Vivant'],
+};
+const ORDRE_COME = Object.keys(ETAPES_COME);
+/** Les autres changements, par épisode ou film vu : { cle: écart de puissance }. */
+export const EVOLUTION = {
+  ep6: { aldric: -2 },                        // battu par Côme en une minute
+  ep10: { silas: -4 },                        // la chute de Silas
+  film1: { come: 6, pernelle: 4, theo: 4, gedeon: 4, silas: 6, cyprien: 2, malcendre: -10 },   // tous donnent leur force à Côme, le démon est vaincu et rescellé
+  film: { pernelle: 3, lucie: 2, wilhelmine: 2, cyprien: 2, clarisse: 2, nihil: -6 },         // la fin : Nihil vaincu (sa Page Arrachée reste à 98 avant sa chute)
+};
+/** L'état du classement après les épisodes et films vus (vus : { ep1: true, film1: true… }). */
+export function etatClassement(vus = {}) {
+  const E = {};
+  for (const [k, p, nom] of CLASSEMENT) if (!/^come[0-9]$/.test(k) && !Object.values(EVEILS).includes(k)) E[k] = { p: APPRENTIS.includes(k) ? p - 6 : p, niveau: niveauDe(k), nom };
+  E.come = { p: 15, niveau: 1, nom: ETAPES_COME.come0[2], etape: 'come0' };
+  const connus = new Set(['come']);
+  for (const { cle, o } of CHRONO) {
+    if (!vus[cle]) continue;
+    o.scenes.forEach((sc, i) => {
+      for (const a of [...sc.acteurs, ...(sc.combat?.cles || [])]) connus.add(a);
+      const h = sc.combat?.heros;
+      const etape = h && (h.rangT ?? (h.terr >= 1 ? ['come1', 'come1', 'come3', 'come4'][h.terr] : null));
+      if (etape && ORDRE_COME.indexOf(etape) > ORDRE_COME.indexOf(E.come.etape)) { const [p, niveau, nom] = ETAPES_COME[etape]; Object.assign(E.come, { p: Math.max(p, E.come.p), niveau, nom, etape }); }
+      for (const pl of sc.plans) if (pl.eveille !== undefined && sc.combat) {
+        const qui = idDe(sc.combat.cles[pl.eveille]);
+        if (qui === 'come') Object.assign(E.come, { p: 100, niveau: 4, nom: ETAPES_COME.vivant[2], etape: 'vivant' });
+      }
+    });
+    for (const [k, [n0, n1]] of Object.entries(GAINS[cle] || {})) {
+      const x = E[k];
+      if (!x || n1 <= x.niveau) continue;
+      if (n1 === 4 && EVEILS[k]) Object.assign(x, { p: Math.max(x.p, PUISSANCE[EVEILS[k]]), nom: `${x.nom.split(' (')[0]} (éveillé : ${TERRITOIRES[EVEILS[k]].nom})` });
+      else x.p = Math.min(100, x.p + 6 * (n1 - Math.max(n0, x.niveau)));
+      x.niveau = n1; x.palier = cle;
+    }
+    for (const [k, d] of Object.entries(EVOLUTION[cle] || {})) if (E[k]) E[k].p = Math.max(1, Math.min(100, E[k].p + d));
+  }
+  for (const k in E) E[k].connu = connus.has(k);
+  return E;
+}
+/** Le classement vivant, du plus fort au plus faible, avec les flèches depuis le dernier épisode vu (dans l'ordre de l'histoire). */
+export function classementVivant(vus = {}) {
+  const trier = (E) => Object.entries(E).sort((a, b) => b[1].p - a[1].p || a[0].localeCompare(b[0])).map(([cle, x]) => ({ cle, ...x, avantage: avantageTerritoire(x.p) }));
+  const dernier = [...CHRONO].reverse().find((x) => vus[x.cle]);
+  const maintenant = trier(etatClassement(vus));
+  const avant = dernier ? trier(etatClassement({ ...vus, [dernier.cle]: false })) : maintenant;
+  // Les flèches comparent seulement ceux qu'on connaissait déjà (un nouveau venu au-dessus ne fait descendre personne).
+  const anciens = new Set(avant.filter((y) => y.connu).map((y) => y.cle));
+  const ordre = (l) => l.filter((y) => anciens.has(y.cle)).map((y) => y.cle);
+  const o0 = ordre(avant), o1 = ordre(maintenant);
+  return maintenant.map((x, i) => {
+    const a = avant.find((y) => y.cle === x.cle), vieux = anciens.has(x.cle);
+    return { ...x, rang: i + 1, monte: vieux ? o0.indexOf(x.cle) - o1.indexOf(x.cle) : 0, dp: vieux ? x.p - a.p : 0, nouveau: x.connu && !vieux, palierNeuf: vieux && x.niveau > a.niveau };
   });
 }

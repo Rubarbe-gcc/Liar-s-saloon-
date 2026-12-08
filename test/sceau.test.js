@@ -955,6 +955,20 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
   CI.CLASSEMENT.forEach(([, p], i) => i && assert.ok(p >= CI.CLASSEMENT[i - 1][1], 'classement croissant'));
   for (const o of [...FILMS, ...EPISODES]) for (const sc of o.scenes) for (const k of sc.combat?.cles || []) assert.ok(CI.CLASSEMENT.some(([x]) => x === k) || k === 'come', `${k} est classé`);
   assert.equal(CI.avantageTerritoire(0), 0.3); assert.equal(CI.avantageTerritoire(100), 0.8);
+  // Le classement vivant : il bouge avec ce qu'on a vu, dans l'ordre de l'histoire.
+  const jusque = (k) => Object.fromEntries(CI.CHRONO.slice(0, CI.CHRONO.findIndex((x) => x.cle === k) + 1).map((x) => [x.cle, true]));
+  const ligne = (vus, k) => CI.classementVivant(vus).find((x) => x.cle === k);
+  assert.deepEqual(CI.classementVivant({}).filter((x) => x.connu).map((x) => x.cle), ['come'], 'rien vu : seul Côme');
+  assert.equal(ligne({}, 'come').niveau, 1);
+  assert.ok(ligne(jusque('ep6'), 'come').p > ligne(jusque('ep6'), 'aldric').p, 'Côme dépasse Aldric');
+  assert.ok(ligne(jusque('ep10'), 'pernelle').niveau === 1 && ligne(jusque('film1'), 'pernelle').niveau === 2 && ligne(jusque('film1'), 'pernelle').monte > 0, 'Pernelle monte avec sa première fois');
+  assert.ok(!ligne(jusque('ep10'), 'malcendre').connu && ligne(jusque('film1'), 'malcendre').nouveau);
+  // La maîtrise progresse (sans Territoire → Territoire → constant → éveillé) et ne redescend jamais ; un éveillé a sa forme éveillée.
+  for (const [ou, g] of Object.entries(CI.GAINS)) for (const [k, [n0, n1]] of Object.entries(g)) { assert.ok(n1 > n0, `${k} monte (${ou})`); if (n1 === 4) assert.ok(CI.EVEILS[k], `${k} a une forme éveillée`); }
+  assert.deepEqual(CI.GAINS.film.pernelle, [2, 3], 'Pernelle tient sa Ville de Papier (Territoire constant) dans le film final');
+  assert.ok(ligne(jusque('film'), 'pernelle').palierNeuf && ligne(jusque('film'), 'pernelle').niveau === 3);
+  const tout = CI.classementVivant(jusque('film'));
+  assert.ok(tout.every((x) => x.connu) && tout[0].cle === 'come' && tout[0].p === 100 && tout[0].niveau === 4 && ligne(jusque('film'), 'nihil').niveau === 4, 'à la fin : Côme éveillé en tête, Nihil éveillé');
   assert.ok(CI.puissanceDe('come', { terr: 1 }) < CI.puissanceDe('aldric') && CI.puissanceDe('come', { terr: 3 }) > CI.puissanceDe('clarisse') && CI.puissanceDe('come', {}, 'vivant') === 100);
   definirHeros(nouveauProfil());
   // Un épisode par samedi après les trois premiers.

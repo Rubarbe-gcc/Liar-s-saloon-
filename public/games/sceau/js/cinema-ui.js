@@ -3,7 +3,7 @@
  * Onglet 🎬 en bas à droite des menus. Sauvegarde `sceau.cinema` = { vus: { film1, film, ep1… }, reprise: { film: n° de scène } }.
  */
 
-import { EPISODES, FILMS, filmDispo, baDispo, bandeAnnonceFilm, dureeDe, avancee, episodeDispo, prochainEpisode, dateEpisode, FIN_SAISON1, SAISON2 } from '../../../shared/sceau/cinema.js';
+import { EPISODES, FILMS, filmDispo, baDispo, bandeAnnonceFilm, dureeDe, avancee, episodeDispo, prochainEpisode, dateEpisode, FIN_SAISON1, SAISON2, classementVivant, NIVEAUX_MAITRISE, SBIRES, idDe } from '../../../shared/sceau/cinema.js';
 
 const CLE = 'sceau.cinema';
 let D = null;          // { aller, jouerScenes, conf, sonner, bruits, restaurer, son, portrait, SORCIER }
@@ -12,7 +12,8 @@ let retour = 'menu';
 let J = null;          // le jour (AAAA-MM-JJ), ?jour= pour essayer
 
 const $ = (id) => document.getElementById(id);
-const lire = () => { try { const s = JSON.parse(localStorage.getItem(CLE)); return { vus: s?.vus || {}, reprise: s?.reprise || {} }; } catch { return { vus: {}, reprise: {} }; } };
+const RAZ = 2;   // v252 : les visionnages repartent de zéro une fois (le classement vivant part du début de l'histoire)
+const lire = () => { try { const s = JSON.parse(localStorage.getItem(CLE)); if (s?.raz !== RAZ) return { vus: {}, reprise: {}, raz: RAZ }; return { vus: s.vus || {}, reprise: s.reprise || {}, raz: RAZ }; } catch { return { vus: {}, reprise: {}, raz: RAZ }; } };
 const ecrire = (s) => { try { localStorage.setItem(CLE, JSON.stringify(s)); } catch { /* plein */ } };
 const jour = () => J || (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -59,7 +60,28 @@ function rendre() {
   if (p.n > FIN_SAISON1 && !EPISODES.some((e) => e.n > FIN_SAISON1)) cartes.push(`<div class="cep-saison">Saison 2 · La Cité d’Ivoire · ${dateFr(SAISON2)}</div>`);
   cartes.push(`<div class="cep bientot"><span class="cep-num">${p.n}</span><span class="cep-txt"><b>${p.titre || 'Épisode ' + p.n}</b><small>${p.resume || 'La suite des Carnets de Côme.'}</small><em>Bientôt · ${dateFr(p.date)}</em></span><span class="cep-go">⏳</span></div>`);
   $('cinema-episodes').innerHTML = cartes.join('');
+  rendreClassement(s.vus);
   majOnglet();
+}
+
+/** Le classement vivant : il bouge avec les épisodes et les films vus ; ceux qu'on n'a pas encore rencontrés restent cachés (???). */
+function rendreClassement(vus) {
+  const liste = classementVivant(vus);
+  const visage = (k) => {
+    if (SBIRES[k] && !SBIRES[k].nomme) return '<span class="ccl-sbire">👤</span>';
+    const id = idDe(k);
+    return D.SORCIER[id] ? D.portrait(D.SORCIER[id], 34) : `<span class="ccl-sbire">${id === 'come' ? '✏️' : '✦'}</span>`;
+  };
+  const fleche = (x) => (x.nouveau ? '<span class="ccl-f nouveau">NOUVEAU</span>'
+    : x.palierNeuf ? `<span class="ccl-f palier" title="${NIVEAUX_MAITRISE[x.niveau - 1].nom}">⬆ NIVEAU ${x.niveau}</span>`
+    : x.monte > 0 ? `<span class="ccl-f monte">▲ ${x.monte}</span>` : x.monte < 0 ? `<span class="ccl-f baisse">▼ ${-x.monte}</span>`
+    : x.dp ? `<span class="ccl-f ${x.dp > 0 ? 'monte' : 'baisse'}">${x.dp > 0 ? '+' : '−'}${Math.abs(x.dp)}</span>` : '<span class="ccl-f">–</span>');
+  const nVus = Object.keys(vus).filter((k) => vus[k] && !k.startsWith('ba-')).length;
+  const legende = NIVEAUX_MAITRISE.map((n) => `<span class="ccl-niv n${n.n}">${n.n} · ${n.nom}</span>`).join('');
+  $('cinema-classement').innerHTML = `<p class="ccl-explique">Le classement bouge avec ce que tu as regardé (${nVus ? `${nVus} épisode${nVus > 1 ? 's' : ''} ou film${nVus > 1 ? 's' : ''} vu${nVus > 1 ? 's' : ''}` : 'rien encore : regarde le premier épisode'}). Les flèches : depuis le dernier vu. Ouvrir son Territoire augmente les chances de gagner de 30 % à 80 %, selon la puissance.</p><div class="ccl-legende">${legende}</div>` +
+    liste.map((x) => x.connu
+      ? `<div class="ccl n${x.niveau}"><span class="ccl-rang">${x.rang}</span>${visage(x.cle)}<span class="ccl-nom"><b>${x.nom}</b><small>${NIVEAUX_MAITRISE[x.niveau - 1].nom}${x.niveau >= 2 ? ` · avantage +${Math.round(x.avantage * 100)} %` : ''}</small></span>${fleche(x)}<span class="ccl-barre"><i style="width:${x.p}%"></i></span><span class="ccl-p">${x.p}</span></div>`
+      : `<div class="ccl cache-perso"><span class="ccl-rang">${x.rang}</span><span class="ccl-sbire">?</span><span class="ccl-nom"><b>???</b><small>Pas encore rencontré</small></span><span class="ccl-f"></span><span class="ccl-barre"></span><span class="ccl-p">?</span></div>`).join('');
 }
 
 export function ouvrirCinema(depuis) {

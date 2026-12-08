@@ -150,7 +150,7 @@ function portrait(s, taille = 56) {
   return `<svg viewBox="0 0 64 64" width="${taille}" height="${taille}" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="${c.robe}" opacity=".35"/><circle cx="32" cy="32" r="30.5" fill="none" stroke="${c.accent}" stroke-width="1.5"/>
     <path d="M12 64 L22 42 Q32 36 42 42 L52 64Z" fill="${c.robe}"/><path d="M21 44 Q32 38 43 44" stroke="${c.accent}" stroke-width="2" fill="none"/>
     <circle cx="32" cy="31" r="9" fill="${c.peau}"/><path d="M23 29 Q32 18 41 29 Q40 24 32 22 Q24 24 23 29Z" fill="${c.cheveux}"/>
-    <circle cx="28.5" cy="32" r="1.3" fill="${c.accent}"/><circle cx="35.5" cy="32" r="1.3" fill="${c.accent}"/>${CHAPEAUX[s.chapeau](c)}</svg>`;
+    <circle cx="28.5" cy="32" r="1.3" fill="${c.accent}"/><circle cx="35.5" cy="32" r="1.3" fill="${c.accent}"/>${(CHAPEAUX[s.chapeau] || (() => ""))(c)}</svg>`;
 }
 function portraitBoss(b, taille = 56) {
   const c = b.couleurs;
