@@ -5,6 +5,8 @@
 
 import { EPISODES, FILMS, filmDispo, baDispo, bandeAnnonceFilm, dureeDe, avancee, episodeDispo, prochainEpisode, dateEpisode, FIN_SAISON1, SAISON2, classementVivant, NIVEAUX_MAITRISE, SBIRES, idDe } from '../../../shared/sceau/cinema.js';
 
+import { preparer as listeVoix, partVoix } from './voix-cine.js';
+
 const CLE = 'sceau.cinema';
 let D = null;          // { aller, jouerScenes, conf, sonner, bruits, restaurer, son, portrait, SORCIER }
 let lecteur = null;
@@ -13,7 +15,21 @@ let J = null;          // le jour (AAAA-MM-JJ), ?jour= pour essayer
 
 const $ = (id) => document.getElementById(id);
 const RAZ = 2;   // v252 : les visionnages repartent de zéro une fois (le classement vivant part du début de l'histoire)
-const lire = () => { try { const s = JSON.parse(localStorage.getItem(CLE)); if (s?.raz !== RAZ) return { vus: {}, reprise: {}, raz: RAZ }; return { vus: s.vus || {}, reprise: s.reprise || {}, raz: RAZ }; } catch { return { vus: {}, reprise: {}, raz: RAZ }; } };
+const lire = () => { try { const s = JSON.parse(localStorage.getItem(CLE)); if (s?.raz !== RAZ) return { vus: {}, reprise: {}, raz: RAZ, revoir: {} }; return { vus: s.vus || {}, reprise: s.reprise || {}, raz: RAZ, revoir: s.revoir || {} }; } catch { return { vus: {}, reprise: {}, raz: RAZ, revoir: {} }; } };
+/** Les voix d'un épisode ou d'un film sont arrivées quand presque toutes ses répliques en ont une. */
+const VOIX_PRETES = 0.95;
+const oeuvreDe = (id) => FILMS.find((f) => f.id === id) || EPISODES.find((e) => `ep${e.n}` === id);
+/** Un épisode vu sans ses voix (vus[id] = { voix: part } à la fin, ou true) redevient « pas vu » quand ses voix arrivent : on le revoit avec. */
+function voixArrivees() {
+  const s = lire();
+  let change = false;
+  for (const [id, v] of Object.entries(s.vus)) {
+    const o = !id.startsWith('ba-') && oeuvreDe(id);
+    if (!o || (typeof v === 'object' && v.voix >= VOIX_PRETES)) continue;
+    if (partVoix(o.scenes) >= VOIX_PRETES) { delete s.vus[id]; delete s.reprise[id]; s.revoir[id] = true; change = true; }
+  }
+  if (change) { ecrire(s); rendre(); }
+}
 const ecrire = (s) => { try { localStorage.setItem(CLE, JSON.stringify(s)); } catch { /* plein */ } };
 const jour = () => J || (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
@@ -42,7 +58,7 @@ function rendre() {
       ? `<button class="btn" data-voir="${f.id}" data-depart="0">▶ ${vu ? 'Revoir' : 'Regarder'}</button>${rep ? `<button class="btn" data-voir="${f.id}" data-depart="${rep}">⏯ Reprendre (${Math.round(avancee(f.scenes, rep, 0, 0) * 100)} %)</button>` : ''}`
       : `<button class="btn" data-voir="ba-${f.id}" data-depart="0">▶ Bande-annonce</button>`;
     return `<div class="cfilm"><div class="cf-affiche"><small>${f.id === 'film' ? 'Le film final' : 'Film 1'}</small><b>${f.titre}</b><i>SCEAU</i></div>
-    <div class="cf-texte"><p>${f.resume}</p><p class="cf-info">${duree(dureeDe(f.scenes))} · ${f.scenes.filter((x) => x.combat).length} combats${!dispo ? ` · <b>au cinéma le ${dateFr(f.date)}</b>` : vu ? ' · ✓ vu' : ' · Nouveau'}</p>
+    <div class="cf-texte"><p>${f.resume}</p><p class="cf-info">${duree(dureeDe(f.scenes))} · ${f.scenes.filter((x) => x.combat).length} combats${!dispo ? ` · <b>au cinéma le ${dateFr(f.date)}</b>` : vu ? ' · ✓ vu' : s.revoir[f.id] ? ' · 🎙 Maintenant avec les voix' : ' · Nouveau'}</p>
     <div class="cf-boutons">${boutons}</div></div></div>`;
   }).join('');
   const j = jour();
@@ -53,7 +69,7 @@ function rendre() {
     const titreSaison = e.n === 1 ? '<div class="cep-saison">Saison 1 · Le Voyage des Cinq Pages</div>' : '';
     return `${titreSaison}<button class="cep${dispo ? '' : ' verrou'}${vu ? ' vu' : ''}" data-voir="ep${e.n}" data-depart="${r || 0}"${dispo ? '' : ' disabled'}>
       <span class="cep-num">${e.n}</span><span class="cep-faces">${tete.map((id) => D.portrait(D.SORCIER[id], 40)).join('')}</span>
-      <span class="cep-txt"><b>${e.titre}</b><small>${e.resume}</small><em>${dispo ? `${duree(dureeDe(e.scenes))}${vu ? ' · ✓ vu' : ' · Nouveau'}${r ? ' · ⏯ en cours' : ''}` : `🔒 ${dateFr(dateEpisode(e.n))}`}</em></span>
+      <span class="cep-txt"><b>${e.titre}</b><small>${e.resume}</small><em>${dispo ? `${duree(dureeDe(e.scenes))}${vu ? ' · ✓ vu' : s.revoir[`ep${e.n}`] ? ' · 🎙 Maintenant avec les voix' : ' · Nouveau'}${r ? ' · ⏯ en cours' : ''}` : `🔒 ${dateFr(dateEpisode(e.n))}`}</em></span>
       <span class="cep-go">${dispo ? '▶' : '🔒'}</span></button>`;
   });
   const p = prochainEpisode(j);
@@ -87,6 +103,7 @@ function rendreClassement(vus) {
 export function ouvrirCinema(depuis) {
   if (depuis) retour = depuis;
   rendre();
+  listeVoix()?.then(voixArrivees);
   D.aller('cinema');
 }
 
@@ -107,7 +124,7 @@ export function regarder(id, depart = 0) {
       lecteur = null;
       D.son.couperAmbiance?.();
       const s = lire();
-      if (complet) { s.vus[id] = true; delete s.reprise[id]; } else if (scene > 0) s.reprise[id] = scene;
+      if (complet) { s.vus[id] = ba ? true : { voix: +partVoix(scenes).toFixed(3) }; delete s.reprise[id]; delete s.revoir[id]; } else if (scene > 0) s.reprise[id] = scene;
       ecrire(s);
       ouvrirCinema();
     },
@@ -126,6 +143,7 @@ export function initCinema(outils) {
     if (b && !b.disabled) regarder(b.dataset.voir, +b.dataset.depart || 0);
   });
   majOnglet();
+  listeVoix()?.then(voixArrivees);
 }
 
 export const cinemaEnCours = () => lecteur;

@@ -35,6 +35,13 @@ export const charger = (cle) => (liste?.has(cle) ? tampon(cle) : null);
 
 const cleDe = (scene, plan) => (plan?.t ? cleVoix(parleur(scene, plan), plan.t) : null);
 
+/** La part des répliques de ces scènes qui ont leur voix (0 à 1), une fois la liste lue (preparer). */
+export function partVoix(scenes) {
+  let n = 0, v = 0;
+  for (const sc of scenes) for (const p of sc.plans) { const cle = cleDe(sc, p); if (!cle) continue; n++; if (liste?.has(cle)) v++; }
+  return n ? v / n : 0;
+}
+
 /** Charge à l'avance les prochaines répliques (n plans). */
 export function prevoir(scenes, iScene, iPlan, n = 4) {
   if (!liste) return;
