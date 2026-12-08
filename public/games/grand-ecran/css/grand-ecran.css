@@ -1,0 +1,31 @@
+/* GRAND ÉCRAN — l'accueil de l'appli (les salles et le lecteur viennent de sceau.css). */
+.ge-fond { background: radial-gradient(120% 80% at 50% -10%, #5a1626 0%, #1a0b1e 45%, #0b0712 75%); }
+.ge-fond::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, rgba(0, 0, 0, .18) 0 3px, transparent 3px 46px); opacity: .5; }
+.ge-tete { text-align: center; padding: 18px 0 8px; position: relative; }
+.ge-arcade { position: absolute; left: 0; top: 18px; color: var(--doux); text-decoration: none; font-size: .9em; }
+.ge-logo { font-family: var(--titre); font-size: clamp(2em, 7vw, 3.4em); letter-spacing: .12em; margin: 8px 0 2px; color: #ffd98a; text-shadow: 0 0 18px rgba(255, 190, 80, .45), 0 3px 0 #5a1626; }
+.ge-slogan { margin: 0; color: var(--doux); letter-spacing: .06em; }
+.ge-rayon { font-family: var(--titre); letter-spacing: .08em; font-size: 1.1em; margin: 26px 0 10px; color: #ffd98a; }
+.ge-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px; }
+.ge-carte { display: flex; flex-direction: column; text-align: left; padding: 0; border: 1px solid rgba(255, 255, 255, .12); border-radius: 14px; overflow: hidden; background: #140c1c; color: var(--texte); cursor: pointer; box-shadow: 0 10px 26px rgba(0, 0, 0, .45); transition: transform .12s, box-shadow .15s; font: inherit; }
+.ge-carte:hover { transform: translateY(-3px); box-shadow: 0 14px 32px rgba(255, 150, 60, .18); }
+.ge-aff { position: relative; display: flex; flex-direction: column; justify-content: flex-end; min-height: 130px; padding: 14px; background: var(--affiche); }
+.ge-aff::before { content: ''; position: absolute; inset: 0; background: linear-gradient(0deg, rgba(0, 0, 0, .55), transparent 70%); }
+.ge-aff > * { position: relative; }
+.ge-aff small { color: rgba(255, 255, 255, .8); letter-spacing: .08em; text-transform: uppercase; font-size: .72em; }
+.ge-aff b { font-family: var(--titre); font-size: 1.35em; letter-spacing: .04em; text-shadow: 0 2px 8px rgba(0, 0, 0, .6); }
+.ge-neuf { position: absolute; top: 10px; right: 10px; font-style: normal; background: #ff4d5e; color: #fff; border-radius: 999px; padding: 2px 9px; font-size: .78em; font-weight: 700; }
+.ge-txt { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 14px; }
+.ge-txt p { margin: 0 0 6px; color: var(--doux); line-height: 1.4; }
+.ge-txt em { font-style: normal; font-size: .86em; color: var(--texte); opacity: .85; }
+.ge-barre { display: block; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .1); margin-top: 6px; overflow: hidden; }
+.ge-barre s { display: block; height: 100%; background: linear-gradient(90deg, #ffb347, #ff4d5e); }
+.ge-voir { align-self: flex-start; margin-top: 8px; background: linear-gradient(180deg, #ff6a4d, #b8223a); border-radius: 10px; padding: 7px 14px; font-weight: 700; box-shadow: 0 3px 0 #5a0d1a; }
+.ge-carte.grande { flex-direction: row; min-height: 220px; }
+.ge-carte.grande .ge-aff { flex: 0 0 44%; min-height: 220px; }
+.ge-carte.grande .ge-aff b { font-size: 2em; }
+.ge-carte.grande .ge-txt { justify-content: center; padding: 18px 20px; }
+@media (max-width: 640px) { .ge-carte.grande { flex-direction: column; } .ge-carte.grande .ge-aff { min-height: 150px; } }
+.ge-note { color: var(--doux); font-size: .85em; text-align: center; margin: 26px 0 8px; }
+.ge-qualite { display: flex; justify-content: center; gap: 8px; align-items: center; color: var(--doux); font-size: .85em; }
+.ge-qualite select { background: #1a1024; color: var(--texte); border: 1px solid rgba(255, 255, 255, .18); border-radius: 8px; padding: 4px 8px; }

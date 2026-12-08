@@ -1,0 +1,11 @@
+{
+  "name": "Grand Écran — films et séries",
+  "short_name": "Grand Écran",
+  "start_url": "/games/grand-ecran/",
+  "scope": "/games/grand-ecran/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b0712",
+  "theme_color": "#0b0712",
+  "icons": [{ "src": "/games/grand-ecran/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

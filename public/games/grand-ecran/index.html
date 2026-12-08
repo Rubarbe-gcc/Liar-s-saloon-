@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0712">
+<meta name="description" content="GRAND ÉCRAN — l'appli des films et des séries d'INSERT COIN : Les Carnets de Côme, Le Pacte de Fumée, La Nuit sans Craie.">
+<title>Grand Écran · films et séries</title>
+<link rel="icon" href="/games/grand-ecran/icons/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/games/grand-ecran/manifest.webmanifest">
+<link rel="stylesheet" href="/games/sceau/css/sceau.css">
+<link rel="stylesheet" href="/games/grand-ecran/css/grand-ecran.css">
+<script src="/maj.js" defer></script>
+</head>
+<body>
+
+<div class="fond ge-fond" aria-hidden="true"></div>
+
+<!-- ============================ L'ACCUEIL ============================ -->
+<section class="ecran actif" id="s-accueil">
+  <div class="page">
+    <header class="ge-tete">
+      <a class="ge-arcade" href="/">‹ L’arcade</a>
+      <h1 class="ge-logo"><span aria-hidden="true">🎬</span> GRAND ÉCRAN</h1>
+      <p class="ge-slogan">Les films et les séries d’INSERT COIN</p>
+    </header>
+    <div id="ge-affiche"></div>
+    <h2 class="ge-rayon" id="ge-rayon">Toutes les œuvres</h2>
+    <div class="ge-grille" id="ge-catalogue"></div>
+    <p class="ge-note">Les épisodes et les films arrivent ici le jour de leur sortie. Ce que tu regardes ici compte aussi dans le Cinéma de SCEAU.</p>
+    <label class="ge-qualite">Qualité de l’image
+      <select id="ge-qualite"><option value="haute">Haute</option><option value="moyenne">Moyenne</option><option value="basse">Basse</option></select>
+    </label>
+  </div>
+</section>
+
+<!-- ============================ LA SÉRIE (le Cinéma de SCEAU) ============================ -->
+<section class="ecran" id="s-cinema">
+  <header class="barre-haut"><button class="rond" id="cinema-retour" aria-label="Retour">‹</button><h2>📺 Les Carnets de Côme</h2></header>
+  <div class="page">
+    <div id="cinema-film"></div>
+    <details class="cclass"><summary>🏆 Classement de puissance</summary><div id="cinema-classement"></div></details>
+    <h3 class="ctitre">Les Carnets de Côme <small>· la série · un nouvel épisode chaque mercredi et chaque samedi</small></h3>
+    <div class="ceps" id="cinema-episodes"></div>
+  </div>
+</section>
+
+<script type="module" src="/games/grand-ecran/js/main.js"></script>
+</body>
+</html>

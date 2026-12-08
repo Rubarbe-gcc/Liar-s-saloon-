@@ -137,7 +137,7 @@ export function initCinema(outils) {
   D = outils;
   const q = new URLSearchParams(location.search).get('jour');
   if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) J = q;
-  $('b-cinema').addEventListener('click', () => { D.sonner('bip'); ouvrirCinema(D.ecran()); });
+  $('b-cinema')?.addEventListener('click', () => { D.sonner('bip'); ouvrirCinema(D.ecran()); });
   $('cinema-retour').addEventListener('click', () => D.aller(retour === 'cinema' ? 'menu' : retour));
   $('s-cinema').addEventListener('click', (e) => {
     const b = e.target.closest('[data-voir]');
@@ -148,3 +148,11 @@ export function initCinema(outils) {
 }
 
 export const cinemaEnCours = () => lecteur;
+
+/** Le point sur la série pour l'appli GRAND ÉCRAN : épisodes sortis et vus, nouveautés, prochain rendez-vous. */
+export function etatCinema() {
+  const s = lire(), j0 = jour();
+  const sortis = EPISODES.filter((e) => episodeDispo(e.n, j0));
+  const films = FILMS.filter((f) => filmDispo(f, j0) || baDispo(f, j0));
+  return { sortis: sortis.length, vus: sortis.filter((e) => s.vus[`ep${e.n}`]).length, films: films.map((f) => ({ titre: f.titre, sorti: filmDispo(f, j0), vu: !!s.vus[f.id], date: dateFr(f.date) })), nouveautes: nouveautes(), prochain: (() => { const p = prochainEpisode(j0); return { ...p, date: dateFr(p.date) }; })() };
+}

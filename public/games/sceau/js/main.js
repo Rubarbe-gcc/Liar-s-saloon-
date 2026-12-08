@@ -23,6 +23,8 @@ import { jouerScenes } from './cinematique.js';
 import { definirHeros, nouveauProfil } from '../../../shared/sceau/voyage.js';
 import { creerManga } from './manga.js';
 import { initCinema, ouvrirCinema, regarder as regarderFilm, majOnglet, cinemaEnCours } from './cinema-ui.js';
+import { portrait } from './portrait.js';
+import { bruitsFilm, sonCine } from './bruits-cine.js';
 import * as succes from '../../../shared/succes.js';
 import * as voix from './voix.js';
 import { crisDe } from './cris.js';
@@ -108,50 +110,6 @@ const SIGNES_NOMS = {
   creuset: ['le Creuset', 'les deux paumes en coupe devant le ventre, comme pour tenir du métal en fusion'],
   vide: ['le Vide', 'les bras grands ouverts, les paumes vides tournées vers le ciel'],
 };
-const CHAPEAUX = {
-  pointu: (c) => `<ellipse cx="32" cy="23" rx="17" ry="3.5" fill="${c.robe}"/><path d="M22 23 L42 23 L37 6 L44 2 L31 5 Z" fill="${c.robe}"/><rect x="23" y="19" width="18" height="3" fill="${c.accent}"/>`,
-  capuche: (c) => `<path d="M17 40 Q15 12 32 11 Q49 12 47 40 Q44 22 32 21 Q20 22 17 40Z" fill="${c.robe}"/><path d="M22 26 Q32 18 42 26" stroke="${c.accent}" stroke-width="2" fill="none"/>`,
-  diademe: (c) => `<path d="M22 20 L25 13 L28 19 L32 9 L36 19 L39 13 L42 20 Z" fill="${c.accent}"/>`,
-  large: (c) => `<ellipse cx="32" cy="22" rx="22" ry="4" fill="${c.robe}"/><rect x="23" y="12" width="18" height="10" rx="2" fill="${c.robe}"/><rect x="23" y="18" width="18" height="3" fill="${c.accent}"/>`,
-  voile: (c) => `<path d="M32 4 L18 46 Q32 40 46 46 Z" fill="${c.robe}" opacity=".85"/><path d="M32 2 L30 9 L34 9Z" fill="${c.accent}"/>`,
-  bandeau: (c) => `<rect x="22" y="24" width="20" height="3.5" rx="1.5" fill="${c.accent}"/><circle cx="32" cy="25.8" r="2.6" fill="${c.accent}" stroke="#fff" stroke-width=".6"/><path d="M41 25 L48 31 L46 33 L40 27Z" fill="${c.accent}"/>`,
-  couronne: (c) => `<circle cx="20" cy="22" r="1.8" fill="${c.accent}"/><circle cx="25" cy="16" r="2.2" fill="${c.accent}"/><circle cx="32" cy="13" r="2.6" fill="${c.accent}"/><circle cx="39" cy="16" r="2.2" fill="${c.accent}"/><circle cx="44" cy="22" r="1.8" fill="${c.accent}"/>`,
-  prisme: (c) => `<path d="M26 22 L28 10 L30 21Z M30 21 L32 5 L34 21Z M34 21 L36 10 L38 22Z" fill="${c.accent}" opacity=".9"/><rect x="24" y="21" width="16" height="2" fill="#c9d4dc"/>`,
-  catogan: (c) => `<path d="M40 24 Q50 30 46 48 Q44 36 39 28Z" fill="${c.cheveux}"/><circle cx="41" cy="26" r="1.6" fill="${c.accent}"/><path d="M27 34 L25 38 M37 34 L39 38" stroke="${c.accent}" stroke-width="1"/>`,
-  anneaux: (c) => `<circle cx="28.5" cy="32" r="3" fill="none" stroke="${c.accent}" stroke-width="1"/><circle cx="35.5" cy="32" r="3" fill="none" stroke="${c.accent}" stroke-width="1"/><ellipse cx="32" cy="17" rx="13" ry="3" fill="none" stroke="${c.accent}" stroke-width="1" opacity=".7"/>`,
-  ronces: (c) => `<path d="M20 24 Q32 16 44 24" stroke="#3a5a20" stroke-width="2.5" fill="none"/><path d="M22 22 L20 18 M27 19 L26 15 M32 18 L32 14 M37 19 L38 15 M42 22 L44 18" stroke="#3a5a20" stroke-width="1.3"/><circle cx="41" cy="21" r="3" fill="${c.accent}"/><circle cx="41" cy="21" r="1.2" fill="#ffd0e0"/>`,
-  sablier: (c) => `<path d="M28 4 L36 4 L32 10 Z M28 16 L36 16 L32 10 Z" fill="${c.accent}" opacity=".85"/><rect x="27" y="3" width="10" height="1.5" fill="#c8a050"/><rect x="27" y="15.5" width="10" height="1.5" fill="#c8a050"/><circle cx="35.5" cy="32" r="3" fill="none" stroke="#c8a050" stroke-width="1"/>`,
-  oreilles: (c) => `<path d="M21 26 L22 12 L29 22 Z M43 26 L42 12 L35 22 Z" fill="${c.cheveux}"/><path d="M23 23 L23.5 15 L27 21 Z M41 23 L40.5 15 L37 21 Z" fill="#c89090"/><path d="M30 25 A3 3 0 1 0 34 25 A2.2 2.2 0 1 1 30 25" fill="${c.accent}"/>`,
-  soleil: (c) => `<circle cx="32" cy="30" r="21" fill="none" stroke="${c.accent}" stroke-width="1.5" opacity=".9"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = i * 0.785; return `<line x1="${32 + Math.cos(a) * 22}" y1="${30 + Math.sin(a) * 22}" x2="${32 + Math.cos(a) * 27}" y2="${30 + Math.sin(a) * 27}" stroke="${c.accent}" stroke-width="2"/>`; }).join('')}`,
-  plume: (c) => `<rect x="20" y="22" width="24" height="3" rx="1.5" fill="${c.accent}"/><path d="M42 23 Q52 8 46 2 Q44 12 40 22 Z" fill="#ffffff" opacity=".9"/>`,
-  fiole: (c) => `<circle cx="19" cy="38" r="2.2" fill="${c.accent}"/><circle cx="45" cy="38" r="2.2" fill="${c.accent}"/><path d="M36 16 L44 8" stroke="#c8c8c8" stroke-width="1.5"/>`,
-  coquille: (c) => `<path d="M20 22 Q32 17 44 22" stroke="#c8b8a0" stroke-width="2" fill="none"/><path d="M28 19 L32 12 L36 19 Z" fill="#f4e0d0"/><circle cx="32" cy="20" r="1.6" fill="${c.accent}"/>`,
-  voilette: (c) => `<path d="M20 26 Q32 22 44 26 L44 33 Q32 30 20 33 Z" fill="#08060c" opacity=".75"/><path d="M30 20 A3 3 0 1 0 34 20 A2.2 2.2 0 1 1 30 20" fill="${c.accent}"/>`,
-  fer: (c) => `<rect x="19" y="20" width="26" height="3" fill="#2a1a10"/><circle cx="27" cy="21" r="3.5" fill="#ff4a3a" stroke="#6a6a70"/><circle cx="37" cy="21" r="3.5" fill="#4a8aff" stroke="#6a6a70"/>`,
-  nuage: (c) => `<path d="M22 10 Q22 4 28 5 Q31 0 36 4 Q42 3 42 9 Q46 12 41 13 L23 13 Q18 12 22 10 Z" fill="#f4ecff"/><circle cx="18" cy="8" r="1.2" fill="${c.accent}"/><circle cx="46" cy="6" r="1.2" fill="${c.accent}"/>`,
-  ruche: (c) => `<ellipse cx="21" cy="20" rx="3" ry="2" fill="${c.accent}" stroke="#2a1a08"/><ellipse cx="43" cy="18" rx="3" ry="2" fill="${c.accent}" stroke="#2a1a08"/><path d="M32 20 Q30 24 32 25 Q34 24 32 20 Z" fill="${c.accent}"/>`,
-  bec: (c) => `<path d="M19 24 L22 10 L25 22 L28 8 L31 21 L34 8 L37 21 L40 9 L43 22 L46 12 L45 25 Z" fill="#0a0a10"/><path d="M28 8 L31 21 L30 10 Z M40 9 L43 22 L42 12 Z" fill="${c.accent}"/>`,
-  pli: (c) => `<path d="M34 12 L46 6 L42 14 L50 10 L40 18 Z" fill="#fff8ec" stroke="#c8b8a0" stroke-width=".5"/><circle cx="32" cy="24" r="1.4" fill="${c.accent}"/>`,
-  cadenas: (c) => `<path d="M20 50 Q32 56 44 50" stroke="${c.accent}" stroke-width="2" stroke-dasharray="2 1.5" fill="none"/><rect x="29" y="53" width="6" height="5" fill="${c.accent}"/><path d="M30 53 Q32 49 34 53" stroke="${c.accent}" fill="none"/>`,
-  champignon: (c) => `<path d="M14 24 Q32 0 50 24 Z" fill="#c84a3a"/><circle cx="24" cy="16" r="2" fill="${c.accent}"/><circle cx="34" cy="10" r="2.2" fill="${c.accent}"/><circle cx="42" cy="18" r="1.8" fill="${c.accent}"/>`,
-  'haut-de-forme': (c) => `<ellipse cx="32" cy="21" rx="18" ry="3" fill="#141014"/><rect x="22" y="3" width="20" height="18" fill="#141014"/><rect x="22" y="16" width="20" height="3" fill="${c.accent}"/><rect x="38" y="9" width="5" height="7" fill="#fff8f0" transform="rotate(20 40 12)"/>`,
-  lanterne: (c) => `<path d="M17 40 Q15 12 32 11 Q49 12 47 40 L43 40 Q43 18 32 17 Q21 18 21 40 Z" fill="#1a2a3a"/><rect x="50" y="18" width="7" height="9" rx="1" fill="none" stroke="#2a3a4a"/><circle cx="53.5" cy="22.5" r="2.5" fill="${c.accent}"/>`,
-  pipe: (c) => `<path d="M34 41 L44 44" stroke="#4a2a1a" stroke-width="1.8"/><rect x="43" y="41" width="4" height="5" fill="#4a2a1a"/><circle cx="45" cy="40" r="1.4" fill="${c.accent}"/><circle cx="48" cy="34" r="2.5" fill="none" stroke="#9a9a9a" opacity=".6"/>`,
-  baguette: (c) => `${[[14, 18], [50, 16], [20, 6], [44, 4]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="${c.accent}"/><rect x="${x + 1.4}" y="${y - 6}" width="1" height="6" fill="${c.accent}"/>`).join('')}`,
-  fuseau: (c) => `<path d="M38 18 L48 6" stroke="#d8d8e0" stroke-width="1.8"/><circle cx="48" cy="6" r="1.6" fill="${c.accent}"/><ellipse cx="32" cy="30" rx="26" ry="9" fill="none" stroke="${c.accent}" stroke-width=".6" opacity=".8" transform="rotate(-15 32 30)"/><ellipse cx="32" cy="30" rx="25" ry="7" fill="none" stroke="${c.accent}" stroke-width=".6" opacity=".6" transform="rotate(20 32 30)"/>`,
-  rouage: (c) => `<g transform="translate(32 6)"><circle r="6" fill="none" stroke="#b8864a" stroke-width="3"/>${[0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<rect x="-1.5" y="-9" width="3" height="3" fill="#b8864a" transform="rotate(${i * 45})"/>`).join('')}</g><circle cx="36" cy="31" r="3.5" fill="${c.accent}" stroke="#b8864a" stroke-width="1.5"/>`,
-  cristal: (c) => `${[[20, 18, 5], [26, 13, 7], [32, 11, 8], [38, 13, 7], [44, 18, 5]].map(([x, y, h]) => `<path d="M${x} ${y - h} L${x + 2.5} ${y} L${x} ${y + 2} L${x - 2.5} ${y} Z" fill="#ffffff" stroke="#a8d8f0" stroke-width=".5"/>`).join('')}<circle cx="32" cy="22" r="1.5" fill="${c.accent}"/>`,
-  alambic: (c) => `<circle cx="12" cy="24" r="2.5" fill="#e8eef8" stroke="#8a94a4" stroke-width=".5"/><circle cx="52" cy="20" r="2" fill="#e8eef8" stroke="#8a94a4" stroke-width=".5"/><circle cx="46" cy="8" r="1.6" fill="#e8eef8" stroke="#8a94a4" stroke-width=".5"/><circle cx="19" cy="34" r="1.8" fill="${c.accent}"/>`,
-  fissure: (c) => `<circle cx="32" cy="28" r="25" fill="none" stroke="#000" stroke-width="3"/><circle cx="32" cy="28" r="27.5" fill="none" stroke="#fff" stroke-width="1"/><path d="M32 18 L30 22 L33 24 L31 28" stroke="#000" stroke-width="1.2" fill="none"/>`,
-  glaise: (c) => `<path d="M18 64 L20 50 Q24 46 26 50 L25 64Z M46 64 L44 50 Q40 46 38 50 L39 64Z" fill="#8a6a4a"/><path d="M20 54 L24 52 M41 53 L44 56" stroke="${c.accent}" stroke-width="1"/>`,
-};
-function portrait(s, taille = 56) {
-  const c = s.couleurs;
-  return `<svg viewBox="0 0 64 64" width="${taille}" height="${taille}" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="${c.robe}" opacity=".35"/><circle cx="32" cy="32" r="30.5" fill="none" stroke="${c.accent}" stroke-width="1.5"/>
-    <path d="M12 64 L22 42 Q32 36 42 42 L52 64Z" fill="${c.robe}"/><path d="M21 44 Q32 38 43 44" stroke="${c.accent}" stroke-width="2" fill="none"/>
-    <circle cx="32" cy="31" r="9" fill="${c.peau}"/><path d="M23 29 Q32 18 41 29 Q40 24 32 22 Q24 24 23 29Z" fill="${c.cheveux}"/>
-    <circle cx="28.5" cy="32" r="1.3" fill="${c.accent}"/><circle cx="35.5" cy="32" r="1.3" fill="${c.accent}"/>${(CHAPEAUX[s.chapeau] || (() => ""))(c)}</svg>`;
-}
 function portraitBoss(b, taille = 56) {
   const c = b.couleurs;
   if (b.id === 'meduse') return `<svg viewBox="0 0 64 64" width="${taille}" height="${taille}" aria-hidden="true"><circle cx="32" cy="32" r="31" fill="#0c0a24"/><path d="M10 34 Q12 10 32 10 Q52 10 54 34 Z" fill="${c.cloche}" opacity=".85"/><path d="M10 34 Q32 40 54 34" stroke="${c.rune}" stroke-width="2.5" fill="none"/><circle cx="32" cy="24" r="5" fill="${c.rune}"/><rect x="22" y="28" width="6" height="2" fill="#fff"/><rect x="36" y="28" width="6" height="2" fill="#fff"/>${[14, 22, 30, 38, 46].map((x, i) => `<path d="M${x + 2} 36 q${i % 2 ? 4 : -4} 8 0 14 q${i % 2 ? -4 : 4} 6 0 10" stroke="${c.mousse}" stroke-width="2.5" fill="none"/>`).join('')}</svg>`;
@@ -802,33 +760,6 @@ function finDuCombat() {
 /* Les sons du Cinéma                                                 */
 /* ------------------------------------------------------------------ */
 
-/** Les bruits d'un combat filmé (Cinéma) : les coups, les sorts, les Territoires et leurs voix. */
-function bruitsFilm(evs, m) {
-  crisDe(evs, m);
-  for (const ev of evs) {
-    const c = m.c[ev.joueur];
-    switch (ev.type) {
-      case 'frappe': S.frappe(); break;
-      case 'touche': S.coup(ev.dg > 8); { const at = m.c[ev.src]; if (at && SORCIER[at.id]) S.timbre(SORCIER[at.id].element, ev.dg > 8); } break;
-      case 'felure': S.felure(); break;
-      case 'tir': S.feu(ev.texte === 'max'); break;
-      case 'explosion': case 'mine-boom': S.explosion(ev.texte === 'max'); break;
-      case 'eclair': S.eclair(); break;
-      case 'parade': S.parade(); break;
-      case 'esquive': case 'dash': case 'ruee': case 'teleport': S.dash(); break;
-      case 'mur': S.mur(); break;
-      case 'mur-brise': case 'decor-brise': S.casse(); break;
-      case 'souffle': case 'gong': S.gong(); break;
-      case 'signe': S.signe(); if (c && SORCIER[c.id]) S.timbre(SORCIER[c.id].element, true); break;
-      case 'territoire': S.territoire(ev.nom); if (c && SORCIER[c.id] && TERRITOIRES[ev.nom]) voix.ouverture(c.id, ev.nom, TERRITOIRES[ev.nom].nom); break;
-      case 'choc': case 'bataille': S.choc(); break;
-      case 'secret': S.felure(); break;
-      case 'ko': S.explosion(true); break;
-    }
-  }
-}
-
-const sonCine = (k) => ({ fissure: () => S.felure(), vide: () => S.brise(), secousse: () => S.explosion(true), flash: () => S.eclair(), bataille: () => S.choc(), bip: () => S.bip() }[k] || (() => {}))();
 
 
 /* ---------------- La pause ---------------- */
