@@ -33,7 +33,8 @@ function voixArrivees() {
 const ecrire = (s) => { try { localStorage.setItem(CLE, JSON.stringify(s)); } catch { /* plein */ } };
 const jour = () => J || (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const dateFr = (iso) => { const [a, m, j] = iso.split('-').map(Number); return `samedi ${j} ${MOIS[m - 1]}${a !== 2026 ? ` ${a}` : ''}`; };
+const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
+const dateFr = (iso) => { const [a, m, j] = iso.split('-').map(Number); return `${JOURS[new Date(Date.UTC(a, m - 1, j)).getUTCDay()]} ${j} ${MOIS[m - 1]}${a !== 2026 ? ` ${a}` : ''}`; };
 const duree = (s) => (s >= 3600 ? `${Math.floor(s / 3600)} h ${String(Math.round((s % 3600) / 60)).padStart(2, '0')}` : `${Math.round(s / 60)} min`);
 
 /** Les épisodes sortis et pas encore vus (pour la pastille de l'onglet). */

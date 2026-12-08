@@ -40,7 +40,9 @@ const sauver = () => fs.writeFileSync(LISTE, JSON.stringify([...liste].sort()));
 const vuCle = new Set();
 const groupe = (lignes, g) => lignes.filter((x) => !vuCle.has(x.cle) && vuCle.add(x.cle)).map((x) => ({ ...x, g }));
 let toutes = [
-  ...EPISODES.flatMap((e) => groupe(repliques([e.scenes]), `ep${e.n}`)),
+  // Les épisodes par blocs de trois (1-3, 4-6, 7-9, 10…) : un personnage a plus de répliques par bloc, donc moins de demandes
+  // (la limite gratuite compte les demandes, pas les répliques).
+  ...EPISODES.flatMap((e) => groupe(repliques([e.scenes]), `bloc${Math.ceil(e.n / 3)}`)),
   ...(arg('sans-cris') ? [] : groupe(crisAEnregistrer(), 'cris')),
   ...FILMS.flatMap((f) => groupe(repliques([f.scenes]), f.id)),
 ];
@@ -206,8 +208,9 @@ function decouper(wav, textes) {
   return morceaux;
 }
 
-// Les lots : les répliques d'un même personnage, au plus LOT répliques et 900 lettres par demande.
-const LOT = Math.max(1, +val('lot', 20));
+// Les lots : les répliques d'un même personnage, au plus LOT répliques et LETTRES lettres par demande.
+const LOT = Math.max(1, +val('lot', 40));
+const LETTRES = Math.max(200, +val('lettres', 1800));
 const parPerso = new Map();
 // Les cris d'un personnage forment leurs propres lots (un autre jeu d'acteur que ses répliques).
 for (const r of aFaire) { const k = `${r.g}|${r.cri ? `${r.id}#cris` : r.id}`; if (!parPerso.has(k)) parPerso.set(k, []); parPerso.get(k).push(r); }
@@ -215,7 +218,7 @@ const file = [];
 for (const lignes of parPerso.values()) {
   let lot = [], lettres = 0;
   for (const r of lignes) {
-    if (lot.length && (lot.length >= LOT || lettres + r.texte.length > 900)) { file.push(lot); lot = []; lettres = 0; }
+    if (lot.length && (lot.length >= LOT || lettres + r.texte.length > LETTRES)) { file.push(lot); lot = []; lettres = 0; }
     lot.push(r); lettres += r.texte.length;
   }
   if (lot.length) file.push(lot);

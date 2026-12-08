@@ -869,11 +869,11 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
   assert.ok(EPISODES.length >= 3);
   assert.ok(dureeDe(FILM1.scenes) >= 3600, 'le film 1 dure au moins une heure');
   assert.ok(dureeDe(FILM.scenes) >= 6900, 'le film final dure près de deux heures');
-  assert.equal(FILM1.date, '2027-01-30'); assert.equal(FILM.date, '2027-05-15'); assert.equal(dateEpisode(22), '2027-04-24');
-  assert.ok(!filmDispo(FILM1, '2027-01-29') && filmDispo(FILM1, '2027-01-30') && !filmDispo(FILM, '2027-05-14'));
+  assert.equal(FILM1.date, '2026-12-31'); assert.equal(FILM.date, '2027-02-24'); assert.equal(dateEpisode(22), '2027-02-10');
+  assert.ok(!filmDispo(FILM1, '2026-12-30') && filmDispo(FILM1, '2026-12-31') && !filmDispo(FILM, '2027-02-23') && filmDispo(FILM, '2027-02-24'));
   assert.deepEqual(FILMS.map((f) => f.id), ['film1', 'film']);
   const { baDispo, bandeAnnonceFilm } = C2;
-  assert.ok(!baDispo(FILM1, '2027-01-22') && baDispo(FILM1, '2027-01-23') && baDispo(FILM, '2027-05-08') && !baDispo(FILM, '2027-05-07'));
+  assert.ok(!baDispo(FILM1, '2026-12-23') && baDispo(FILM1, '2026-12-24') && baDispo(FILM, '2027-02-17') && !baDispo(FILM, '2027-02-16'));
   for (const f of FILMS) { const b = bandeAnnonceFilm(f, 'Au cinéma'); assert.ok(b.every((x) => x.gen === 'ba' && x.plans.every((p) => !p.q || p.t)), f.id); assert.equal(b.filter((x) => x.plans[0].t).length, 3, f.id + ' : trois répliques'); }
   for (const o of [...FILMS, ...EPISODES]) {
     for (const sc of o.scenes) {
@@ -971,13 +971,10 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
   assert.ok(tout.every((x) => x.connu) && tout[0].cle === 'come' && tout[0].p === 100 && tout[0].niveau === 4 && ligne(jusque('film'), 'nihil').niveau === 4, 'à la fin : Côme éveillé en tête, Nihil éveillé');
   assert.ok(CI.puissanceDe('come', { terr: 1 }) < CI.puissanceDe('aldric') && CI.puissanceDe('come', { terr: 3 }) > CI.puissanceDe('clarisse') && CI.puissanceDe('come', {}, 'vivant') === 100);
   definirHeros(nouveauProfil());
-  // Un épisode par samedi après les trois premiers.
-  assert.ok(episodeDispo(1, '2026-12-07') && !episodeDispo(4, '2026-12-11') && episodeDispo(4, '2026-12-12') && !episodeDispo(5, '2026-12-18') && episodeDispo(5, '2026-12-19'));
-  assert.equal(dateEpisode(5), '2026-12-19');
-  // Saison 1 : 10 épisodes (le dernier le 23/01/2027) ; saison 2 deux semaines plus tard.
-  assert.equal(EPISODES.length, 10); assert.equal(dateEpisode(10), '2027-01-23'); assert.ok(!episodeDispo(10, '2027-01-22') && episodeDispo(10, '2027-01-23'));
-  assert.equal(dateEpisode(11), '2027-02-06'); assert.equal(dateEpisode(12), '2027-02-13');
-  assert.deepEqual([prochainEpisode('2026-12-07').n, prochainEpisode('2026-12-07').date], [11, '2027-02-06']);
+  // Saison 1 : les 10 épisodes sont tous sortis ; saison 2 : un chaque samedi et chaque mercredi à partir du 2 janvier 2027.
+  assert.equal(EPISODES.length, 10); assert.ok(EPISODES.every((e) => episodeDispo(e.n, '2026-12-08')));
+  assert.deepEqual([11, 12, 13, 14, 21].map(dateEpisode), ['2027-01-02', '2027-01-06', '2027-01-09', '2027-01-13', '2027-02-06']);
+  assert.deepEqual([prochainEpisode('2026-12-08').n, prochainEpisode('2026-12-08').date], [11, '2027-01-02']);
   // La bataille : celui qui est en retard pousse plus fort (on peut la retourner).
   const m = creerCombat({ sorciers: ['ysolde', 'corentin'], controles: ['humain', 'humain'], graine: 2 });
   m.phase = 'combat';

@@ -1,5 +1,5 @@
 /**
- * SCEAU — le Cinéma : la série « Les Carnets de Côme » (un épisode chaque samedi) et le film « La Nuit sans Craie ».
+ * SCEAU — le Cinéma : la série « Les Carnets de Côme » (saison 1 en entier, puis un épisode chaque mercredi et chaque samedi) et le film « La Nuit sans Craie ».
  * Des scènes de cinématique (S, R, D), plus les scènes d'action : { combat: { niveaux, regles, heros } }
  * = un vrai combat entre deux ordinateurs, filmé par la caméra du jeu, avec des répliques par-dessus.
  * Tout est inventé : personnages, lieux, histoire.
@@ -1280,7 +1280,7 @@ function bandeAnnonce(apres, ep) {
     return [
       S(['clarisse'], 'citadelle', [R('ciel', 2.2), R('yeux0', 1.6, '', en(0))], { gen: 'ba', bande: 'op2' }),
       S(['come', 'isaure'], 'observatoire', [R('affrontement', 1.6, '', { fx: 'flash' }), R('crash1', 1.4)], { gen: 'ba', bande: 'op2', heros: herosDe(ep.scenes, true) }),
-      S(['come'], 'citadelle', [R('titre', 4.5, '', { carton: ['Saison 2 · samedi 6 février 2027', 'LA CITÉ D’IVOIRE'] })], { gen: 'ba', bande: 'op2', heros: herosDe(ep.scenes, true) }),
+      S(['come'], 'citadelle', [R('titre', 4.5, '', { carton: ['Saison 2 · samedi 2 janvier 2027', 'LA CITÉ D’IVOIRE'] })], { gen: 'ba', bande: 'op2', heros: herosDe(ep.scenes, true) }),
     ];
   }
   const k = PARTIES[apres.partie || 1].bande;
@@ -1302,19 +1302,19 @@ function habiller(ep, suite, avant, apres) {
   return { ...ep, scenes: [...op, ...prec, ...ep.scenes, generique('Les Carnets de Côme', `Épisode ${ep.n} · ${ep.titre}`, ep.scenes, suite, { acteurs: ['come'], arene: ep.scenes.at(-1).arene }), ...bandeAnnonce(apres, ep)] };
 }
 
-/** Les épisodes : sortis le samedi `date`. Les 3 premiers sont là ; ensuite, un par samedi. partie : leur opening (= leur saison).
- *  Saison 1 : épisodes 1 à 10 (jusqu'au 23 janvier 2027). Saison 2 : à partir du 6 février 2027 (SAISON2), un par samedi. */
+/** Les épisodes : sortis le `date`. partie : leur opening (= leur saison).
+ *  Saison 1 : les épisodes 1 à 10, tous sortis. Saison 2 : à partir du samedi 2 janvier 2027 (SAISON2), un chaque mercredi et chaque samedi. */
 const EPISODES_BRUTS = [
   { n: 1, titre: 'La craie qui ne casse pas', date: '2026-12-05', resume: 'Brume-Haute. Avant le Voyage, Côme et Pernelle se disputent le carnet aux cinq pages. Puis le vent vole le carnet.', scenes: EP1 },
   { n: 2, titre: 'Le canal des lanternes', date: '2026-12-05', resume: 'Sur le canal de Port-Lanterne, les lanternes s’éteignent une à une. Un voleur à plumes, une gardienne de flammes, cent lanternes de craie… et un vieux marin que Côme n’arrive pas à toucher.', scenes: EP2 },
   { n: 3, titre: 'Sous la montagne', date: '2026-12-05', resume: 'Perdu sous la montagne, Côme rencontre Lucie et ses champignons, affronte l’homme qui vole le fer… et ouvre son Territoire pour la première fois.', scenes: EP3 },
-  { n: 4, partie: 1, titre: 'Le dojo des miroirs', date: '2026-12-12', resume: 'À Cristalbourg, le Territoire d’Aldric recouvre le Grand Tableau avant même qu’il s’ouvre. Dix jours d’entraînement, une nuit d’étoiles, et une revanche.', scenes: EP4 },
-  { n: 5, partie: 1, titre: 'La nuit des astres', date: '2026-12-19', resume: 'Haute-Étoile. Les étoiles tombent, et une ombre les ramasse. Isaure Lointaine apprend à Côme qu’un Territoire n’est pas un mur : c’est un ciel.', scenes: EP5 },
-  { n: 6, partie: 1, titre: 'Une minute', date: '2026-12-26', resume: 'Retour au dojo des miroirs. Le Grand Tableau doit tenir une minute face à Aldric. Puis un pont noir de Brumeux.', scenes: EP6 },
-  { n: 7, partie: 1, titre: 'Marée basse', date: '2027-01-02', resume: 'Port-Lanterne est tombé. Côme revient défier le vieux Fergus, celui qu’il n’avait jamais réussi à toucher.', scenes: EP7 },
-  { n: 8, partie: 1, titre: 'Brume-Haute sous la fumée', date: '2027-01-09', resume: 'Le village dort sous la fumée. Pernelle garde la porte depuis huit jours. Et Silas ne se laisse pas toucher.', scenes: EP8 },
-  { n: 9, partie: 1, titre: 'Trois apprentis', date: '2027-01-16', resume: 'Il y a vingt ans, l’atelier avait trois apprentis. Une nuit, un cercle de craie, et une promesse sur un toit.', scenes: EP9 },
-  { n: 10, partie: 1, titre: 'La dernière fumée', date: '2027-01-23', resume: 'L’aube sur Brume-Haute. Tout le village se bat. Côme et Pernelle face à Silas, pour la dernière page de fumée.', scenes: EP10 },
+  { n: 4, partie: 1, titre: 'Le dojo des miroirs', date: '2026-12-05', resume: 'À Cristalbourg, le Territoire d’Aldric recouvre le Grand Tableau avant même qu’il s’ouvre. Dix jours d’entraînement, une nuit d’étoiles, et une revanche.', scenes: EP4 },
+  { n: 5, partie: 1, titre: 'La nuit des astres', date: '2026-12-05', resume: 'Haute-Étoile. Les étoiles tombent, et une ombre les ramasse. Isaure Lointaine apprend à Côme qu’un Territoire n’est pas un mur : c’est un ciel.', scenes: EP5 },
+  { n: 6, partie: 1, titre: 'Une minute', date: '2026-12-05', resume: 'Retour au dojo des miroirs. Le Grand Tableau doit tenir une minute face à Aldric. Puis un pont noir de Brumeux.', scenes: EP6 },
+  { n: 7, partie: 1, titre: 'Marée basse', date: '2026-12-05', resume: 'Port-Lanterne est tombé. Côme revient défier le vieux Fergus, celui qu’il n’avait jamais réussi à toucher.', scenes: EP7 },
+  { n: 8, partie: 1, titre: 'Brume-Haute sous la fumée', date: '2026-12-05', resume: 'Le village dort sous la fumée. Pernelle garde la porte depuis huit jours. Et Silas ne se laisse pas toucher.', scenes: EP8 },
+  { n: 9, partie: 1, titre: 'Trois apprentis', date: '2026-12-05', resume: 'Il y a vingt ans, l’atelier avait trois apprentis. Une nuit, un cercle de craie, et une promesse sur un toit.', scenes: EP9 },
+  { n: 10, partie: 1, titre: 'La dernière fumée', date: '2026-12-05', resume: 'L’aube sur Brume-Haute. Tout le village se bat. Côme et Pernelle face à Silas, pour la dernière page de fumée.', scenes: EP10 },
 ];
 /** Le titre des épisodes annoncés (pas encore là). */
 // (EPISODES, habillés de leur opening et de leur générique, est construit plus bas, après A_VENIR.)
@@ -1322,10 +1322,10 @@ const EPISODES_BRUTS = [
 export const A_VENIR = {
   11: { titre: 'Le chemin d’Ivoire', resume: '12 épisodes. Deux pages encore : Haute-Étoile, puis Ivoire, la cité blanche, et sa Grande Gardienne que personne n’a jamais battue.', saison: 2 },
 };
-/** La saison 1 finit à l'épisode 10 ; la saison 2 commence deux semaines plus tard. */
-export const FIN_SAISON1 = 10, SAISON2 = '2027-02-06', FIN_SAISON2 = 22;
-/** Les films : le film 1 sort le samedi après la saison 1 ; le film final, trois semaines après la saison 2 (épisode 22, le 24/04/2027). */
-export const FILM_1 = '2027-01-30', FILM_FINAL = '2027-05-15';
+/** La saison 1 finit à l'épisode 10 ; la saison 2 commence deux jours après le film 1. */
+export const FIN_SAISON1 = 10, SAISON2 = '2027-01-02', FIN_SAISON2 = 22;
+/** Les films : le film 1 sort le 31 décembre 2026, entre les deux saisons ; le film final, deux semaines après la saison 2 (épisode 22, le 10/02/2027). */
+export const FILM_1 = '2026-12-31', FILM_FINAL = '2027-02-24';
 export const saisonDe = (n) => (n <= FIN_SAISON1 ? 1 : 2);
 export const PREMIER_SAMEDI = '2026-12-12';
 const brut = (n) => EPISODES_BRUTS.find((x) => x.n === n);
@@ -1333,19 +1333,20 @@ const titreDe = (n) => { const x = brut(n) || A_VENIR[n]; return x && `Épisode 
 export const EPISODES = EPISODES_BRUTS.map((ep) => habiller(ep, titreDe(ep.n + 1), brut(ep.n - 1), brut(ep.n + 1)));
 export { PARTIES };
 
-/** La date de sortie de l'épisode n (n ≥ 4 : un samedi par semaine à partir du 12 décembre 2026). */
+/** La date de sortie de l'épisode n (saison 2 : en alternance samedi, mercredi, samedi… à partir de SAISON2). */
 export function dateEpisode(n) {
   const e = EPISODES.find((x) => x.n === n);
   if (e) return e.date;
   const d = new Date(`${n <= FIN_SAISON1 ? PREMIER_SAMEDI : SAISON2}T12:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + 7 * (n <= FIN_SAISON1 ? n - 4 : n - FIN_SAISON1 - 1));
+  const k = n - FIN_SAISON1 - 1;
+  d.setUTCDate(d.getUTCDate() + (n <= FIN_SAISON1 ? 7 * (n - 4) : 7 * Math.floor(k / 2) + (k % 2 ? 4 : 0)));
   return d.toISOString().slice(0, 10);
 }
 /** Un épisode se regarde si sa date est passée et qu'il est écrit. */
 export const episodeDispo = (n, jour) => !!EPISODES.find((x) => x.n === n) && dateEpisode(n) <= jour;
 /** Le prochain épisode attendu : { n, date, titre? }. */
 export function prochainEpisode(jour) {
-  let n = EPISODES.length + 1;   // les épisodes écrits ont déjà leur carte (🔒 tant que leur samedi n'est pas venu)
+  let n = EPISODES.length + 1;   // les épisodes écrits ont déjà leur carte (🔒 tant que leur jour n'est pas venu)
   while (dateEpisode(n) < jour) n += 1;
   return { n, date: dateEpisode(n), ...(A_VENIR[n] || {}) };
 }
@@ -2022,7 +2023,7 @@ const FILM_SCENES = avec(HF, [
     R('ciel', 6, 'SCEAU — La Nuit sans Craie. Une histoire inventée pour INSERT COIN.'),
     R('large', 6, 'Avec Côme Lacraie, Pernelle Origami, Aurèle Nihil et Clarisse Midi.'),
     R('ciel', 6, 'Et Isaure, Aldric, Fergus, Tobias, Rosalind, Lucie, Wilhelmine, Cyprien.'),
-    R('large', 6, 'Les Carnets de Côme continuent : un nouvel épisode chaque samedi, dans le Cinéma.'),
+    R('large', 6, 'Les Carnets de Côme continuent : un nouvel épisode chaque mercredi et chaque samedi, dans le Cinéma.'),
   ], { heros: HX }),
 ]);
 
@@ -2682,7 +2683,7 @@ FILM1_SCENES.push(S(['odile', 'silas'], 'village', [
   D(1, 'face1', 3, 'Je sais.'),
   R('ciel', 7, 'Sur le seuil, Pernelle plie une grue. Avec ses deux mains : la droite tremble encore. La grue tient.'),
 ], { bande: 'odile', heros: H5 }));
-FILM1_SCENES.push(generique('Le Pacte de Fumée', 'Un film des Carnets de Côme', FILM1_SCENES, 'Saison 2 · La Cité d’Ivoire · samedi 6 février 2027', { arene: 'observatoire', duree: 24 }));
+FILM1_SCENES.push(generique('Le Pacte de Fumée', 'Un film des Carnets de Côme', FILM1_SCENES, 'Saison 2 · La Cité d’Ivoire · samedi 2 janvier 2027', { arene: 'observatoire', duree: 24 }));
 // Après le générique : la page étoilée, dans les cendres.
 FILM1_SCENES.push(S(['nihil'], 'caldeira', [
   R('large', 6, 'Le Cratère, la nuit. Dans les cendres, une page couverte de petites étoiles.', { vide: [true, false] }),
@@ -2693,7 +2694,7 @@ FILM1_SCENES.push(S(['nihil'], 'caldeira', [
 export const FILM1 = { id: 'film1', titre: 'Le Pacte de Fumée', date: FILM_1, petit: 'SCEAU · film 1',
   resume: 'À voir après la saison 1. Les Brumeux sans maître ont reçu une page blanche, et elle efface tout ce qu’on écrit dessus. Pour sauver Isaure, Côme doit faire un pacte avec l’homme qui a pris la main de Pernelle : Silas Fumerolle.', scenes: FILM1_SCENES };
 
-/** Les deux films, dans l'ordre de l'histoire. Un film se regarde à partir de son samedi. */
+/** Les deux films, dans l'ordre de l'histoire. Un film se regarde à partir de son jour de sortie. */
 export const FILMS = [FILM1, FILM];
 export const filmDispo = (f, jour) => f.date <= jour;
 
