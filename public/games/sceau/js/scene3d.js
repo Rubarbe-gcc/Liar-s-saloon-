@@ -705,15 +705,16 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [],
     loin.maj(temps, dt);
     if (terrK < 0.5) air(m.arene, fx, Rar, camera.position);
     cielMat.uniforms.temps.value = temps;
-    flashCiel = Math.max(0, flashCiel - dt * 4);
+    flashCiel = Math.min(0.6, Math.max(0, flashCiel - dt * 4));
     cielMat.uniforms.eclat.value = flashCiel * 0.25;
 
     // La caméra.
     const plan = (regieF && regieF(mm, temps, P, Rar)) || cameraCine(mm, P) || camera3e(mm, dt, P);
-    const k = plan.vif ? 1 : 1 - Math.exp(-dt * (mm.territoire && mm.territoire.phase !== 'actif' ? 5 : 7));
+    // plan.colle : la caméra suit le plan sans retard (mouvements rapides des cinématiques : tourbillon, travelling, vertigo).
+    const k = plan.vif || plan.colle ? 1 : 1 - Math.exp(-dt * (mm.territoire && mm.territoire.phase !== 'actif' ? 5 : 7));
     cam.pos.lerp(plan.voulu, k);
-    cam.vise.lerp(plan.vise, plan.vif ? 1 : 1 - Math.exp(-dt * 9));
-    cam.fov = plan.vif ? plan.fov : cam.fov + (plan.fov - cam.fov) * Math.min(1, dt * 4);
+    cam.vise.lerp(plan.vise, plan.vif || plan.colle ? 1 : 1 - Math.exp(-dt * 9));
+    cam.fov = plan.vif || plan.colle ? plan.fov : cam.fov + (plan.fov - cam.fov) * Math.min(1, dt * 4);
     camera.position.copy(cam.pos);
     cam.secousse = Math.max(0, cam.secousse - dt * 2.2);
     if (cam.secousse > 0) {
@@ -753,10 +754,10 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [],
       const v = sommetDome.set(0, Rar * 0.85, 0).project(camera);
       const centre = v.z < 1 && Math.abs(v.x) < 1.6 ? [v.x * 0.5 + 0.5, Math.min(1.2, v.y * 0.5 + 0.5)] : [0.5, 1.1];
       postfx.regler({
-        expo: 1.15 + flashCiel * 0.35, bloom: 0.32 + k * 0.35 + flashCiel * 0.5, seuil: 1.1 - k * 0.2,
-        rayons: 0.06 + k * 0.55, centre, long: 0.5 + k * 0.3, couleurRayons: couleurPost,
+        expo: 1.12 + flashCiel * 0.1, bloom: 0.28 + k * 0.22 + flashCiel * 0.14, seuil: 1.15 - k * 0.12,
+        rayons: 0.04 + k * 0.28, centre, long: 0.5 + k * 0.3, couleurRayons: couleurPost,
         teinte: couleurPost, teinteK: k * 0.22, sat: 1.08 + k * 0.18, contraste: 1.06 + k * 0.12,
-        vignette: 0.22 + k * 0.22 + choc * 0.15, aberr: 0.008 + k * 0.014 + flashCiel * 0.04 + choc * 0.03,
+        vignette: 0.22 + k * 0.22 + choc * 0.15, aberr: 0.002 + k * 0.003 + choc * 0.006,
       });
       postfx.rendre(scene, camera, temps);
     } else renderer.render(scene, camera);
@@ -764,9 +765,9 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [],
 
   function majTerritoire(mm, dt, P) {
     const tr = mm.territoire;
-    const actif = tr && (tr.phase === 'actif' || (tr.phase === 'dome' && tr.t > CINE.dome));
+    const actif = tr && (tr.phase === 'actif' || (tr.phase === 'dome' && (tr.t > CINE.dome || tr.recouvre)));
     const bat = tr && tr.phase === 'bataille';
-    if (tr && (tr.phase === 'dome' || tr.phase === 'actif' || bat)) terrCle = tr.k;
+    if (tr && (tr.phase === 'dome' || tr.phase === 'actif' || bat)) terrCle = tr.recouvre && tr.phase === 'dome' && tr.t < CINE.ferme ? tr.recouvre : tr.k;   // Cinéma : le monde du plus fort recouvre l'autre quand son dôme se ferme
     if (bat && batCle && batCle !== tr.k) { flashCiel = Math.max(flashCiel, 0.7); secouer(0.35); }
     batCle = bat ? tr.k : null;
     const visee = bat ? 0.72 + Math.abs(tr.em - 0.5) * 0.56 : actif ? 1 : 0;
@@ -990,6 +991,7 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [],
         case 'bloque': fx.gerbe(ici, 12, { vitesse: 6, couleur: coul, taille: 0.2, vie: 0.25 }); break;
         case 'renvoi': fx.gerbe(ici, 20, { vitesse: 6, couleur: coul, taille: 0.3, vie: 0.3 }); break;
         case 'esquive': if (persos[e.joueur]) fx.gerbe(ici.clone().setY(1), 10, { vitesse: 4, couleur: '#ffffff', taille: 0.2, vie: 0.25 }); break;
+        case 'arrivee': if (ici) { fx.anneau(ici.clone().setY(0.1), { couleur: coul, rayon: 2.2, duree: 0.6, opacite: 0.9 }); fx.gerbe(ici.clone().setY(0.8), 30, { vitesse: 5, couleur: coul, taille: 0.3, vie: 0.5 }); } break;   // un renfort du Cinéma
         case 'dash': fx.fantome(persos[e.joueur].racine, persos[e.joueur].couleur); fx.gerbe(ici.clone().setY(0.3), 14, { vitesse: 4, couleur: coul, taille: 0.25, vie: 0.35 }); break;
         case 'saut2': fx.anneau(vers3d(e.x, e.y, mm.c[e.joueur].z), { couleur: coul, rayon: 1.4, duree: 0.3 }); break;
         case 'atterrit': fx.gerbe(ici.clone().setY(0.1), 12, { vitesse: 3, couleur: '#8a8496', taille: 0.5, vie: 0.5, alpha: 0.4 }); break;

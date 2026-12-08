@@ -864,18 +864,19 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
   const { EPISODES, FILM, dureeDe, episodeDispo, prochainEpisode, dateEpisode } = await import('../public/shared/sceau/cinema.js');
   const { areneValide } = await import('../public/shared/sceau/arenes.js');
   const { definirHeros, nouveauProfil } = await import('../public/shared/sceau/voyage.js');
-  const CAMS = new Set(['titre', 'large', 'ciel', 'deux', 'jeu', 'face0', 'face1', 'dos0', 'dos1', 'contre0', 'contre1', 'approche0', 'approche1']);
+  const C2 = await import('../public/shared/sceau/cinema.js');
+  const CAMS = new Set(['titre', 'large', 'ciel', 'deux', 'jeu', 'face0', 'face1', 'dos0', 'dos1', 'contre0', 'contre1', 'approche0', 'approche1', 'affrontement', ...['yeux', 'bas', 'tour', 'zenith', 'vertigo', 'crash'].flatMap((k) => [k + 0, k + 1])]);
   assert.ok(EPISODES.length >= 3);
   assert.ok(dureeDe(FILM.scenes) >= 3600, 'le film dure au moins une heure');
   for (const o of [FILM, ...EPISODES]) {
     for (const sc of o.scenes) {
-      for (const id of sc.acteurs) assert.ok(SORCIER[id], `${o.titre} : ${id}`);
+      for (const id of [...C2.distribuer(sc).ids, ...(sc.combat?.avec || []).map((x) => C2.idDe(x.qui))]) assert.ok(SORCIER[id], `${o.titre} : ${id}`);
       assert.ok(areneValide(sc.arene), `${o.titre} : arène ${sc.arene}`);
       for (const p of sc.plans) { assert.ok(CAMS.has(p.cam), `${o.titre} : caméra ${p.cam}`); assert.ok(p.d > 0); assert.ok(p.q === undefined || p.q === 0 || p.q === 1); }
       if (sc.combat) {
         if (sc.combat.heros) { const p = nouveauProfil(); p.equipes = [0, 1, 2, 3].map((i) => sc.combat.heros.sorts?.[i] || null); p.porte = sc.combat.heros.porte || {}; definirHeros(p, sc.combat.heros.terr ?? 0); }
-        const m = creerCombat({ mode: 'duel', sorciers: sc.acteurs, controles: ['ia', 'ia'], niveaux: sc.combat.niveaux, arene: sc.arene, graine: 3, regles: { victoires: 99, ...sc.combat.regles } });
-        m.phase = 'combat';
+        const m = creerCombat({ mode: 'duel', sorciers: C2.distribuer(sc).ids, controles: ['ia', 'ia'], niveaux: sc.combat.niveaux, arene: sc.arene, graine: 3, regles: { victoires: 99, ...sc.combat.regles } });
+        m.phase = 'combat'; C2.renforcer(m, sc);
         for (let i = 0; i < 600; i++) pas(m, [0, 0]);
         assert.notEqual(m.phase, 'fin');
       }
@@ -883,7 +884,8 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
   }
   // Chaque combat filmé suit le scénario : on tombe et on se relève sur place pendant les dialogues, puis la finale (après la dernière
   // réplique) amène le K.O. du perdant (le vainqueur reste debout), un double K.O. ('nul') ou rien ('stop').
-  const { arbitre, debutFinale } = await import('../public/shared/sceau/cinema.js');
+  const { arbitre, debutFinale, rangTerritoire, distribuer, renforcer } = await import('../public/shared/sceau/cinema.js');
+  const { camp } = await import('../public/shared/sceau/combat.js');
   const rates = [], chutes = [];
   for (const o of [FILM, ...EPISODES]) {
     o.scenes.forEach((sc, i) => {
@@ -891,36 +893,47 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
       const g = sc.combat.gagnant, nom = `${o.titre} : scène ${i}`;
       assert.ok(g === 0 || g === 1 || g === 'nul' || g === 'stop', `${nom} sans vainqueur`);
       if (sc.combat.heros) { const p = nouveauProfil(); p.equipes = [0, 1, 2, 3].map((k) => sc.combat.heros.sorts?.[k] || null); p.porte = sc.combat.heros.porte || {}; definirHeros(p, sc.combat.heros.terr ?? 0); }
-      const m = creerCombat({ mode: 'duel', sorciers: sc.acteurs, controles: ['ia', 'ia'], niveaux: sc.combat.niveaux, arene: sc.arene, graine: sc.combat.graine || 11 + i, regles: { victoires: 99, ...sc.combat.regles } });
+      const m = creerCombat({ mode: 'duel', sorciers: distribuer(sc).ids, controles: ['ia', 'ia'], niveaux: sc.combat.niveaux, arene: sc.arene, graine: sc.combat.graine || 11 + i, regles: { victoires: 99, ...sc.combat.regles } });
       m.phase = 'combat'; m.t = 0;
-      const arb = arbitre(m, g);
+      renforcer(m, sc);
+      const arb = arbitre(m, g, sc.combat);
       const iFin = debutFinale(sc);
-      let n = 0, releves = 0;
+      let n = 0, releves = 0, bataille = false, gagneBataille = null;
+      const { intouchable = -1 } = sc.combat, pvI = m.c[intouchable]?.pvMax, ouverts = [];
+      const suivre = () => {
+        const tr = m.territoire;
+        if (tr?.phase === 'bataille' || tr?.phase === 'choc') bataille = true;
+        if (tr?.phase === 'dome' && tr.t === 0) ouverts.push(tr.e);
+        if (pvI) assert.equal(m.c[intouchable].pv, pvI, `${nom} : on ne touche pas l'intouchable`);
+      };
       sc.plans.forEach((p, j) => {
         if (j >= iFin) return;
         if (p.chute !== undefined) { assert.equal(arb.chute(p.chute).length, 1, `${nom} : la chute du scénario`); n++; }
         if (p.eveil !== undefined) m.c[p.eveil].eveil = 36000;
         for (let f = 0; f < p.d * 60; f++) {
-          for (const e of arb.pas(false)) { if (e.type === 'ko') n++; if (e.type === 'releve') releves++; }
+          for (const e of arb.pas(false)) { if (e.type === 'ko' && !e.hors) n++; if (e.type === 'releve') releves++; }
+          suivre();
           assert.equal(m.phase, 'combat', `${nom} : le combat s'arrête avant la finale`);
         }
       });
       chutes.push(`${sc.acteurs.join("-")}:${n}`);
       if (n) assert.ok(releves >= n - 1, `${nom} : ils se relèvent`);
       const fin = dureeDe([{ plans: sc.plans.slice(iFin) }]);
-      for (let f = 0; f < (fin + 60) * 60 && !arb.tombe(); f++) arb.pas(true);
+      for (let f = 0; f < (fin + 60) * 60 && !arb.tombe(); f++) { arb.pas(true); suivre(); }
+      assert.ok(!bataille, `${nom} : pas de Choc ni de bataille au Cinéma`);
+      if (sc.combat.regles?.choc) { const fort = rangTerritoire(sc.acteurs[0], sc.combat.heros) > rangTerritoire(sc.acteurs[1]) ? 0 : 1; assert.ok(ouverts.includes(fort) && ouverts.lastIndexOf(fort) >= ouverts.lastIndexOf(1 - fort), `${nom} : le plus développé recouvre l'autre (${ouverts})`); }
       if (g === 'stop') assert.equal(m.phase, 'combat');
       else if (g === 'nul') assert.ok(arb.tombe() && m.c.every((c) => c.pv <= 0), `${nom} : double K.O.`);
-      else { if (!arb.tombe() || m.c[1 - g].pv > 0) rates.push(nom); assert.ok(m.c[g].pv > 0, `${nom} : le vainqueur est tombé`); }
+      else { if (!arb.tombe() || m.c.some((c) => camp(c) === 1 - g && c.pv > 0)) rates.push(nom); assert.ok(m.c[g].pv > 0, `${nom} : le vainqueur est tombé`); }
     });
   }
   console.log('chutes par combat filmé :', chutes.join(' '));
   assert.deepEqual(rates, [], 'le perdant tombe à la fin de la scène');
   definirHeros(nouveauProfil());
   // Un épisode par samedi après les trois premiers.
-  assert.ok(episodeDispo(1, '2026-12-07') && !episodeDispo(4, '2026-12-20'));
+  assert.ok(episodeDispo(1, '2026-12-07') && !episodeDispo(4, '2026-12-11') && episodeDispo(4, '2026-12-12') && !episodeDispo(5, '2026-12-30'));
   assert.equal(dateEpisode(5), '2026-12-19');
-  assert.equal(prochainEpisode('2026-12-07').n, 4);
+  assert.equal(prochainEpisode('2026-12-07').n, 5);
   // La bataille : celui qui est en retard pousse plus fort (on peut la retourner).
   const m = creerCombat({ sorciers: ['ysolde', 'corentin'], controles: ['humain', 'humain'], graine: 2 });
   m.phase = 'combat';

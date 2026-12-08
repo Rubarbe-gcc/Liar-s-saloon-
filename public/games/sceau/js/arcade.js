@@ -134,7 +134,7 @@ export const RIVAUX = {
 
 /** Le sorcier avec sa seconde tenue (portrait et 3D). */
 export function tenueDe(s, alt) {
-  const t = alt && TENUES[s.id];
+  const t = alt && (typeof alt === 'object' ? alt : TENUES[s.id]);   // (un objet : la tenue des sbires du Cinéma)
   if (!t) return s;
   return { ...s, couleurs: { ...s.couleurs, ...t.couleurs }, dessin: t.dessin };
 }

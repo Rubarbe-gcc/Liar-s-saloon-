@@ -43,7 +43,11 @@ function deciderBase(m, c) {
   if (m.phase !== 'combat' || c.pv <= 0) return 0;
   const a = c.action;
   if (a && a.k === 'signe') return 0;
-  const o = m.c[1 - c.e];
+  const o = m.c.length === 2 ? m.c[1 - c.e] : (() => {   // à plusieurs (Cinéma) : l'ennemi debout le plus proche
+    let best = null, bd = Infinity;
+    for (const x of m.c) { if ((x.camp ?? x.e) === (c.camp ?? c.e) || x.hors || x.renfort > 0) continue; const d = (x.x - c.x) ** 2 + (x.y - c.y) ** 2 + (x.pv > 0 ? 0 : 1e6); if (d < bd) { bd = d; best = x; } }
+    return best || m.c[1 - (c.camp ?? c.e)];
+  })();
   const s = SORCIER[c.id];
   const d = dist2(c.x, c.y, o.x, o.y);
   let k = 0;

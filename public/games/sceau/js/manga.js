@@ -55,7 +55,7 @@ export function creerManga(hote, scene) {
     lignes(force, Math.max(0.1, Math.min(0.9, p.x / w)), Math.max(0.1, Math.min(0.9, p.y / h)), o);
   }
   /** L'image d'impact : n images en négatif, puis en noir et blanc très contrasté. */
-  function impact(n = 3) { imp = Math.max(imp, n); impT = 0; }
+  function impact(n = 3) { imp = Math.max(imp, Math.min(n, 2)); impT = 0; }   // court : plus, ça fatigue les yeux
   function trame(v) { trameV = Math.max(trameV, v); }
 
   /** Une onomatopée qui jaillit à (px, py) en pixels (ou au centre). */
@@ -118,14 +118,14 @@ export function creerManga(hote, scene) {
     L = Math.max(0, L - dt * 1.35);
     if (L > 0.03) {
       gelLignes -= 1;
-      if (gelLignes <= 0) { gelLignes = 2; graine = 1 + Math.floor(Math.random() * 1e6); }
+      if (gelLignes <= 0) { gelLignes = 4; graine = 1 + Math.floor(Math.random() * 1e6); }
       const s = graine;
       const cx = Lx * w, cy = Ly * h, rmax = Math.hypot(w, h);
-      const n = Math.round(70 + 90 * Math.min(1, L));
-      const libre = Math.min(w, h) * (0.42 - 0.22 * Math.min(1, L));   // le trou autour du sujet
-      ctx.fillStyle = Lnoir ? `rgba(8,6,14,${Math.min(0.85, L)})` : hexa(Lc, Math.min(0.75, L * 0.8));
+      const n = Math.round(22 + 26 * Math.min(1, L));
+      const libre = Math.min(w, h) * (0.62 - 0.12 * Math.min(1, L));   // le trou autour du sujet
+      ctx.fillStyle = Lnoir ? `rgba(8,6,14,${Math.min(0.5, L * 0.6)})` : hexa(Lc, Math.min(0.4, L * 0.45));
       for (let i = 0; i < n; i++) {
-        const a = R() * 6.2832, debut = libre * (0.85 + R() * 0.9), larg = 0.004 + R() * 0.012 * (0.5 + L);
+        const a = R() * 6.2832, debut = libre * (0.85 + R() * 0.9), larg = 0.002 + R() * 0.006 * (0.5 + L);
         const ca = Math.cos(a), sa = Math.sin(a);
         ctx.beginPath();
         ctx.moveTo(cx + ca * debut, cy + sa * debut);

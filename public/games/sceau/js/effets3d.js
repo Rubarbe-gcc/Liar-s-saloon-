@@ -144,7 +144,7 @@ export function creerEffets(scene, qualite = 'haute') {
     const L = lumieres[li];
     li = (li + 1) % lumieres.length;
     L.l.position.copy(p); L.l.color.set(couleur); L.l.distance = portee;
-    L.vie = L.max = duree; L.force = force;
+    L.vie = L.max = duree; L.force = Math.min(force, 45);   // au-delà, l'image devient une tache blanche
   }
 
   /* ---------------- Les débris ---------------- */

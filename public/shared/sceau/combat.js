@@ -149,7 +149,32 @@ export function reparerDecor(m) {
 }
 
 const ev = (m, type, o = {}) => { m.evs.push({ type, ...o }); };
-const vivant = (c) => c && c.pv > 0;
+const vivant = (c) => c && c.pv > 0 && !(c.renfort > 0);
+/** Le camp d'un combattant. En duel, camp = e ; au Cinéma, des alliés et des sbires s'ajoutent (ajouter). */
+export const camp = (c) => c.camp ?? c.e;
+const allie = (m, c, e) => camp(c) === camp(m.c[e]);
+/** L'adversaire de c : en duel, l'autre ; à plusieurs, l'ennemi debout le plus proche. */
+function adv(m, c) {
+  if (m.c.length === 2) return m.c[1 - c.e];
+  let best = null, bd = Infinity;
+  for (const o of m.c) {
+    if (camp(o) === camp(c) || o.hors || o.renfort > 0) continue;
+    const d = (o.x - c.x) ** 2 + (o.y - c.y) ** 2 + (o.pv > 0 ? 0 : 1e6);
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best || m.c[1 - camp(c)];
+}
+/** Au Cinéma : un combattant de plus (allié ou sbire). sbire : il reste à terre une fois K.O. (tant qu'un des siens tient debout).
+ *  attente : il arrive en renfort après ce nombre d'images, depuis le bord. */
+export function ajouter(m, id, { camp: cp = 1, niveau = 0, pv = 1, sbire = true, attente = 0, angle = null } = {}) {
+  const e = m.c.length, c = creerSorcier(id, e, 'ia', niveau);
+  c.camp = cp; c.sbire = sbire;
+  c.pvMax = Math.round(c.pvMax * pv); c.pv = c.pvMax;
+  const a = angle ?? (cp === 0 ? -1.2 : 1.2) + (e % 3 - 1) * 0.55, d = attente > 0 ? m.R - 0.8 : 6.5;
+  Object.assign(c, { x: Math.sin(a) * d, y: Math.cos(a) * d * (cp === 0 ? -1 : 1), z: 0, vx: 0, vy: 0, vz: 0, fx: 0, fy: cp === 0 ? 1 : -1, sol: true, renfort: attente, cache: attente > 0 });
+  m.c.push(c);
+  return c;
+}
 const sorcierDe = (c) => (c.kind === 'sorcier' ? SORCIER[c.id] : null);
 const multDe = (c, k, defaut = 1) => (c.kind === 'sorcier' ? SORCIER[c.id].mult[k] ?? defaut : defaut);
 const terrActif = (m) => (m.territoire && m.territoire.phase === 'actif' ? m.territoire : null);
@@ -171,8 +196,8 @@ const VIDE = {};
 export function pas(m, entrees = [0, 0]) {
   m.evs = [];
   m.f += 1;
-  const k = [(entrees[0] | 0) & MASQUE, (entrees[1] | 0) & MASQUE];
-  for (let e = 0; e < 2; e++) {
+  const k = m.c.map((_, e) => e < 2 ? (entrees[e] | 0) & MASQUE : 0);
+  for (let e = 0; e < m.c.length; e++) {
     const c = m.c[e];
     if (c.kind !== 'sorcier') k[e] = 0;
     else if (c.ctrl === 'ia') k[e] = decider(m, c);
@@ -222,8 +247,9 @@ export function pas(m, entrees = [0, 0]) {
   if (m.mode === 'duel' && m.chrono >= m.duree) { finTemps(m); finImage(m, k); return m.evs; }
 
   for (const c of m.c) viser(m, c);
-  for (let e = 0; e < 2; e++) {
+  for (let e = 0; e < m.c.length; e++) {
     const c = m.c[e];
+    if (c.renfort > 0 || c.hors) continue;
     if (m.mode === 'bac' || c.releve > 0) relever(m, c);
     if (c.kind === 'sorcier') controler(m, c, k[e]);
     else if (c.kind === 'boss') boss(m, c);
@@ -231,7 +257,7 @@ export function pas(m, entrees = [0, 0]) {
   }
   for (const c of m.c) physique(m, c, 1);
   separer(m);
-  for (const c of m.c) if (c.kind === 'sorcier') { actions(m, c, k[c.e]); majRuee(m, c); }
+  for (const c of m.c) if (c.kind === 'sorcier' && !(c.renfort > 0) && !c.hors) { actions(m, c, k[c.e]); majRuee(m, c); }
   majProjectiles(m);
   majMines(m);
   majOndes(m);
@@ -249,12 +275,12 @@ export function pas(m, entrees = [0, 0]) {
 }
 
 function finImage(m, k) {
-  for (let e = 0; e < 2; e++) if (m.c[e].kind === 'sorcier') m.c[e].prec = k[e];
+  for (let e = 0; e < m.c.length; e++) if (m.c[e].kind === 'sorcier') m.c[e].prec = k[e];
 }
 
 /** Chacun regarde l'autre. */
 function viser(m, c) {
-  const o = m.c[1 - c.e];
+  const o = adv(m, c);
   if (c.kind === 'mannequin') return;
   if (c.kind === 'boss' && c.action && c.action.k === 'charge' && c.action.t > c.action.armer) return;
   const dx = o.x - c.x, dy = o.y - c.y, d = Math.sqrt(dx * dx + dy * dy);
@@ -305,7 +331,7 @@ function controler(m, c, k) {
   // L'esquive.
   // Le Puits des Étoiles : l'esquive d'Isaure devient un saut d'étoile (vers sa plus vieille mine, sinon dans le dos de l'autre).
   if (appui(T.D) && c.dash >= 1 && possede(m, c) === 'puits') {
-    const o = m.c[1 - c.e];
+    const o = adv(m, c);
     const mi = m.mines.find((x) => x.e === c.e);
     let x, y;
     if (mi) { x = mi.x; y = mi.y; } else {
@@ -436,7 +462,7 @@ function actions(m, c, k) {
   if (c.etourdi > 0 && a.k !== 'signe') { c.action = null; return; }
   switch (a.k) {
     case 'frappe': {
-      const o = m.c[1 - c.e];
+      const o = adv(m, c);
       const d = dist2(c.x, c.y, o.x, o.y);
       if (a.t < a.impact && d > 1.6 + o.r && d < FRAPPE.elan + o.r && c.dashT <= 0) {
         c.vx = c.fx * FRAPPE.vElan; c.vy = c.fy * FRAPPE.vElan;
@@ -472,7 +498,7 @@ function actions(m, c, k) {
 }
 
 function impactFrappe(m, c, a) {
-  const o = m.c[1 - c.e];
+  const o = adv(m, c);
   const i = a.n - 1;
   // Le coup au décor, s'il n'y a personne.
   const px = c.x + c.fx * 1.2, py = c.y + c.fy * 1.2;
@@ -527,7 +553,7 @@ function impactFrappe(m, c, a) {
 /* ------------------------------------------------------------------ */
 
 function gagnerJauge(m, c, n) {
-  if (c.kind !== 'sorcier' || SORCIER[c.id].territoire.ferme) return;
+  if (c.kind !== 'sorcier' || c.e >= 2 || SORCIER[c.id].territoire.ferme) return;   // (au Cinéma, alliés et sbires n'ont pas de Territoire)
   if (m.territoire && m.territoire.e === c.e) return;
   c.jauge = Math.min(100, c.jauge + n * (m.mode === 'bac' ? 4 : 1));
 }
@@ -539,7 +565,8 @@ function gagnerJauge(m, c, n) {
 function toucher(m, src, cible, dg, o = {}) {
   if (!vivant(cible)) return 'rien';
   const imparable = o.imparable || possede(m, src);
-  if (cible.iframe > 0 && !imparable) { ev(m, 'esquive', { joueur: cible.e, x: cible.x, y: cible.y }); return 'esquive'; }
+  // c.intouchable (Cinéma : un sorcier bien au-dessus de l'autre) : il esquive tout, même l'imparable.
+  if ((cible.iframe > 0 && !imparable) || cible.intouchable) { ev(m, 'esquive', { joueur: cible.e, x: cible.x, y: cible.y, coup: o.type, src: src.e }); return 'esquive'; }
   // La garde de Bastien : le coup reçu est rendu (s'il est assez près).
   if (cible.action && cible.action.k === 'garde' && !imparable && !o.echo) {
     const sp = sortDe(cible, cible.action.slot);
@@ -613,17 +640,24 @@ function toucher(m, src, cible, dg, o = {}) {
 function ko(m, cible, src) {
   if (cible.releve > 0 && m.mode !== 'bac') return;   // déjà à terre
   // Le Cinéma : celui que le scénario garde debout tombe, puis se relève sur place (regles.tenir, voir arbitre dans cinema.js).
-  const chute = !!m.regles.tenir?.[cible.e];
+  const tient = !!(m.regles.tenir?.[cible.e] ?? m.regles.tenir?.[camp(cible)]);
+  const reste = m.c.length > 2 && m.c.some((x) => x !== cible && camp(x) === camp(cible) && vivant(x) && !x.hors);
+  if (reste && (cible.sbire || !tient)) {   // à plusieurs : il reste à terre, les siens continuent
+    ev(m, 'ko', { joueur: cible.e, src: src.e, x: cible.x, y: cible.y, hors: true });
+    Object.assign(cible, { pv: 0, hors: true, action: null, salve: null, saigne: null });
+    return;
+  }
+  const chute = tient;
   ev(m, 'ko', { joueur: cible.e, src: src.e, x: cible.x, y: cible.y, chute });
   if (chute) { mettreATerre(m, cible); return; }
   if (m.mode === 'bac') { cible.releve = 90; return; }
   if (m.mode === 'boss') { finir(m, cible.e === 1 ? 0 : 1); return; }
   if (m.phase !== 'combat') return;
-  m.victoires[src.e] += 1;
+  m.victoires[camp(src)] += 1;
   m.phase = 'fin-manche';
   m.t = 0;
   if (m.territoire) { ev(m, 'territoire-fin', { joueur: m.territoire.e }); m.territoire = null; }
-  ev(m, 'fin-manche', { joueur: src.e, n: m.manche, texte: 'ko' });
+  ev(m, 'fin-manche', { joueur: camp(src), n: m.manche, texte: 'ko' });
 }
 
 function finTemps(m) {
@@ -651,7 +685,7 @@ function finir(m, g) {
 
 /** Un rayon : instantané, de la main à l'adversaire. Arrêté par murs et piliers (sauf traverse), il brise ce qui se prépare. */
 function rayon(m, c, sp, reflet = false) {
-  const o = m.c[1 - c.e];
+  const o = adv(m, c);
   if (!vivant(o)) return;
   let x1 = c.x + c.fx * 0.5, y1 = c.y + c.fy * 0.5, z1 = c.z + 1.35;
   if (reflet) { [x1, y1] = pointReflet(m, c); z1 = 1.35; }
@@ -666,7 +700,7 @@ function rayon(m, c, sp, reflet = false) {
     const u = (i / n) * (portee / L);
     const px = x1 + (x2 - x1) * u, py = y1 + (y2 - y1) * u, pz = z1 + (z2 - z1) * u;
     for (const ob of m.decor) if (ob.pv > 0 && pz < ob.h && dist2(px, py, ob.x, ob.y) < ob.r) { obstacle = { ob, decor: true }; break; }
-    if (!obstacle) for (const w of m.murs) if (w.e !== c.e && pz < w.h * Math.min(1, w.t / SORTS.mur.monte) && distMur(w, px, py) < w.ep) { obstacle = { ob: w }; break; }
+    if (!obstacle) for (const w of m.murs) if (!allie(m, c, w.e) && pz < w.h * Math.min(1, w.t / SORTS.mur.monte) && distMur(w, px, py) < w.ep) { obstacle = { ob: w }; break; }
     if (obstacle) fin = u;
   }
   const atteint = !obstacle && L <= sp.portee;
@@ -699,7 +733,7 @@ function rayon(m, c, sp, reflet = false) {
 
 /** Un projectile (ou plusieurs en éventail). charge : de 0 à 1 pour ceux qui se chargent. */
 function projectile(m, c, sp, charge = 0, reflet = false) {
-  const o = m.c[1 - c.e];
+  const o = adv(m, c);
   const s = sorcierDe(c);
   const ch = sp.charge;
   const dg = (ch ? ch.dgMin + (ch.dgMax - ch.dgMin) * charge : sp.dg) * multSort(c) * (reflet ? PASSIFS.miroirs.part : 1);
@@ -733,7 +767,7 @@ function projectile(m, c, sp, charge = 0, reflet = false) {
 }
 
 /** Le point d'où part le reflet d'Aldric : derrière l'adversaire, dans l'arène. */
-function pointReflet(m, c) { return pointDerriere(m, c, m.c[1 - c.e], PASSIFS.miroirs.distance); }
+function pointReflet(m, c) { return pointDerriere(m, c, adv(m, c), PASSIFS.miroirs.distance); }
 
 /** Le point derrière o, vu depuis c, à distance mètres (dans l'arène). */
 function pointDerriere(m, c, o, distance) {
@@ -781,7 +815,7 @@ function souffle(m, c, sp, charge = 0) {
   const dg = (ch ? ch.dgMin + (ch.dgMax - ch.dgMin) * charge : sp.dg) * multSort(c);
   const rond = sp.angle < 0;
   ev(m, 'souffle', { joueur: c.e, nom: sp.look, x: c.x, y: c.y, fx: c.fx, fy: c.fy, n: portee, texte: rond ? 'rond' : '' });
-  const o = m.c[1 - c.e];
+  const o = adv(m, c);
   const dx = o.x - c.x, dy = o.y - c.y, d = Math.sqrt(dx * dx + dy * dy) || 1;
   if (vivant(o) && d < portee + o.r && Math.abs(o.z - c.z) < 2.5 && (rond || (dx * c.fx + dy * c.fy) / d >= sp.angle)) {
     toucher(m, c, o, dg, { type: 'souffle', kbx: (dx / d) * (sp.kb || 0), kby: (dy / d) * (sp.kb || 0), kbz: sp.kbz || 0, etourdi: sp.etourdi || 0, parable: true, interrompt: true });
@@ -796,7 +830,7 @@ function souffle(m, c, sp, charge = 0) {
 
 /** Se déplacer d'un coup : foncer en frappant (ruee), ou apparaître ailleurs. */
 function bond(m, c, sp) {
-  const o = m.c[1 - c.e];
+  const o = adv(m, c);
   c.action = null;
   if (sp.vers === 'ruee') {
     const n = 12;
@@ -832,7 +866,7 @@ function bond(m, c, sp) {
 /** Une petite explosion posée (le bond de braise). */
 function eclatement(m, c, x, y, ex) {
   ev(m, 'explosion', { joueur: c.e, nom: 'braise', x, y, z: 0.6, texte: '' });
-  const o = m.c[1 - c.e];
+  const o = adv(m, c);
   const d = dist2(x, y, o.x, o.y);
   if (vivant(o) && d < ex.rayon + o.r && o.z < 2.5) {
     const L = d || 1;
@@ -845,7 +879,7 @@ function eclatement(m, c, x, y, ex) {
 function majRuee(m, c) {
   if (!c.ruee) return;
   if (c.dashT <= 0) { c.ruee = null; return; }
-  const o = m.c[1 - c.e];
+  const o = adv(m, c);
   if (!c.ruee.fait && vivant(o) && dist2(c.x, c.y, o.x, o.y) < c.r + o.r + 0.6 && Math.abs(o.z - c.z) < 2) {
     c.ruee.fait = true;
     toucher(m, c, o, c.ruee.dg, { type: 'frappe', kbx: c.fx * c.ruee.kb, kby: c.fy * c.ruee.kb, kbz: 3, etourdi: c.ruee.etourdi, parable: true, interrompt: true });
@@ -855,7 +889,7 @@ function majRuee(m, c) {
 
 /** Le fil : tire l'adversaire jusqu'à soi. */
 function attire(m, c, sp) {
-  const o = m.c[1 - c.e];
+  const o = adv(m, c);
   if (!vivant(o)) return;
   const d = dist2(c.x, c.y, o.x, o.y);
   const touche = d <= sp.portee;
@@ -867,7 +901,7 @@ function attire(m, c, sp) {
 
 /** Une flaque qui reste : sous soi, ou sous l'adversaire. */
 function poserZone(m, c, sp) {
-  const o = m.c[1 - c.e];
+  const o = adv(m, c);
   const ici = sp.ou === 'cible' ? o : c;
   const z = { id: nouvelId(m), e: c.e, x: ici.x, y: ici.y, rayon: sp.rayon, vie: sp.vie, vieMax: sp.vie, lent: sp.lent || 0, attire: sp.attire || 0, dg: (sp.dg || 0) * multSort(c), look: sp.look };
   m.zones.push(z);
@@ -878,13 +912,14 @@ function majZones(m) {
   if (!m.zones.length) return;
   for (const z of m.zones) {
     z.vie -= 1;
-    const v = m.c[1 - z.e];
-    if (!vivant(v) || v.z > 1.5) continue;
+    for (const v of m.c) {
+    if (allie(m, v, z.e) || !vivant(v) || v.z > 1.5) continue;
     const dx = z.x - v.x, dy = z.y - v.y, d = Math.sqrt(dx * dx + dy * dy);
     if (d > z.rayon + v.r) continue;
     if (z.dg && z.vie % 30 === 0) toucher(m, m.c[z.e], v, z.dg, { type: 'zone' });
     if (z.lent) { v.lent = Math.max(v.lent, 8); v.lentK = Math.max(v.lent > 8 ? v.lentK : 0, z.lent); }
     if (z.attire && d > 0.3 && v.kind !== 'boss') { v.x += (dx / d) * z.attire / FPS; v.y += (dy / d) * z.attire / FPS; }
+    }
   }
   m.zones = m.zones.filter((z) => z.vie > 0);
 }
@@ -912,7 +947,7 @@ function abimerMur(m, w, dg) {
 
 /** Isaure : un sort ennemi qui passe trop près d'elle se met en orbite. Rend vrai s'il est capturé. */
 function capturer(m, p) {
-  const c = m.c[1 - p.e];
+  const c = adv(m, m.c[p.e]);
   if (!c || c.kind !== 'sorcier' || SORCIER[c.id].passif !== 'orbite' || !vivant(c)) return false;
   if (c.orbite || c.capture > 0 || c.etourdi > 0) return false;
   if (dist2(p.x, p.y, c.x, c.y) > PASSIFS.orbite.rayon || Math.abs(p.z - (c.z + 1.2)) > 2.5) return false;
@@ -926,7 +961,7 @@ function capturer(m, p) {
 function relancer(m, c) {
   const ob = c.orbite;
   c.orbite = null;
-  const o = m.c[1 - c.e];
+  const o = adv(m, c);
   const x = c.x + c.fx * (c.r + 0.5), y = c.y + c.fy * (c.r + 0.5), z = c.z + 1.4;
   const tx = o.x - x, ty = o.y - y, tz = o.z + Math.min(o.h * 0.55, 3) - z;
   const L = Math.sqrt(tx * tx + ty * ty + tz * tz) || 1;
@@ -965,7 +1000,7 @@ function majProjectiles(m) {
       p.vx = (tx / D) * p.v; p.vy = (ty / D) * p.v; p.vz = (tz / D) * p.v;
     }
     let fini = false;
-    const cible = m.c[1 - p.e];
+    const cible = adv(m, m.c[p.e]);
     const sienne = possede(m, m.c[p.e]);
     const guide = p.chute ? 0 : sienne ? 0.3 : p.guide;
     if (guide > 0 && vivant(cible)) {
@@ -980,7 +1015,7 @@ function majProjectiles(m) {
       p.x += (p.vx / FPS) / 2; p.y += (p.vy / FPS) / 2; p.z += (p.vz / FPS) / 2;
       // Les combattants (le lanceur aussi, si son projectile lui est renvoyé : il n'est plus à lui).
       for (const c of m.c) {
-        if (c.e === p.e || !vivant(c)) continue;
+        if (allie(m, c, p.e) || !vivant(c)) continue;
         if (dist2(p.x, p.y, c.x, c.y) < p.r + c.r && p.z > c.z - p.r && p.z < c.z + c.h + p.r) {
           fini = impactProj(m, p, c);
           break;
@@ -996,7 +1031,7 @@ function majProjectiles(m) {
       }
       if (fini) break;
       if (!rebond) for (const w of m.murs) {
-        if (w.e !== p.e && p.z < w.h * Math.min(1, w.t / SORTS.mur.monte) && distMur(w, p.x, p.y) < w.ep + p.r) {
+        if (!allie(m, m.c[w.e], p.e) && p.z < w.h * Math.min(1, w.t / SORTS.mur.monte) && distMur(w, p.x, p.y) < w.ep + p.r) {
           // Le mur miroir d'Aldric : le projectile ennemi repart vers son lanceur.
           if (w.renvoie && p.e !== w.e) {
             const cote = ((p.x - w.x) * -w.uy + (p.y - w.y) * w.ux) >= 0 ? 1 : -1;
@@ -1064,7 +1099,7 @@ function exploser(m, p, deja) {
   if (!p.ex) return;
   const src = m.c[p.e];
   for (const c of m.c) {
-    if (c === deja || c.e === p.e || !vivant(c)) continue;
+    if (c === deja || allie(m, c, p.e) || !vivant(c)) continue;
     const d = dist2(p.x, p.y, c.x, c.y) - c.r;
     if (d < p.ex && Math.abs(c.z - p.z) < 2.5) toucher(m, src, c, p.dg * 0.5 * (1 - d / (p.ex * 2)), { type: 'souffle', kbx: 0, kby: 0, kbz: 3 });
   }
@@ -1080,7 +1115,7 @@ function majMines(m) {
     let boum = false;
     if (mi.arme <= 0) {
       for (const c of m.c) {
-        if (c.e === mi.e || !vivant(c)) continue;
+        if (allie(m, c, mi.e) || !vivant(c)) continue;
         if (dist2(mi.x, mi.y, c.x, c.y) < (mi.rayon || SORTS.mine.rayon) + c.r && c.z < 1.2) {
           toucher(m, m.c[mi.e], c, mi.dg, { type: 'mine', kbz: mi.kbz ?? 7, etourdi: mi.etourdi ?? 20, interrompt: true });
           boum = true;
@@ -1115,10 +1150,11 @@ function majMurs(m) {
     w.t += 1; w.vie -= 1;
     // Au contact : le mur de flammes brûle, le mur de glace ralentit.
     if (!w.brule && !w.lent) continue;
-    const v = m.c[1 - w.e];
-    if (!vivant(v) || v.z >= w.h || distMur(w, v.x, v.y) > w.ep + v.r + 0.35) continue;
-    if (w.lent) { v.lent = Math.max(v.lent, w.lent); v.lentK = Math.max(v.lentK, 0.4); }
-    if (w.brule && m.tj % 15 === 0) toucher(m, m.c[w.e], v, w.brule, { type: 'brule', echo: true });
+    for (const v of m.c) {
+      if (allie(m, v, w.e) || !vivant(v) || v.z >= w.h || distMur(w, v.x, v.y) > w.ep + v.r + 0.35) continue;
+      if (w.lent) { v.lent = Math.max(v.lent, w.lent); v.lentK = Math.max(v.lentK, 0.4); }
+      if (w.brule && m.tj % 15 === 0) toucher(m, m.c[w.e], v, w.brule, { type: 'brule', echo: true });
+    }
   }
   const fins = m.murs.filter((w) => w.vie <= 0);
   for (const w of fins) ev(m, 'mur-brise', { n: w.id, x: w.x, y: w.y });
@@ -1185,6 +1221,11 @@ function separer(m) {
 }
 
 function chronos(m, c) {
+  if (c.renfort > 0) {   // un renfort : il apparaît au bord de l'arène
+    if (m.phase !== 'combat' || --c.renfort > 0) return;
+    c.cache = false;
+    ev(m, 'arrivee', { joueur: c.e, x: c.x, y: c.y });
+  }
   if (c.iframe > 0) c.iframe -= 1;
   if (c.bataT > 0) c.bataT -= 1;
   if (c.etourdi > 0) c.etourdi -= 1;
@@ -1618,11 +1659,14 @@ function majOndes(m) {
   if (!m.ondes.length) return;
   for (const o of m.ondes) {
     o.r += o.v / FPS;
-    const src = m.c[o.e ?? 1], p = m.c[1 - (o.e ?? 1)];
-    if (!o.touche && vivant(p) && p.z < 0.35 && Math.abs(dist2(o.x, o.y, p.x, p.y) - o.r) < 0.7) {
-      o.touche = true;
+    const src = m.c[o.e ?? 1];
+    for (const p of m.c.length === 2 ? [m.c[1 - (o.e ?? 1)]] : m.c.filter((x) => !allie(m, x, o.e ?? 1))) {
+    o.deja ??= [];
+    if (!o.touche && !o.deja.includes(p.e) && vivant(p) && p.z < 0.35 && Math.abs(dist2(o.x, o.y, p.x, p.y) - o.r) < 0.7) {
+      if (m.c.length === 2) o.touche = true; else o.deja.push(p.e);
       const dx = p.x - o.x, dy = p.y - o.y, L = Math.sqrt(dx * dx + dy * dy) || 1;
       toucher(m, src, p, o.dg, { type: src.kind === 'boss' ? 'boss' : 'onde', kbx: (dx / L) * 7, kby: (dy / L) * 7, kbz: o.kbz ?? 6, etourdi: o.etourdi ?? 18, interrompt: true });
+    }
     }
     for (const ob of m.decor) if (ob.pv > 0 && Math.abs(dist2(o.x, o.y, ob.x, ob.y) - o.r) < 0.5) abimerDecor(m, ob, 3, o.e ?? 1);
   }

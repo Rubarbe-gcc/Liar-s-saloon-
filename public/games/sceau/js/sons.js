@@ -37,6 +37,8 @@ const t0 = () => ctx.currentTime;
 
 /** Pour les cris enregistrés (cris.js) : le contexte, et jouer un tampon décodé. */
 export const contexte = () => ctx;
+/** La sortie générale (la musique du Cinéma s'y branche). */
+export const sortie = () => maitre;
 export function tampon(buf, { v = 0.6, vitesse = 1, pan = 0 } = {}) {
   if (!ctx || !buf) return;
   const s = ctx.createBufferSource(); s.buffer = buf; s.playbackRate.value = vitesse;
