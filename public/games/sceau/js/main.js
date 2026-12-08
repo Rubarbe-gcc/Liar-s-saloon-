@@ -19,12 +19,8 @@ import * as net from './enligne.js';
 import { creerApercu } from './apercu3d.js';
 import { creerApercuArene } from './apercu-arene.js';
 import { TENUES, FINS, RIVAUX, tenueDe, tenuesDebloquees, cheminsAccomplis, tousAccomplis, accomplir, creerChemin, estLibre, sorciersLibres } from './arcade.js';
-import { jouerScenes } from './cinematique.js';
-import { definirHeros, nouveauProfil } from '../../../shared/sceau/voyage.js';
 import { creerManga } from './manga.js';
-import { initCinema, ouvrirCinema, regarder as regarderFilm, majOnglet, cinemaEnCours } from './cinema-ui.js';
 import { portrait } from './portrait.js';
-import { bruitsFilm, sonCine } from './bruits-cine.js';
 import * as succes from '../../../shared/succes.js';
 import * as voix from './voix.js';
 import { crisDe } from './cris.js';
@@ -40,7 +36,6 @@ function aller(nom) {
   for (const s of document.querySelectorAll('.ecran')) s.classList.toggle('actif', s.id === `s-${nom}`);
   ecran = nom;
   document.querySelector('.fond').classList.toggle('cache', nom === 'match');
-  document.getElementById('b-cinema')?.classList.toggle('cache', nom === 'match' || nom === 'cinema');
 }
 
 /* ------------------------------------------------------------------ */
@@ -973,7 +968,6 @@ function majMenu() {
 }
 
 $('b-duel').addEventListener('click', () => { son.reveiller(); ouvrirChoix('duel'); });
-initCinema({ aller, jouerScenes, conf, son, portrait, SORCIER, sonner: sonCine, bruits: bruitsFilm, restaurer: () => definirHeros(nouveauProfil()), ecran: () => ecran });
 $('b-boss').addEventListener('click', () => { son.reveiller(); ouvrirChoix('boss'); });
 $('b-arcade').addEventListener('click', () => { son.reveiller(); ouvrirChoix('arcade'); });
 $('b-bac').addEventListener('click', () => { son.reveiller(); ouvrirChoix('bac'); });
@@ -1002,7 +996,6 @@ if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
     get chemin() { return chemin; },
     set chemin(v) { chemin = v; },
     lancer: (o) => lancerCombat(o),
-    cinema: { ouvrir: () => ouvrirCinema('menu'), regarder: (id, n = 0) => regarderFilm(id, n), get lecteur() { return cinemaEnCours(); }, maj: majOnglet },
     avancer(s = 1) { let t = P?.dernier ?? performance.now(); for (let k = 0; k < s * 60 && P; k++) { t += 1000 / 60; boucle(t); cancelAnimationFrame(raf); } },
     reprendre() { cancelAnimationFrame(raf); if (P) { P.dernier = performance.now(); raf = requestAnimationFrame(boucle); } },
   };

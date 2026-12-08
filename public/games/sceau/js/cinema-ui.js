@@ -1,6 +1,6 @@
 /**
  * SCEAU — l'écran Cinéma : les deux films (« Le Pacte de Fumée » après la saison 1, « La Nuit sans Craie » après la saison 2) et la série « Les Carnets de Côme » (un épisode chaque samedi).
- * Onglet 🎬 en bas à droite des menus. Sauvegarde `sceau.cinema` = { vus: { film1, film, ep1… }, reprise: { film: n° de scène } }.
+ * Depuis v256, il ne vit plus que dans l'appli GRAND ÉCRAN (plus d'onglet dans SCEAU). Sauvegarde `sceau.cinema` = { vus: { film1, film, ep1… }, reprise: { film: n° de scène } }.
  */
 
 import { EPISODES, FILMS, filmDispo, baDispo, bandeAnnonceFilm, dureeDe, avancee, episodeDispo, prochainEpisode, dateEpisode, FIN_SAISON1, SAISON2, classementVivant, NIVEAUX_MAITRISE, SBIRES, idDe } from '../../../shared/sceau/cinema.js';
