@@ -1,9 +1,10 @@
 /**
  * SCEAU — joue les voix enregistrées du Cinéma (voix-cine/<cle>.mp3, faites par
- * scripts/sceau-voix-gemini.mjs). Une réplique sans fichier reste en texte seul.
+ * scripts/sceau-voix-piper.mjs). Une réplique sans fichier reste en texte seul.
  */
 
 import * as S from './sons.js';
+import { baisser } from './musique.js';
 import { cleVoix, parleur } from '../../../shared/sceau/voixcine.js';
 
 const DOSSIER = new URL('../voix-cine/', import.meta.url);
@@ -56,6 +57,7 @@ export function prevoir(scenes, iScene, iPlan, n = 4) {
 export function taire() {
   if (enCours?.src) { try { enCours.src.stop(); } catch { /* déjà fini */ } }
   enCours = null;
+  baisser(false);
 }
 
 /**
@@ -72,7 +74,8 @@ export function dire(scene, plan) {
   listeLue.then(() => (liste.has(cle) ? tampon(cle) : null)).then((buf) => {
     if (enCours !== v) return;
     if (!buf) { v.pret = true; return; }
-    v.src = S.tampon(buf, { v: 1.1 });
+    v.src = S.tampon(buf, { v: 1.8 });
+    if (v.src) { baisser(true); v.src.onended = () => { if (enCours === v) baisser(false); }; }
     v.debut = performance.now();
     v.duree = buf.duration;
     v.pret = true;

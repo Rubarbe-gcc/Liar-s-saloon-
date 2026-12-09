@@ -150,6 +150,15 @@ export function jouer(k) {
   tic();
 }
 
+/** Baisse la musique pendant qu'un personnage parle (on = true), puis la remonte. */
+export function baisser(on) {
+  const ctx = S.contexte();
+  if (!cour || !ctx) return;
+  const vol = (THEMES[cour.k].vol ?? 0.9) * (on ? 0.3 : 1);
+  cour.sortie.gain.cancelScheduledValues(ctx.currentTime);
+  cour.sortie.gain.setTargetAtTime(vol, ctx.currentTime, on ? 0.08 : 0.4);
+}
+
 /** Coupe la musique en fondu. */
 export function arreter() {
   if (!cour) return;

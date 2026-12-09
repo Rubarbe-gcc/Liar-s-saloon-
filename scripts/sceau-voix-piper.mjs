@@ -65,6 +65,20 @@ function piper(voix, ls, lignes) {
   });
 }
 
+/** Un filtre (biquad, formules RBJ) appliqué sur place. gain en dB pour la cloche et le plateau. */
+function filtre(x, taux, type, f, q, gain = 0) {
+  const w = (2 * Math.PI * f) / taux, cs = Math.cos(w), al = Math.sin(w) / (2 * q), A = 10 ** (gain / 40);
+  let b0, b1, b2, a0, a1, a2;
+  if (type === 'passeHaut') { b0 = (1 + cs) / 2; b1 = -(1 + cs); b2 = b0; a0 = 1 + al; a1 = -2 * cs; a2 = 1 - al; }
+  else if (type === 'cloche') { b0 = 1 + al * A; b1 = -2 * cs; b2 = 1 - al * A; a0 = 1 + al / A; a1 = -2 * cs; a2 = 1 - al / A; }
+  else { const r = 2 * Math.sqrt(A) * al; b0 = A * ((A + 1) + (A - 1) * cs + r); b1 = -2 * A * ((A - 1) + (A + 1) * cs); b2 = A * ((A + 1) + (A - 1) * cs - r); a0 = (A + 1) - (A - 1) * cs + r; a1 = 2 * ((A - 1) - (A + 1) * cs); a2 = (A + 1) - (A - 1) * cs - r; }
+  let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+  for (let i = 0; i < x.length; i++) {
+    const y = (b0 * x[i] + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2) / a0;
+    x2 = x1; x1 = x[i]; y2 = y1; y1 = y; x[i] = y;
+  }
+}
+
 /** WAV de Piper → MP3, volume égalisé (toutes les voix au même niveau), silences du bout rognés. */
 function enMp3(wav) {
   let p = 12, taux = 22050, data = null;
@@ -81,12 +95,17 @@ function enMp3(wav) {
   while (a < b && Math.abs(x[a]) < seuil) a++;
   while (b > a && Math.abs(x[b]) < seuil) b--;
   x = x.subarray(Math.max(0, a - Math.round(taux * 0.05)), Math.min(x.length, b + Math.round(taux * 0.12)));
-  let e = 0, pic = 0, n = 0;
-  for (const v of x) { if (Math.abs(v) > 0.02) { e += v * v; n++; } pic = Math.max(pic, Math.abs(v)); }
-  const rms = Math.sqrt(e / Math.max(1, n));
-  const g = Math.min(0.12 / Math.max(rms, 1e-4), 0.95 / Math.max(pic, 1e-4));
+  // Plus net : on coupe le grave qui empâte (< 110 Hz) et on pousse la zone des consonnes (2,5-5 kHz).
+  x = Float32Array.from(x);
+  filtre(x, taux, 'passeHaut', 110, 0.7);
+  filtre(x, taux, 'cloche', 3200, 1, 6);
+  filtre(x, taux, 'plateauAigu', 6000, 0.7, 3);
+  let e = 0, n = 0;
+  for (const v of x) if (Math.abs(v) > 0.02) { e += v * v; n++; }
+  const g = 0.17 / Math.max(Math.sqrt(e / Math.max(1, n)), 1e-4);
+  // Plus fort : le niveau moyen monte, les pointes sont arrondies (pas de saturation).
   const pcm = new Int16Array(x.length);
-  for (let i = 0; i < x.length; i++) pcm[i] = Math.max(-32767, Math.min(32767, Math.round(x[i] * g * 32767)));
+  for (let i = 0; i < x.length; i++) pcm[i] = Math.round(Math.tanh(x[i] * g) * 0.97 * 32767);
   const enc = new Mp3Encoder(1, taux, 56), out = [];
   for (let i = 0; i < pcm.length; i += 1152) { const m = enc.encodeBuffer(pcm.subarray(i, i + 1152)); if (m.length) out.push(Buffer.from(m)); }
   const f = enc.flush(); if (f.length) out.push(Buffer.from(f));
