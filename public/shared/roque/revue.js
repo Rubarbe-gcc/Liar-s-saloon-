@@ -29,6 +29,19 @@ export function chances(cp) {
   return 1 / (1 + Math.pow(10, -cp / 400));
 }
 
+/** Le score en centièmes, un mat compté comme un énorme avantage. */
+const CP_MAX = 2500;
+const enCp = (s) => Math.max(-CP_MAX, Math.min(CP_MAX, s));
+
+/**
+ * Ce que coûte un coup (0 à 1). Les chances de gain seules ne voient plus rien
+ * quand la partie est déjà jouée (à +15, rendre une tour ne change presque pas
+ * les chances) : on y ajoute la perte en matériel, 200 centièmes = 0,1.
+ */
+export function cout(avant, apres) {
+  return Math.max(0, chances(avant) - chances(apres), (enCp(avant) - enCp(apres)) / 2000);
+}
+
 export function noter(perte, estMeilleur) {
   if (estMeilleur || perte < 0.02) return 'excellent';
   if (perte < 0.06) return 'bon';
@@ -77,10 +90,8 @@ export function analyserPartie(partie, o = {}) {
   const bilan = [0, 1].map(() => ({ excellent: 0, bon: 0, imprecision: 0, erreur: 0, gaffe: 0, precision: 0, n: 0 }));
   for (let i = 0; i < evals.length - 1; i++) {
     const qui = positions[i];
-    const avant = chances(evals[i]);
     // Le coup joué, cherché à la même profondeur que le meilleur (sinon : la position suivante).
-    const apres = chances(joues[i] ?? -evals[i + 1]);
-    const perte = Math.max(0, avant - apres);
+    const perte = cout(evals[i], joues[i] ?? -evals[i + 1]);
     const joue = partie.coups[i];
     const best = meilleurs[i];
     const estMeilleur = !!best && best.uci === joue;

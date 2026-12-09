@@ -372,3 +372,10 @@ test('en ligne : le séisme tiré par le serveur, la graine du client refusée',
   assert.equal(Pt.coups.length, 1);
   serveur.vider();
 });
+
+test('analyse : une dame donnée reste une gaffe même dans une partie déjà gagnée', () => {
+  const A = analyserPartie({ depart: '3rk3/8/8/8/8/8/1P6/QQ2K2R w - - 0 1', coups: ['a1a8', 'd8a8', 'h1h8', 'a8h8'], variante: 'classique' }, { prof: 4 });
+  assert.equal(A.coups[0].note, 'gaffe');
+  assert.equal(A.coups[2].note, 'gaffe');
+  assert.ok(A.bilan[P.BLANC].precision < 50);
+});
