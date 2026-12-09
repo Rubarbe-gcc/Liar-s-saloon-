@@ -88,7 +88,7 @@ function texRond(couleur) {
 /**
  * Crée la scène dans `hote`.
  * @param {HTMLElement} hote
- * @param {{ stade: string, equipes: [object, object], kits: [object, object], qualite?: string }} o
+ * @param {{ stade: string, equipes: [object, object], kits: [object, object], qualite?: string, joueur?: Function }} o (joueur : une autre fabrique de joueurs, ex. celle de VESTIAIRE)
  */
 export function creerRendu(hote, o) {
   const q = o.qualite || qualite();
@@ -111,7 +111,7 @@ export function creerRendu(hote, o) {
   for (let e = 0; e < 2; e++) {
     for (let i = 0; i < 5; i++) {
       const j = o.equipes[e].joueurs[i];
-      const f = creerJoueur({ kit: o.kits[e], numero: j.numero, nom: j.nom, gardien: i === 0 ? o.equipes[e].gardien : null });
+      const f = (o.joueur || creerJoueur)({ kit: o.kits[e], numero: j.numero, nom: j.nom, gardien: i === 0 ? o.equipes[e].gardien : null, look: j.look });
       f.racine.scale.setScalar(1.12);
       f.ombre = ombre(1.3);
       scene.add(f.racine, f.ombre);

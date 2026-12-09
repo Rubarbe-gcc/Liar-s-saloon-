@@ -4,12 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0b0712">
-<meta name="description" content="GRAND ÉCRAN — l'appli des films et des séries d'INSERT COIN : Les Carnets de Côme, Le Pacte de Fumée, La Nuit sans Craie.">
+<meta name="description" content="GRAND ÉCRAN — l'appli des films et des séries d'INSERT COIN : Les Carnets de Côme, Le Pacte de Fumée, La Nuit sans Craie, Vestiaire.">
 <title>Grand Écran · films et séries</title>
 <link rel="icon" href="/games/grand-ecran/icons/icon.svg" type="image/svg+xml">
 <link rel="manifest" href="/games/grand-ecran/manifest.webmanifest">
 <link rel="stylesheet" href="/games/sceau/css/sceau.css">
 <link rel="stylesheet" href="/games/grand-ecran/css/grand-ecran.css">
+<link rel="stylesheet" href="/games/grand-ecran/css/vestiaire.css">
 <script src="/maj.js" defer></script>
 </head>
 <body>
@@ -42,6 +43,18 @@
     <details class="cclass"><summary>🏆 Classement de puissance</summary><div id="cinema-classement"></div></details>
     <h3 class="ctitre">Les Carnets de Côme <small>· la série · un nouvel épisode chaque mercredi et chaque samedi</small></h3>
     <div class="ceps" id="cinema-episodes"></div>
+  </div>
+</section>
+
+<!-- ============================ VESTIAIRE (la série de foot) ============================ -->
+<section class="ecran" id="s-vestiaire">
+  <header class="barre-haut"><button class="rond" id="vs-retour" aria-label="Retour">‹</button><h2>⚽ Vestiaire</h2></header>
+  <div class="page">
+    <div class="vs-salle-aff"><div class="vs-salle-visage" id="vs-aff-visage"></div><small style="color:#ffd400;letter-spacing:.14em">SÉRIE · PLEIN STADE</small><b>VESTIAIRE</b><p>La ville ferme ses cinq clubs et n’en garde qu’un. Vingt-cinq joueurs, cinq maillots, un Classement : après chaque match, les derniers ne joueront plus jamais. Isaac Morel, le 9 qui n’a jamais tiré au but, commence dernier.</p></div>
+    <div class="vs-saisons" id="vs-saisons"></div>
+    <p class="vs-saison-resume" id="vs-saison-resume"></p>
+    <h3 class="ctitre">Épisodes <small>· la saison 1 en entier, puis un épisode chaque vendredi</small></h3>
+    <div class="vs-eps" id="vs-episodes"></div>
   </div>
 </section>
 

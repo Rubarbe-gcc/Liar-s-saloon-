@@ -14,6 +14,7 @@ import { portrait } from '../../sceau/js/portrait.js';
 import { bruitsFilm, sonCine } from '../../sceau/js/bruits-cine.js';
 import { SORCIER } from '../../../shared/sceau/sorciers.js';
 import { definirHeros, nouveauProfil } from '../../../shared/sceau/voyage.js';
+import { initVestiaire, etatVestiaire } from '../vestiaire/salle.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -36,6 +37,7 @@ $('ge-qualite').addEventListener('change', (e) => {
 });
 
 /* ---------------- Le catalogue ---------------- */
+let salleVestiaire = null;
 const CATALOGUE = [
   {
     id: 'carnets', genre: 'Série', univers: 'SCEAU', titre: 'Les Carnets de Côme',
@@ -51,6 +53,13 @@ const CATALOGUE = [
         progres: e.sortis ? e.vus / e.sortis : 0,
       };
     },
+  },
+  {
+    id: 'vestiaire', genre: 'Série', univers: 'PLEIN STADE', titre: 'Vestiaire',
+    resume: 'Vingt-cinq joueurs, cinq maillots, un Classement : après chaque match, les derniers ne joueront plus jamais. Isaac, le 9 qui n’a jamais tiré au but, commence dernier.',
+    affiche: 'repeating-conic-gradient(from 0deg at 70% 40%,#0d1330 0 4deg,#1b2a5c 4deg 8deg)',
+    ouvrir: () => salleVestiaire.ouvrir(),
+    etat: etatVestiaire,
   },
 ];
 
@@ -86,5 +95,6 @@ initCinema({
   restaurer: () => definirHeros(nouveauProfil()),
   ecran: () => ecran,
 });
+salleVestiaire = initVestiaire({ aller, conf, sonner: sonCine });
 majOnglet();
 rendreAccueil();

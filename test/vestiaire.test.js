@@ -1,0 +1,53 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { EPISODES, SAISONS, equipesDuMatch, episodeDispo } from '../public/shared/vestiaire/serie.js';
+import { CLUBS, PERSOS, preterClubs } from '../public/shared/vestiaire/clubs.js';
+import { choregraphie, FRAPPES, ISSUES } from '../public/shared/vestiaire/chore.js';
+import { EQUIPE } from '../public/shared/foot/equipes.js';
+import { creerMatch, pas } from '../public/shared/foot/match.js';
+
+const tousJoueurs = new Set(Object.values(CLUBS).flatMap((c) => c.joueurs.map((j) => j.cle)));
+
+test('3 saisons de 12 épisodes, la saison 1 sortie d’un coup puis un vendredi par semaine', () => {
+  assert.equal(SAISONS.length, 3);
+  for (const S of SAISONS) assert.equal(S.episodes.length, 12, S.titre);
+  assert.ok(EPISODES.filter((e) => e.s === 1).every((e) => e.date === '2026-12-09'));
+  const suite = EPISODES.filter((e) => e.s > 1);
+  suite.forEach((e, k) => {
+    assert.equal(new Date(`${e.date}T12:00:00Z`).getUTCDay(), 5, `${e.id} un vendredi`);
+    if (k) assert.equal((new Date(e.date) - new Date(suite[k - 1].date)) / 864e5, 7);
+  });
+  assert.equal(suite[0].date, '2026-12-11');
+  assert.ok(episodeDispo(EPISODES[0], '2026-12-09') && !episodeDispo(suite[0], '2026-12-10'));
+});
+
+test('chaque case, chaque classement et chaque action ne parle que de personnages et de joueurs connus', () => {
+  for (const e of EPISODES) for (const sc of e.scenes) for (const p of sc.plans) {
+    const ou = `S${e.s}E${e.n} ${e.titre}`;
+    if (Array.isArray(p)) { assert.ok(p[0] === '' || PERSOS[p[0]], `${ou} : ${p[0]}`); assert.equal(typeof p[2], 'string'); continue; }
+    if (p.classement) { for (const l of p.classement) assert.ok(tousJoueurs.has(l[1]), `${ou} : classement ${l[1]}`); continue; }
+    if (!p.a) continue;
+    assert.ok(sc.match, `${ou} : action hors match`);
+    const eqs = equipesDuMatch(sc);
+    for (const k of eqs) assert.ok(CLUBS[k], `${ou} : club ${k}`);
+    const eff = eqs.map((k) => CLUBS[k].joueurs.map((j) => j.cle));
+    for (const cle of [p.qui, p.passeur, p.par, p.gardien, ...(p.dribble || []), ...(p.seuls || [])].filter(Boolean)) {
+      assert.ok(eff[0].includes(cle) || eff[1].includes(cle), `${ou} : ${cle} n’est pas dans ${eqs}`);
+    }
+    if (p.frappe) assert.ok(FRAPPES.includes(p.frappe), `${ou} : frappe ${p.frappe}`);
+    if (p.issue) assert.ok(ISSUES.includes(p.issue), `${ou} : issue ${p.issue}`);
+    const ch = choregraphie(p, eff);
+    assert.ok(ch.duree > 0 && ch.duree < 30, `${ou} : durée`);
+    for (let t = 0; t <= ch.duree; t += 0.25) { const v = ch.etat(t); assert.equal(v.joueurs.length, 10); assert.ok(Number.isFinite(v.ballon.x), `${ou} : ballon à ${t}`); }
+    if (p.vision) assert.ok(ch.marques.some((m) => m.type === 'vision'), `${ou} : pas de moment de vision`);
+  }
+});
+
+test('les clubs de la série jouent dans le moteur de PLEIN STADE', () => {
+  preterClubs(EQUIPE);
+  for (const c of Object.values(CLUBS)) {
+    assert.equal(c.joueurs.length, 5, c.nom);
+    const m = creerMatch({ equipes: [c.id, CLUBS.quairouge.id], graine: 7, minutes: 1, controles: ['ia', 'ia'], niveaux: [2, 2] });
+    for (let k = 0; k < 600; k++) pas(m);
+  }
+});
