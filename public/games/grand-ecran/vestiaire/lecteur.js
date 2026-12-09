@@ -239,7 +239,8 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     const p = PERSOS[qui];
     const pense = /^\(.*\)$/.test(texte);
     const txt = pense ? texte.slice(1, -1) : texte;
-    const cadre = o.has('yeux') ? 'yeux' : o.has('gros') ? 'gros' : 'buste';
+    // Dans le petit rond des sous-titres, toujours le visage entier (le gros plan sur les yeux n'y tient pas).
+    const cadre = surMatch ? 'gros' : o.has('yeux') ? 'yeux' : o.has('gros') ? 'gros' : 'buste';
     const k = el('div', `vs-case lieu-${lieu} cadre-${cadre}${o.has('choc') ? ' choc' : ''}${o.has('vitesse') ? ' vitesse' : ''}${o.has('noir') ? ' noir' : ''}${o.has('sfx') ? ' sfx' : ''}${!p ? ' recit' : ''}${ex === 'ego' ? ' ego' : ''}${nCases % 2 === 0 ? ' inverse' : ''}`);
     if (p) k.style.setProperty('--accent', p.accent);
     const tenue = tenueDe(qui, nousCourant);
@@ -479,8 +480,8 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
         let dx = p.dx || 0, dy = p.dy || 0;
         const n = Math.hypot(dx, dy);
         if (n < 0.01) { dx = -Math.sign(p.x) || 1; dy = 0; } else { dx /= n; dy /= n; }
-        const cote = 1.1 + Math.sin(tc * 0.35) * 0.5, rec = 3.3 - Math.min(0.7, tc * 0.08);
-        R.cadrer([p.x + dx * rec - dy * cote, p.y + dy * rec + dx * cote, 1.75], [p.x, p.y, 1.45], premier);
+        const cote = 1.3 + Math.sin(tc * 0.35) * 0.5, rec = 4.8 - Math.min(0.8, tc * 0.1);
+        R.cadrer([p.x + dx * rec - dy * cote, p.y + dy * rec + dx * cote, 1.6], [p.x, p.y, 1.15], premier);
       } else if (S.orbite !== null) {
         const b = v.ballon, a = tc * 0.09 + S.orbite;
         R.cadrer([Math.cos(a) * 22, Math.sin(a) * 15, 8], [b.x * 0.5, b.y * 0.5, 0.6], premier);
