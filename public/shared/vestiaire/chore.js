@@ -155,8 +155,11 @@ export function choregraphie(a, effectifs) {
         const coin = [15.5, s * 7.5];
         const mv = { [qui]: coin };
         const hum = { [qui]: 'heros' };
-        for (let k = 0; k < 10; k++) if (k !== qui && Math.floor(k / 5) === eAtt && k % 5) { mv[k] = [coin[0] - 2 - (k % 5) * 0.9, coin[1] - s * (1 + (k % 5) * 0.7)]; hum[k] = 'joie'; }
-        for (let k = 0; k < 10; k++) if (Math.floor(k / 5) === eDef) hum[k] = 'decu';
+        // Seuls les vrais coéquipiers fêtent : pas ceux qu'il vient de dribbler ni le gardien (à l'entraînement, ils sont du même club),
+        // et dans un exercice (`seuls`, entre rivaux du même club), seul le passeur le rejoint.
+        const battus = new Set([...defs, gardien]);
+        for (let k = 0; k < 10; k++) if (k !== qui && Math.floor(k / 5) === eAtt && k % 5 && !battus.has(k) && (!seuls || k === passeur)) { mv[k] = [coin[0] - 2 - (k % 5) * 0.9, coin[1] - s * (1 + (k % 5) * 0.7)]; hum[k] = 'joie'; }
+        for (let k = 0; k < 10; k++) if (k !== qui && (Math.floor(k / 5) === eDef || battus.has(k))) hum[k] = 'decu';
         seg({ d: 2.6, mv, ballon: { pose: [21.0, ty * 0.9, 0] }, etats: { [gardien]: { etat: 'sol' } }, hum, cam: 'celebration', lisse: true, fige: true });
       } else if (issue === 'arret') {
         seg({ d: 0.7, ballon: { vol: [16.5, ty + s * 4, 0], h: 1.4 }, etats: { [gardien]: { ...plonge, etat: 'sol' } }, ev: [{ type: 'arret' }], cam: 'but', lisse: true });

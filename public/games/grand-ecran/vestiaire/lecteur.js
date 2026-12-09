@@ -278,6 +278,9 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   async function jouerMatch(sc) {
     const S = ouvrirStade(sc);
     if (!S) { for (const p of sc.plans) if (Array.isArray(p)) await jouerCase(p, 'terrain', false); return; }
+    // Un duel ou un exercice (actions avec `seuls`) : seuls ses joueurs sont sur le terrain, pas de vrai match autour.
+    const duel = sc.plans.find((p) => p && p.a && p.seuls);
+    if (duel) { S.fige = true; S.duel = true; vueCourante = choregraphie(duel, S.effectifs).etat(0); }
     let score = [0, 0], min = 0;
     if (!sc.plans.some((p) => p.score)) tableau.classList.add('cache');
     for (const p of sc.plans) {
@@ -292,7 +295,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
         titre.textContent = p.titre; titre.classList.remove('cache'); BRUITS.choc();
         await attendre(1800); titre.classList.add('cache'); continue;
       }
-      if (p.jeu) { await jouerJeu(S, p.jeu); S.fige = false; }
+      if (p.jeu && !S.duel) { await jouerJeu(S, p.jeu); S.fige = false; }
       if (p.a) { await jouerAction(S, p); S.fige = true; }
     }
     await attendre(300);
@@ -463,7 +466,8 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     if (idx < 0 && S.orbite === null) R.camera('tele', true);
     image = (dt) => {
       tc += dt;
-      let v = vueCourante;
+      // Après une action, les joies et les déceptions retombent au bout de 2,5 s (on ne fête pas pendant tout le dialogue).
+      let v = fige && tc > 2.5 && vueCourante ? { ...vueCourante, humeurs: null, heros: -1 } : vueCourante;
       if (!fige) {
         acc += dt * vitesse;
         while (acc >= 1 / 60) {
@@ -484,7 +488,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
         R.cadrer([p.x + dx * rec - dy * cote, p.y + dy * rec + dx * cote, 1.6], [p.x, p.y, 1.15], premier);
       } else if (S.orbite !== null) {
         const b = v.ballon, a = tc * 0.09 + S.orbite;
-        R.cadrer([Math.cos(a) * 22, Math.sin(a) * 15, 8], [b.x * 0.5, b.y * 0.5, 0.6], premier);
+        R.cadrer([Math.cos(a) * 8.5, Math.sin(a) * 8.5, 3.4], [0, 0, 1], premier);
       }
       premier = false;
       return { vue: v, vitesse: fige ? 1 : vitesse };
@@ -496,6 +500,21 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     L.classList.add('en-match');
     const S = ouvrirStade({ ...sc, match: 'entrainement', stade: sc.stade || 'halle' }, true);
     if (!S) { L.classList.remove('en-match'); for (const c of sc.plans) { if (coupe()) break; if (!(await special(c))) await jouerCase(c, 'terrain', false); } return; }
+    // Pas de match qui sort de nulle part : seuls ceux qui parlent dans la scène sont sur le terrain, en cercle, le ballon posé à côté.
+    const presents = [...new Set(sc.plans.filter(Array.isArray).map((p) => indexDe(p[0])).filter((i) => i >= 0))];
+    const n = presents.length, rayon = 1.4 + n * 0.3;
+    vueCourante = {
+      ...S.m, actifs: [-1, -1], humeurs: null, heros: -1, tab: false,
+      joueurs: S.m.joueurs.map((p, i) => {
+        const k = presents.indexOf(i);
+        if (k < 0) return { ...p, absent: true };
+        const ang = (k / Math.max(1, n)) * Math.PI * 2 + 0.4;
+        const x = Math.cos(ang) * rayon, y = Math.sin(ang) * rayon;
+        return { ...p, absent: false, x, y, vx: 0, vy: 0, dx: -Math.cos(ang), dy: -Math.sin(ang), etat: 'normal', charge: 0 };
+      }),
+      ballon: { ...S.m.ballon, x: rayon + 1.2, y: -0.8, z: 0, vx: 0, vy: 0, vz: 0, porteur: -1, tir: null },
+    };
+    S.fige = true;
     ambiance(S, 1, null);
     await attendre(1800);
     for (const p of sc.plans) {

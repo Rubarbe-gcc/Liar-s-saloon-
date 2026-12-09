@@ -93,3 +93,45 @@ test('vestiaire : le Classement vivant ne montre que ce qui a été vu', () => {
     if (c) for (const l of c.lignes) assert.ok(Number.isFinite(l.monte));
   }
 });
+
+test('vestiaire : les matchs sont cohérents (camps, score, qui fête un but)', () => {
+  preterClubs(EQUIPE);
+  for (const e of EPISODES) e.scenes.forEach((sc, si) => {
+    if (!sc.match) return;
+    const eff = equipesDuMatch(sc).map((k) => CLUBS[k].joueurs.map((j) => j.cle));
+    const eq = (c) => (eff[0].includes(c) ? 0 : eff[1].includes(c) ? 1 : -1);
+    let score = [0, 0], but = null;
+    sc.plans.forEach((p, pi) => {
+      const ou = `épisode ${e.id}, scène ${si}, plan ${pi}`;
+      if (p && p.a) {
+        const tq = eq(p.qui), battus = [...(p.dribble || []), p.gardien, p.par].filter(Boolean);
+        if (p.seuls) for (const c of [p.qui, p.passeur, ...battus].filter(Boolean)) assert.ok(p.seuls.includes(c), `${ou} : ${c} absent de l'exercice`);
+        else {
+          for (const c of battus) assert.notEqual(eq(c), tq, `${ou} : ${c} est du camp de ${p.qui}`);
+          if (p.passeur) assert.equal(eq(p.passeur), tq, `${ou} : passeur adverse`);
+        }
+        but = p.a === 'but' && p.issue === 'but' ? { tq, qui: p.qui } : null;
+        if (but) {
+          // Qui fête : le buteur, ses vrais coéquipiers (dans un exercice, seulement le passeur) ; jamais un battu.
+          const ch = choregraphie(p, eff), v = ch.etat(ch.duree);
+          v.humeurs.forEach((h, k) => {
+            const c = eff[Math.floor(k / 5)][k % 5];
+            if (h === 'joie') {
+              assert.ok(!battus.includes(c) && eq(c) === tq, `${ou} : ${c} fête le but de ${p.qui}`);
+              if (p.seuls) assert.equal(c, p.passeur, `${ou} : ${c} fête dans un exercice`);
+            }
+          });
+        }
+      }
+      if (p && p.score) {
+        const d = [p.score[0] - score[0], p.score[1] - score[1]];
+        if (but) {
+          const cote = sc.tableau ? sc.tableau.findIndex((n) => n.toLowerCase() === but.qui) : but.tq;
+          if (cote >= 0) assert.equal(d[cote], 1, `${ou} : le score ne monte pas du côté du buteur`);
+        }
+        score = p.score; but = null;
+      }
+      if (p && p.flow) assert.ok(eq(p.flow) >= 0, `${ou} : Flow d'un joueur absent du terrain`);
+    });
+  });
+});
