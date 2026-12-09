@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as P from '../public/shared/roque/plateau.js';
 import * as G from '../public/shared/roque/partie.js';
 import { chercher, coupOrdinateur, NIVEAUX, MAT } from '../public/shared/roque/ia.js';
-import { analyserPartie, noter } from '../public/shared/roque/analyse.js';
+import { analyserPartie, noter } from '../public/shared/roque/revue.js';
 import { VARIANTES, variante, rangeeMelee } from '../public/shared/roque/variantes.js';
 import * as serveur from '../server/roque.js';
 

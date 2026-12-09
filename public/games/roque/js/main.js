@@ -1,7 +1,7 @@
 /**
  * ROQUE — les écrans et le déroulement d'une partie (ordinateur, à deux,
  * en ligne). Les règles sont dans shared/roque/ ; l'ordinateur calcule dans
- * un Web Worker (cerveau.js) ; l'analyse a son écran (analyse.js).
+ * un Web Worker (cerveau.js) ; l'analyse a son écran (bilan.js).
  */
 
 import * as G from '../../../shared/roque/partie.js';
@@ -12,7 +12,7 @@ import { creerEchiquier, THEMES } from './echiquier.js';
 import { svgPiece } from './pieces.js';
 import { son, basculerSon, sonActif } from './sons.js';
 import * as ordi from './ordi.js';
-import * as vueAnalyse from './analyse.js';
+import * as vueAnalyse from './bilan.js';
 import * as enligne from './enligne.js';
 
 const $ = (id) => document.getElementById(id);

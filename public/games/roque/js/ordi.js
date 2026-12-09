@@ -32,7 +32,7 @@ function demander(msg, progres) {
 
 async function surPlace(msg, progres) {
   const [{ rejouer, uci }, { coupOrdinateur }, { analyserPartie }] = await Promise.all([
-    import('../../../shared/roque/partie.js'), import('../../../shared/roque/ia.js'), import('../../../shared/roque/analyse.js'),
+    import('../../../shared/roque/partie.js'), import('../../../shared/roque/ia.js'), import('../../../shared/roque/revue.js'),
   ]);
   await new Promise((r) => setTimeout(r, 30));
   if (msg.t === 'coup') {
@@ -46,7 +46,7 @@ async function surPlace(msg, progres) {
 /** Le coup de l'ordinateur. → { uci, score } */
 export const demanderCoup = (partie, niveau, graine) => demander({ t: 'coup', partie, niveau, graine });
 
-/** L'analyse complète. → A (voir shared/roque/analyse.js) */
+/** L'analyse complète. → A (voir shared/roque/revue.js) */
 export const analyser = (partie, prof, progres) => demander({ t: 'analyse', partie, prof }, progres).then((d) => d.A);
 
 /** Tout arrêter (nouvelle partie, analyse abandonnée). Les promesses en cours ne répondront plus. */

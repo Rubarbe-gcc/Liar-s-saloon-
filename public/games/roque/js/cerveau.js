@@ -7,7 +7,7 @@
 
 import { rejouer, uci } from '../../../shared/roque/partie.js';
 import { coupOrdinateur } from '../../../shared/roque/ia.js';
-import { analyserPartie } from '../../../shared/roque/analyse.js';
+import { analyserPartie } from '../../../shared/roque/revue.js';
 
 self.onmessage = (e) => {
   const d = e.data;

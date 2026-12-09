@@ -5,7 +5,7 @@
 
 import * as G from '../../../shared/roque/partie.js';
 import { BLANC, deDe, aDe, caseDe } from '../../../shared/roque/plateau.js';
-import { NOTES, chances, noteDe } from '../../../shared/roque/analyse.js';
+import { NOTES, chances, noteDe } from '../../../shared/roque/revue.js';
 import { creerEchiquier } from './echiquier.js';
 import * as ordi from './ordi.js';
 import { variante } from '../../../shared/roque/variantes.js';
