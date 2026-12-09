@@ -78,9 +78,40 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
 
   /* ---------------- Le réalisateur des combats filmés ---------------- */
   // Il coupe toutes les 2,5 à 5 s entre des plans de cinéma ; un gros coup, une Fêlure ou un K.O. imposent un gros plan.
-  const PLANS_ACTION = ['suivi', 'suivi', 'cote', 'epaule0', 'epaule1', 'contre0', 'contre1', 'orbite', 'plongee', 'affrontement'];
-  const dir = { k: 'suivi', t: 0, duree: 3, coupe: false, cible: 0, a0: 0, prio: 0, suite: null };
-  function couper(k, duree) { dir.k = k; dir.t = 0; dir.duree = duree; dir.coupe = true; dir.a0 = Math.random() * 6.28; dir.prio = 0; }
+  // (Des plans où l'on voit les deux : qui frappe, et qui le prend.)
+  // Et la grammaire des combats d'anime : contre-plongée, plan très large, caméra qui suit le coup, panoramique fouetté, plan penché.
+  const PLANS_ACTION = ['suivi', 'suivi', 'cote', 'cote', 'epaule0', 'epaule1', 'orbite', 'plongee', 'affrontement', 'lointain', 'penche', 'contreplongee'];
+  const dir = { k: 'suivi', t: 0, duree: 3, coupe: false, cible: 0, a0: 0, prio: 0, suite: null, duo: null };
+  function couper(k, duree) { dir.k = k; dir.t = 0; dir.duree = duree; dir.coupe = true; dir.a0 = Math.random() * 6.28; dir.prio = 0; dir.duo = null; }
+  /** Le plus proche ennemi debout de e (celui que vise son sort). */
+  function cibleDe(e) {
+    const c = m?.c[e]; if (!c) return -1;
+    let t = -1, bd = Infinity;
+    m.c.forEach((o, i) => { if (camp(o) === camp(c) || o.hors || o.renfort > 0 || o.pv <= 0) return; const d = (o.x - c.x) ** 2 + (o.y - c.y) ** 2; if (d < bd) { bd = d; t = i; } });
+    return t;
+  }
+  /** Un plan sur deux sorciers précis : a (qui attaque, au premier plan) et b (qui le prend). */
+  function filmerDuo(a, b, k, duree, prio = 2, suite = null) {
+    if (b < 0 || !m?.c[a] || !m.c[b] || a === b) return;
+    if (dir.t < dir.duree && prio < dir.prio) return;
+    couper(k, duree); dir.prio = prio; dir.suite = suite; dir.cible = 1; dir.duo = { a, b };
+  }
+  /** Une suite de plans sur le duo a → b : [[plan, durée], …] (cible : 0 = a, 1 = b). */
+  function sequence(a, b, liste, prio = 2) {
+    const [[k, d, ci = 1], ...reste] = liste;
+    const suite = reste.reduceRight((sv, [k2, d2, c2 = 1]) => ({ k: k2, duree: d2, cible: c2, prio, duo: { a, b }, suite: sv }), null);
+    filmerDuo(a, b, k, d, prio, suite);
+    if (dir.duo && dir.duo.a === a && dir.duo.b === b && dir.t === 0) dir.cible = ci;
+  }
+  // Les enchaînements d'un sort décrit par le narrateur : on voit qui le lance, le coup qui part, et sur qui il tombe.
+  const SEQ_SORT = [
+    [['contreplongee', 0.9, 0], ['suiveur', 1.6]],
+    [['epaule0', 1.1], ['fouet', 1.3]],
+    [['suiveur', 1.8], ['impact', 0.7]],
+    [['yeux', 0.6, 0], ['face', 1.6]],
+    [['fouet', 1.2], ['lointain', 1.4]],
+  ];
+  const filmerSort = (e) => { const b = cibleDe(e); if (b >= 0) sequence(e, b, SEQ_SORT[Math.floor(Math.random() * SEQ_SORT.length)]); };
   /** Un plan voulu par l'action (prio : un plan moins important n'en coupe pas un plus important), puis éventuellement un autre (suite). */
   function filmer(k, duree, cible, prio = 2, suite = null) {
     if (cible >= 2 && m?.c[cible]) cible = camp(m.c[cible]) === camp(m.c[0]) ? 0 : 1;   // à plusieurs : la caméra ne connaît que le héros et son adversaire du moment
@@ -90,7 +121,11 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
   function realisateur(mm, P) {
     const tr = mm.territoire;
     if (mm.c.length < 2 || (tr && (tr.phase === 'dome' || tr.phase === 'choc' || tr.phase === 'signe'))) return null;
-    if (dir.t >= dir.duree && dir.suite) { const sv = dir.suite; dir.suite = null; filmer(sv.k, sv.duree, sv.cible ?? dir.cible, sv.prio ?? 2); }
+    if (dir.t >= dir.duree && dir.suite) {
+      const sv = dir.suite; dir.suite = null;
+      if (sv.duo && m.c[sv.duo.a]?.pv > 0 && m.c[sv.duo.b]) { filmerDuo(sv.duo.a, sv.duo.b, sv.k, sv.duree, sv.prio ?? 2, sv.suite || null); dir.cible = sv.cible ?? 1; }
+      else filmer(sv.k, sv.duree, sv.cible ?? dir.cible, sv.prio ?? 2);
+    }
     if (dir.t >= dir.duree) { let k; do k = PLANS_ACTION[Math.floor(Math.random() * PLANS_ACTION.length)]; while (k === dir.k); couper(k, 2.6 + Math.random() * 2.6); }
     const vif = dir.coupe; dir.coupe = false;
     const mil = P[0].clone().lerp(P[1], 0.5), d = P[0].distanceTo(P[1]);
@@ -109,6 +144,22 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     if (k === 'orbite') { const a = dir.a0 + dir.t * 0.45, r = d * 0.6 + 6.5; return { voulu: mil.clone().add(V(Math.cos(a) * r, 3.2, Math.sin(a) * r)), vise: mil.clone().add(V(0, 1.1, 0)), fov: 46, vif }; }
     if (k === 'plongee') return { voulu: mil.clone().add(V(Math.cos(dir.a0) * 3, d * 0.8 + 10 - u * 2, Math.sin(dir.a0) * 3)), vise: mil.clone(), fov: 50, vif };
     if (k === 'affrontement') return { ...planAnime(k, 0, u, P, mm, dir.a0), vif };
+    {
+      const ab = P[1].clone().sub(P[0]).setY(0), L = ab.length() || 1; ab.divideScalar(L);
+      const lat = V(-ab.z, 0, ab.x).multiplyScalar(dir.a0 > 3.14 ? 1 : -1), e3 = (x) => 1 - (1 - x) ** 3;
+      // Contre-plongée : la caméra au ras du sol devant celui qui attaque, il domine l'image ; l'autre, petit, au fond.
+      if (k === 'contreplongee') { const j = dir.cible === 1 ? 1 : 0, f = j ? ab.clone().negate() : ab; return { voulu: P[j].clone().addScaledVector(f, 3.2).addScaledVector(lat, 1.1).add(V(0, 0.15, 0)), vise: tete(j).add(V(0, 0.35 - u * 0.2, 0)), fov: 62, vif, roulis: 0.14 * (dir.a0 > 3.14 ? 1 : -1) }; }
+      // La caméra suit le coup : elle file à côté, de celui qui le lance jusqu'à celui qui le prend.
+      if (k === 'suiveur') { const p = P[0].clone().lerp(P[1], e3(u) * 0.8); return { voulu: p.clone().addScaledVector(lat, 2.4).addScaledVector(ab, -1.4).add(V(0, 1.1, 0)), vise: P[0].clone().lerp(P[1], Math.min(1, e3(u) * 0.8 + 0.35)).add(V(0, 1.2, 0)), fov: 56, vif, colle: true }; }
+      // Panoramique fouetté : on regarde celui qui frappe, puis la caméra pivote d'un coup vers celui qui le prend.
+      if (k === 'fouet') { const w = clamp((u - 0.25) / 0.18, 0, 1); return { voulu: P[0].clone().lerp(P[1], 0.35).addScaledVector(lat, L * 0.35 + 3.2).add(V(0, 1.5, 0)), vise: tete(0).lerp(tete(1), w * w * (3 - 2 * w)), fov: 40, vif, colle: true }; }
+      // Face à face : celui qui le prend voit arriver l'attaque droit sur lui (la caméra derrière lui, serrée sur l'autre).
+      if (k === 'face') return { voulu: P[1].clone().addScaledVector(ab, 2.2).addScaledVector(lat, 1.25).add(V(0, 2, 0)), vise: tete(0), fov: 42 - u * 12, vif, colle: true };
+      // Plan très large : les deux, minuscules, dans le décor.
+      if (k === 'lointain') return { voulu: mil.clone().addScaledVector(lat, L * 1.6 + 22 - u * 2).add(V(0, 7, 0)), vise: mil.clone().add(V(0, 1, 0)), fov: 30, vif };
+      // Plan penché : les deux de côté, l'image inclinée, la tension monte.
+      if (k === 'penche') return { voulu: mil.clone().addScaledVector(lat, L * 0.7 + 4.2).add(V(0, 0.6, 0)), vise: mil.clone().add(V(0, 1.3, 0)), fov: 50, vif, roulis: 0.32 * (dir.a0 > 3.14 ? 1 : -1) };
+    }
     { const pa = planAnime(k, dir.cible, u, P, mm, dir.a0); if (pa) return { ...pa, vif }; }
     if (k === 'impact') { const c = P[dir.cible] ? dir.cible : 1; return { voulu: tete(c).addScaledVector(cote(c), 2.3).addScaledVector(face(c), 1.6).add(V(0, 0.1, 0)), vise: tete(c).add(V(0, -0.2, 0)), fov: 36 - u * 6, vif, roulis: 0.2 }; }
     return null;   // « suivi » : la caméra du jeu
@@ -132,7 +183,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
             gelT = Math.max(gelT, 0.11); mg.impact(3); scene.secouer(0.7);
             mg.lignesSur(ev.x, ev.y, ev.z, 1, { couleur: cc(ev.src) });
             mot('fort', ev, { couleur: cc(ev.src), taille: 1.2 });
-            if (dir.k !== 'impact' && Math.random() < 0.5) grosPlan(ev.joueur, 0.9);
+            if (dir.k !== 'impact' && Math.random() < 0.5) sequence(ev.src, ev.joueur, Math.random() < 0.5 ? [['face', 0.45], ['impact', 0.8]] : [['epaule0', 0.6], ['fouet', 0.9]]);
           } else if (ev.dg >= 7) {
             gelT = Math.max(gelT, 0.05); scene.secouer(0.3);
             mg.lignesSur(ev.x, ev.y, ev.z, 0.55, { couleur: cc(ev.src) });
@@ -160,7 +211,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
           ralT = Math.max(ralT, 1.6); mg.impact(4); mg.trame(1.2);
           mg.lignesSur(ev.x, ev.y, 1.4, 1.2, { couleur: cc(ev.joueur) });
           dernierMot = horloge; mg.onomato(`✦ ${String(ev.texte || '').toUpperCase()} ✦`, undefined, undefined, { couleur: cc(ev.joueur), taille: 0.7 });
-          filmer('tourbillon', 1.7, ev.joueur, 3, { k: 'impact', duree: 1, cible: 1 - ev.joueur, prio: 3 });
+          { const b = cibleDe(ev.joueur); if (b >= 0) sequence(ev.joueur, b, [['yeux', 0.5, 0], ['contreplongee', 0.7, 0], ['tourbillon', 1.1, 0], ['suiveur', 1.2], ['impact', 1]], 3); else filmer('tourbillon', 1.7, ev.joueur, 3); }
           break;
         case 'signe': mg.trame(0.8); mg.lignes(0.7, 0.5, 0.45, { couleur: cc(ev.joueur) }); break;
         case 'territoire': mg.trame(1.2); mg.impact(3); mg.lignes(1.1, 0.5, 0.45, { couleur: cc(ev.joueur) }); mot('territoire', ev, { couleur: cc(ev.joueur), taille: 1.2, force: true }); break;
@@ -177,8 +228,11 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
   /* ---------------- La caméra ---------------- */
   const regie = (mm, temps, P, Rar) => {
     if (!plan) return null;
+    // Un plan sur deux sorciers précis (qui attaque, et sur qui).
+    const duo = dir.duo;
+    if (duo && (!plan.cam || plan.cam === 'jeu') && mm.c[duo.a]?.pv > 0 && mm.c[duo.b] && !mm.c[duo.b].hors) { P = [P[duo.a], P[duo.b]]; mm = { ...mm, c: [mm.c[duo.a], mm.c[duo.b]] }; }
     // À plusieurs : on filme le héros et l'ennemi debout le plus proche de lui (les autres restent dans le champ).
-    if (mm.c.length > 2) {
+    else if (mm.c.length > 2) {
       const h = mm.c[0]; let t = 1, bd = Infinity;
       mm.c.forEach((c, i) => { if (camp(c) === camp(h) || c.hors || c.renfort > 0) return; const d = (c.x - h.x) ** 2 + (c.y - h.y) ** 2; if (d < bd) { bd = d; t = i; } });
       P = [P[0], P[t]]; mm = { ...mm, c: [mm.c[0], mm.c[t]] };
@@ -356,7 +410,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
       // Un Territoire du scénario : une première fois, le démon, la grande bataille qui bascule, un Sceau qui se brise.
       for (const k of ['ouvre', 'eveille', 'perce', 'tente', 'ulti', 'abat']) if (plan[k] !== undefined) { const evs = arb[k](plan[k]); if (evs.length) { scene.evenements(evs, m); bruits(evs, m); mangaEvs(evs); } }
       // Ce que dit le narrateur se passe : le sort dont il parle part.
-      if (plan.fait) { const evs = arb.fait(plan.fait, plan.t); if (evs.length) { scene.evenements(evs, m); bruits(evs, m); mangaEvs(evs); } }
+      if (plan.fait) { const evs = arb.fait(plan.fait, plan.t); if (evs.length) { scene.evenements(evs, m); bruits(evs, m); mangaEvs(evs); filmerSort(plan.fait[0].e); } }
     }
   }
 
