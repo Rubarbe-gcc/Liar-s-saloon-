@@ -27,7 +27,7 @@
  * et le serveur passent tous par ces crochets : rien d'autre à brancher.
  */
 
-import { BLANC, NOIR, PRISE, PION, ROI, drapDe, SAUTS_R, attaquee, enEchec } from './plateau.js';
+import { BLANC, NOIR, PRISE, PION, ROI, drapDe, SAUTS_R, attaquee, enEchec, SPECIAL } from './plateau.js';
 
 function alea(g) {
   let s = (g >>> 0) || 1;
@@ -115,10 +115,14 @@ export const VARIANTES = [
   {
     id: 'seisme',
     nom: 'Séisme',
-    desc: 'À ton tour, tu peux déclencher un séisme au lieu de jouer. Tout l’échiquier tremble : la plupart des pièces glissent sur une case voisine, et quelques-unes tombent (comme si elles étaient prises). Les rois ne tombent jamais. Pas de séisme quand on est en échec, et un séisme ne met jamais en échec le roi de celui qui le déclenche.',
+    desc: 'À ton tour, tu peux déclencher un séisme au lieu de jouer. Tout l’échiquier tremble : la plupart des pièces glissent sur une case voisine, et quelques-unes tombent (comme si elles étaient prises). Les rois ne tombent jamais. Pas deux séismes de suite : après le tien, tu dois jouer un vrai coup. Pas de séisme quand on est en échec, et un séisme ne met jamais en échec le roi de celui qui le déclenche.',
     action: {
       id: 's', nom: 'Séisme', icone: '🌋',
-      permise(pos) { return !enEchec(pos); },
+      // Pas en échec, et pas si son propre coup précédent était déjà un séisme.
+      permise(pos) {
+        const avant = pos.pile[pos.pile.length - 2];
+        return !enEchec(pos) && !(avant && avant[0] === SPECIAL);
+      },
       effet: effetSeisme,
     },
   },

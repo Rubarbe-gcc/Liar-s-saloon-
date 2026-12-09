@@ -379,3 +379,17 @@ test('analyse : une dame donnée reste une gaffe même dans une partie déjà ga
   assert.equal(A.coups[2].note, 'gaffe');
   assert.ok(A.bilan[P.BLANC].precision < 50);
 });
+
+test('séisme : pas deux séismes de suite pour le même joueur', () => {
+  const Pt = jouerTout(G.creerPartie({ variante: 'seisme' }), ['e2e4', 'e7e5', 's11']);
+  assert.equal(G.actionPermise(Pt), true, 'les Noirs peuvent répondre par un séisme');
+  assert.ok(G.jouerCoup(Pt, 's12'));
+  assert.equal(G.actionPermise(Pt), false, 'les Blancs viennent de secouer : vrai coup obligatoire');
+  assert.equal(G.jouerCoup(Pt, 's13'), null);
+  const c = coupOrdinateur(Pt.pos, 2, { variante: Pt.v, graine: 4 }).coup;
+  assert.equal(typeof c, 'number', 'l’ordinateur joue un vrai coup');
+  assert.ok(G.jouerCoup(Pt, c));
+  assert.equal(G.actionPermise(Pt), false, 'les Noirs aussi viennent de secouer');
+  assert.ok(G.jouerCoup(Pt, G.legaux(Pt)[0]));
+  assert.equal(G.actionPermise(Pt), true, 'après un vrai coup, le séisme revient');
+});

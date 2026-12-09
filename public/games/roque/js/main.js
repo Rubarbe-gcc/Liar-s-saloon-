@@ -349,6 +349,7 @@ function majCommandes() {
   if (act) {
     $('c-action').textContent = `${act.icone} ${act.nom}`;
     $('c-action').disabled = fin || J.attente || !aMoiDeJouer() || !G.actionPermise(J.P);
+    $('c-action').title = !fin && !G.actionPermise(J.P) ? 'Pas de séisme en échec, ni deux de suite' : '';
   }
 }
 
