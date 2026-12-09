@@ -11,6 +11,7 @@ import { PERSOS, CLUBS, preterClubs } from '../../../shared/vestiaire/clubs.js';
 import { equipesDuMatch, LIEUX, connusJusqua } from '../../../shared/vestiaire/serie.js';
 import { choregraphie } from '../../../shared/vestiaire/chore.js';
 import { visage } from './visage.js';
+import { preparerImages, imagePerso, imageDecor, detourer, prevoirImages } from './images.js';
 import { creerJoueurAnime } from './joueur-anime.js';
 import { jouerGenerique, jouerTheme } from './generique.js';
 import { EQUIPE } from '../../../shared/foot/equipes.js';
@@ -99,6 +100,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     <div class="vs-cine"></div>
     <div class="vs-classement cache"></div>
     <div class="vs-titre cache"></div>
+    <div class="vs-lumiere"></div>
     <div class="vs-planche"></div>
     <div class="vs-barre"><button class="vs-b" data-k="pause" aria-label="Pause">⏸</button><span class="vs-ep">${episode.bandeAnnonce ? echap(episode.titre) : `S${episode.s} · É${episode.n} · ${echap(episode.titre)}`}</span><button class="vs-b" data-k="prec" title="Scène précédente (←)">⏮</button><div class="vs-prog"><s></s><span class="vs-bulle cache"></span></div><button class="vs-b" data-k="suiv" title="Scène suivante (→)">⏭</button><span class="vs-num"></span><button class="vs-b" data-k="quitter" aria-label="Quitter">✕</button></div>
     <div class="vs-pause cache"><b>PAUSE</b><small>Touche pour reprendre</small></div>`;
@@ -225,7 +227,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   }
 
   /* ---- Les cases ---- */
-  let nCases = 0, pageLieu = '', nousCourant = 'moineaux';
+  let nCases = 0, pageLieu = '', nousCourant = 'moineaux', avant = null;   // avant : la case d'avant (pour l'écran partagé)
   function nouvellePage(lieu, surMatch) {
     planche.innerHTML = '';
     planche.className = `vs-planche ${surMatch ? 'sur-match' : 'plan'}`;
@@ -241,14 +243,25 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     const txt = pense ? texte.slice(1, -1) : texte;
     // Dans le petit rond des sous-titres, toujours le visage entier (le gros plan sur les yeux n'y tient pas).
     const cadre = surMatch ? 'gros' : o.has('yeux') ? 'yeux' : o.has('gros') ? 'gros' : 'buste';
-    const k = el('div', `vs-case lieu-${lieu} cadre-${cadre}${o.has('choc') ? ' choc' : ''}${o.has('vitesse') ? ' vitesse' : ''}${o.has('noir') ? ' noir' : ''}${o.has('sfx') ? ' sfx' : ''}${!p ? ' recit' : ''}${ex === 'ego' ? ' ego' : ''}${nCases % 2 === 0 ? ' inverse' : ''}`);
+    const k = el('div', `vs-case lieu-${lieu} ex-${ex} cadre-${cadre}${o.has('choc') ? ' choc' : ''}${o.has('vitesse') ? ' vitesse' : ''}${o.has('noir') ? ' noir' : ''}${o.has('sfx') ? ' sfx' : ''}${!p ? ' recit' : ''}${ex === 'ego' ? ' ego' : ''}${nCases % 2 === 0 ? ' inverse' : ''}`);
     if (p) k.style.setProperty('--accent', p.accent);
     const tenue = tenueDe(qui, nousCourant);
     const boite = o.has('sfx') ? `<div class="vs-sfx">${echap(txt)}</div>`
       : `<div class="vs-texte ${p ? (pense ? 'pensee' : 'bulle') : 'recitatif'}">${p && !pense ? `<small>${p.nom.split(' ')[0]}</small>` : ''}<span></span></div>`;
     const enFeu = p && (ex === 'ego' || auraFlow?.cle === qui);
     if (enFeu) k.classList.add('en-feu');
-    k.innerHTML = `${p ? `<div class="vs-visage">${enFeu ? '<div class="vs-aura-p"></div>' : ''}${visage(p, ex, { cadre, tenue, id: `${qui}${Math.random().toString(36).slice(2, 7)}` })}</div>` : ''}${boite}`;
+    // Une image d'anime si l'utilisateur l'a fournie (sur un décor peint), sinon le visage dessiné.
+    const srcImg = p ? imagePerso(qui, ex) : null;
+    const img = srcImg ? await detourer(srcImg) : null;
+    const decor = !surMatch ? imageDecor(lieu) : null;
+    if (img) k.classList.add('anime');
+    if (decor) k.classList.add('avec-decor');
+    // Une réaction (choc) juste après la réplique d'un autre : l'écran se partage en diagonale, les deux visages.
+    const duo = !surMatch && !img && p && ex === 'choc' && avant && avant.lieu === lieu && avant.qui !== qui && PERSOS[avant.qui];
+    if (duo) k.classList.add('duo');
+    const portrait = img ? `<img src="${img}" alt="">` : p ? visage(p, ex, { cadre, tenue, id: `${qui}${Math.random().toString(36).slice(2, 7)}` }) : '';
+    k.innerHTML = `${decor ? `<div class="vs-decor" style="background-image:url('${decor}')"></div>` : ''}${p ? `<div class="vs-visage${img ? ' vs-img' : ''}">${enFeu ? '<div class="vs-aura-p"></div>' : ''}${portrait}</div>` : ''}${duo ? `<div class="vs-avant">${visage(PERSOS[avant.qui], avant.ex === 'ego' ? 'ego' : 'serieux', { cadre: 'buste', tenue: tenueDe(avant.qui, nousCourant), id: `a${avant.qui}${Math.random().toString(36).slice(2, 7)}` })}</div><div class="vs-coupure"></div>` : ''}${!surMatch && !duo && (o.has('choc') || ex === 'ego') ? '<div class="vs-eclair"></div>' : ''}${boite}`;
+    avant = p && !surMatch ? { qui, ex, lieu } : null;
     planche.appendChild(k);
     if (o.has('choc') || o.has('sfx')) BRUITS.choc(); else BRUITS.case();
     requestAnimationFrame(() => k.classList.add('la'));
@@ -391,10 +404,14 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     const w = L.clientWidth, h = L.clientHeight;
     lignes.setAttribute('viewBox', `0 0 ${w} ${h}`);
     const lg = Math.hypot(b.x - a.x, b.y - a.y);
+    // La zone de tir : un cercle de feu au sol, sous le tireur.
+    const zx = [R.versEcran(q.x - 1.8, q.y, 0), R.versEcran(q.x + 1.8, q.y, 0)], zy = [R.versEcran(q.x, q.y - 1.8, 0), R.versEcran(q.x, q.y + 1.8, 0)];
+    const zc = R.versEcran(q.x, q.y, 0), zrx = Math.max(40, Math.hypot(zx[1].x - zx[0].x, zx[1].y - zx[0].y) / 2), zry = Math.max(14, Math.hypot(zy[1].x - zy[0].x, zy[1].y - zy[0].y) / 2);
     lignes.innerHTML = `<defs><filter id="vsl"><feGaussianBlur stdDeviation="4"/></filter></defs>
       <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="${accent}" stroke-width="9" filter="url(#vsl)" opacity=".8" stroke-dasharray="${lg}" stroke-dashoffset="${lg}" class="vs-trait"/>
       <line x1="${a.x}" y1="${a.y}" x2="${b.x}" y2="${b.y}" stroke="#fff" stroke-width="2.5" stroke-dasharray="${lg}" stroke-dashoffset="${lg}" class="vs-trait"/>
-      <circle cx="${b.x}" cy="${b.y}" r="0" fill="none" stroke="${accent}" stroke-width="3" class="vs-cible"/>`;
+      <circle cx="${b.x}" cy="${b.y}" r="0" fill="none" stroke="${accent}" stroke-width="3" class="vs-cible"/>
+      <g class="vs-zone" style="transform-origin: ${zc.x}px ${zc.y}px"><ellipse cx="${zc.x}" cy="${zc.y}" rx="${zrx}" ry="${zry}" fill="${accent}" opacity=".35" filter="url(#vsl)"/><ellipse cx="${zc.x}" cy="${zc.y - zry * 0.25}" rx="${zrx}" ry="${zry * 1.15}" fill="none" stroke="${accent}" stroke-width="${zry * 0.7}" filter="url(#vs-feu)" opacity=".95"/><ellipse cx="${zc.x}" cy="${zc.y}" rx="${zrx}" ry="${zry}" fill="none" stroke="#fff" stroke-width="3"/></g>`;
     // Le visage du tireur, en bande sur les yeux.
     visionEl.innerHTML = `${PERSOS[cle] ? `<div class="vs-v-yeux">${visage(PERSOS[cle], 'ego', { cadre: 'yeux', id: `v${cle}${Date.now()}` })}</div>` : ''}<div class="vs-v-texte"></div>`;
     visionEl.classList.remove('cache');
@@ -592,6 +609,8 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   /* ---- Le déroulé ---- */
   async function derouler() {
     let i = depart;
+    await Promise.race([preparerImages(), new Promise((r) => setTimeout(r, 1500))]);
+    prevoirImages(episode.scenes.flatMap((sc) => sc.plans.filter(Array.isArray).map((c) => [c[0], c[1]])));
     while (i < total && !fini) {
       sceneCourante = i; iPlan = 0; debutScene = performance.now(); progres();
       const sc = episode.scenes[i];

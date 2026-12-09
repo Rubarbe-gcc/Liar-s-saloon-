@@ -10,7 +10,7 @@
  * plus cher qu'une poignée de millisecondes de latence.
  */
 
-const VERSION = 'v276';
+const VERSION = 'v277';
 const CACHE = `insert-coin-${VERSION}`;
 
 /** Coquille de l'application : tout ce qu'il faut pour jouer hors connexion. */
@@ -244,6 +244,7 @@ const SHELL = [
   '/games/grand-ecran/vestiaire/visage.js',
   '/games/grand-ecran/vestiaire/joueur-anime.js',
   '/games/grand-ecran/vestiaire/generique.js',
+  '/games/grand-ecran/vestiaire/images.js',
   '/shared/vestiaire/clubs.js',
   '/shared/vestiaire/chore.js',
   '/shared/vestiaire/serie.js',

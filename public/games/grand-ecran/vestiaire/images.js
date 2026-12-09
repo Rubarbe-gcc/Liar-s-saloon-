@@ -1,0 +1,76 @@
+/**
+ * VESTIAIRE — les images d'anime (faites par l'utilisateur avec une IA d'images), dans vestiaire/images/.
+ * liste.json = la liste des fichiers (écrite par scripts/vestiaire-images.mjs).
+ * Noms : <perso>-<expression>.png|jpg|webp (ex. isaac-ego.png) et decor-<lieu>.jpg (ex. decor-vestiaire.jpg).
+ * Un personnage sur fond vert uni est détouré à la volée (fond vert → transparent).
+ * Sans image, le lecteur garde les visages dessinés en SVG.
+ */
+
+const DOSSIER = new URL('./images/', import.meta.url);
+let liste = null;            // nom sans extension → nom du fichier
+let lue = null;
+const detoures = new Map();  // url → Promise<string|null> (image détourée, en data URL)
+
+/** Lit la liste des images (une fois). */
+export function preparerImages() {
+  if (!lue) {
+    liste = new Map();
+    lue = fetch(new URL('liste.json', DOSSIER)).then((r) => (r.ok ? r.json() : [])).then((l) => {
+      for (const f of l) liste.set(f.replace(/\.(png|jpe?g|webp)$/i, ''), f);
+    }).catch(() => {});
+  }
+  return lue;
+}
+
+const url = (nom) => (liste?.has(nom) ? new URL(liste.get(nom), DOSSIER).href : null);
+
+/* Si l'expression manque, la plus proche. */
+const PROCHE = { ego: ['serieux', 'crie'], crie: ['serieux', 'choc'], choc: ['crie', 'neutre'], serieux: ['neutre'], sourire: ['neutre'], triste: ['neutre'], neutre: ['serieux'] };
+
+/** L'image d'un personnage pour une expression (ou la plus proche), ou null. */
+export function imagePerso(cle, ex = 'neutre') {
+  for (const e of [ex, ...(PROCHE[ex] || []), 'neutre']) { const u = url(`${cle}-${e}`); if (u) return u; }
+  return null;
+}
+
+/** L'image du décor d'un lieu, ou null. */
+export const imageDecor = (lieu) => url(`decor-${lieu}`);
+
+/** Charge les images d'une liste de [cle, expression] à l'avance. */
+export function prevoirImages(paires) {
+  for (const [cle, ex] of paires) { const u = imagePerso(cle, ex); if (u) detourer(u); }
+}
+
+/** L'image, détourée si elle est sur fond vert uni (sinon telle quelle). Promise<string>. */
+export function detourer(src) {
+  if (!detoures.has(src)) {
+    detoures.set(src, new Promise((ok) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas');
+          c.width = img.naturalWidth; c.height = img.naturalHeight;
+          const g = c.getContext('2d', { willReadFrequently: true });
+          g.drawImage(img, 0, 0);
+          const d = g.getImageData(0, 0, c.width, c.height), p = d.data;
+          // Fond vert si les quatre coins sont verts.
+          const vert = (i) => p[i + 1] > 120 && p[i + 1] > p[i] * 1.4 && p[i + 1] > p[i + 2] * 1.4;
+          const w = c.width, h = c.height, coin = (x, y) => (y * w + x) * 4;
+          if (![coin(2, 2), coin(w - 3, 2), coin(2, h - 3), coin(w - 3, h - 3)].every(vert)) return ok(src);
+          for (let i = 0; i < p.length; i += 4) {
+            const r = p[i], v = p[i + 1], b = p[i + 2], ecart = v - Math.max(r, b);
+            if (ecart > 60) p[i + 3] = 0;
+            else if (ecart > 20) { p[i + 3] = Math.round(255 * (1 - (ecart - 20) / 40)); p[i + 1] = Math.max(r, b); }
+            else if (ecart > 0) p[i + 1] = Math.max(r, b) + ecart * 0.3;   // le liseré vert des bords
+          }
+          g.putImageData(d, 0, 0);
+          ok(c.toDataURL('image/png'));
+        } catch { ok(src); }
+      };
+      img.onerror = () => ok(null);
+      img.src = src;
+    }));
+  }
+  return detoures.get(src);
+}

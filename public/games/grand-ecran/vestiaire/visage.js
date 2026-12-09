@@ -81,7 +81,7 @@ function oeil(style, ex, accent, ego, uid, cote) {
   } else {
     pup = `<ellipse cx="${iris.cx}" cy="${iris.cy}" rx="${iris.rx}" ry="${iris.ry}" fill="${ENCRE}"/>
       <ellipse cx="${iris.cx}" cy="${iris.cy + 2}" rx="${iris.rx * 0.6}" ry="${iris.ry * 0.5}" fill="${sombre(accent, 0.35)}" opacity=".85"/>
-      <circle cx="${iris.cx + 2.4}" cy="${iris.cy - 3.4}" r="2.4" fill="#fff"/><circle cx="${iris.cx - 2.6}" cy="${iris.cy + 3}" r="1.1" fill="#fff"/>`;
+      <g stroke="${sombre(accent, 0.6)}" stroke-width=".55" opacity=".9">${Array.from({ length: 14 }, (_, k) => { const t = (k / 14) * Math.PI * 2; return `<path d="M${(iris.cx + Math.cos(t) * iris.rx * 0.42).toFixed(1)} ${(iris.cy + Math.sin(t) * iris.ry * 0.42).toFixed(1)} L${(iris.cx + Math.cos(t) * iris.rx * 0.78).toFixed(1)} ${(iris.cy + Math.sin(t) * iris.ry * 0.78).toFixed(1)}"/>`; }).join("")}</g><circle cx="${iris.cx + 2.4}" cy="${iris.cy - 3.4}" r="2.4" fill="#fff"/><circle cx="${iris.cx - 2.6}" cy="${iris.cy + 3}" r="1.1" fill="#fff"/>`;
   }
   const [mx, my, qx, qy, ex2, ey2] = bas.match(/-?\d+(\.\d+)?/g).map(Number);
   const forme = `${haut} L${ex2} ${ey2} Q${qx} ${qy} ${mx} ${my} Z`;
@@ -119,12 +119,13 @@ export function visage(p, ex = 'neutre', o = {}) {
   const extra = (p.cicatrice ? `<path d="M118 84 L132 112" stroke="${sombre(peau, 0.45)}" stroke-width="3"/><path d="M121 92 L128 90 M124 100 L131 98" stroke="${sombre(peau, 0.45)}" stroke-width="2"/>` : '')
     + (p.vieux ? `<path d="M70 124 Q74 130 80 130 M130 124 Q126 130 120 130 M84 74 Q100 70 116 74" stroke="${sombre(peau, 0.35)}" stroke-width="2" fill="none"/><path d="M80 140 Q90 132 100 138 Q110 132 120 140 Q110 146 100 142 Q90 146 80 140 Z" fill="${p.cheveux}" stroke="${ENCRE}" stroke-width="2.4"/>` : '')
     + (p.femme ? `<path d="M60 102 L55 98 M140 102 L145 98" stroke="${ENCRE}" stroke-width="2.6"/>` : '');
-  const sueur = ex === 'choc' ? `<path d="M146 76 Q154 92 146 98 Q138 92 146 76 Z" fill="#cfe8ff" stroke="${ENCRE}" stroke-width="2.4"/>` : '';
+  const goutte = (x, y, k = 1) => `<path d="M${x} ${y} q${4 * k} ${9 * k} 0 ${13 * k} q${-4 * k} ${-4 * k} 0 ${-13 * k} Z" fill="#eaf6ff" stroke="${ENCRE}" stroke-width="1.8"/><path d="M${x - 1} ${y + 6 * k} l0 ${3 * k}" stroke="#fff" stroke-width="1.4"/>`;
+  const sueur = { choc: goutte(146, 74, 1.3) + goutte(60, 66) + goutte(132, 128, 0.8), crie: goutte(140, 70) + goutte(64, 76, 0.8), serieux: goutte(138, 76, 0.8), ego: goutte(60, 80, 0.7) }[ex] || '';
   const veine = ex === 'crie' ? `<path d="M136 60 l6 -6 m-2 10 l8 -2 m-14 -4 l-2 -8" stroke="#d22" stroke-width="3" stroke-linecap="round"/>` : '';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${o.cadre ? CADRES[o.cadre] || o.cadre : CADRES.buste}" class="visage" preserveAspectRatio="xMidYMid slice">
   <defs>
     <pattern id="trame${uid}" width="6" height="6" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.25" fill="rgba(0,0,0,.32)"/></pattern>
-    <linearGradient id="ombreEgo${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity=".75"/><stop offset=".72" stop-color="#000" stop-opacity=".5"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient>
+    <linearGradient id="ombreEgo${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#05050a" stop-opacity=".95"/><stop offset=".75" stop-color="#05050a" stop-opacity=".88"/><stop offset="1" stop-color="#05050a" stop-opacity=".55"/></linearGradient>
     <clipPath id="tete${uid}"><path d="${tete}"/></clipPath>
     <filter id="lueur${uid}" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="2.2" result="f"/><feMerge><feMergeNode in="f"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   </defs>
@@ -138,8 +139,9 @@ export function visage(p, ex = 'neutre', o = {}) {
   <g clip-path="url(#tete${uid})">
     <path d="M120 60 Q146 100 128 160 L150 160 L150 50 Z" fill="${ombre}" opacity=".55"/>
     <path d="M120 60 Q146 100 128 160 L150 160 L150 50 Z" fill="url(#trame${uid})"/>
-    ${ego ? `<rect x="40" y="30" width="120" height="110" fill="url(#ombreEgo${uid})"/>` : ''}
+    ${ego ? `<rect x="40" y="30" width="120" height="150" fill="url(#ombreEgo${uid})"/>` : ''}
     ${ex === 'choc' ? `<g stroke="${ENCRE}" stroke-width="1.6" opacity=".7">${[66, 74, 82, 90, 98, 106, 114, 122, 130].map((x) => `<path d="M${x} 44 L${x - 2} 92"/>`).join('')}</g>` : ''}
+    ${['crie', 'choc', 'serieux', 'ego'].includes(ex) ? `<g stroke="${ENCRE}" stroke-width="1.5" opacity=".75" stroke-linecap="round">${[0, 1, 2, 3, 4].map((k) => `<path d="M${66 + k * 4} ${124 - k} l7 -9"/><path d="M${120 + k * 4} ${119 + k} l7 -9"/>`).join('')}</g>` : ''}
     ${ex === 'crie' || ex === 'sourire' ? `<ellipse cx="72" cy="130" rx="9" ry="4" fill="#ff6b6b" opacity=".35"/><ellipse cx="128" cy="130" rx="9" ry="4" fill="#ff6b6b" opacity=".35"/>` : ''}
   </g>
   <path d="M100 116 L96 130 L102 131" fill="none" stroke="${ENCRE}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>

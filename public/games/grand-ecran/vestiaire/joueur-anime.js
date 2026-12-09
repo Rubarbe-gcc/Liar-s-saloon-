@@ -218,5 +218,8 @@ export function creerJoueurAnime({ kit, numero, nom, gardien = null, look = null
   piece(bassin, G.short, short);
   const A = bras(1), B = bras(-1), JA = jambe(1), JB = jambe(-1);
   racine.traverse((o) => { if (o.isMesh && o.material === C) o.castShadow = false; });
+  // Proportions d'anime : plus grand et plus fin, la tête plus petite (environ 1/7 de la taille).
+  corps.scale.set(0.9, 1.1, 0.9);
+  tete.scale.set(0.8 / 0.9, 0.8 / 1.1, 0.8 / 0.9);
   return { racine, corps, bassin, torse, tete, A, B, JA, JB, actuel: poseNeutre(), phase: (h % 100) / 16 };
 }

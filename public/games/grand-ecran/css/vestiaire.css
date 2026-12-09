@@ -333,3 +333,124 @@
   .vs-planche.plan .vs-case.cadre-yeux .vs-visage svg { top: 30%; height: 34%; }
   .vs-planche.plan .vs-texte { bottom: 60px; }
 }
+
+/* ===== Style anime (images fournies) et ambiance sombre, électrique ===== */
+/* Le décor peint : assombri, il glisse doucement à l'inverse du personnage (parallaxe). */
+.vs-planche.plan .vs-decor { position: absolute; inset: -4%; background: center / cover no-repeat; filter: brightness(.62) saturate(.85) contrast(1.1); animation: vs-decor-glisse 12s ease-out both; }
+.vs-planche.plan .vs-case.inverse .vs-decor { animation-name: vs-decor-glisse-inv; }
+.vs-planche.plan .vs-case.avec-decor .vs-visage { background: none !important; }
+@keyframes vs-decor-glisse { from { transform: scale(1.12) translateX(2%); } to { transform: scale(1.04) translateX(-1.5%); } }
+@keyframes vs-decor-glisse-inv { from { transform: scale(1.12) translateX(-2%); } to { transform: scale(1.04) translateX(1.5%); } }
+/* Le personnage : en bas de l'écran, à gauche ou à droite, la caméra s'approche lentement. */
+.vs-planche.plan .vs-img img { position: absolute; bottom: 0; left: 50%; height: 100%; max-width: 100%; object-fit: contain; object-position: bottom; translate: -50% 0; transform-origin: 50% 30%; animation: vs-anime-approche 9s cubic-bezier(.2, .7, .3, 1) both; filter: drop-shadow(0 0 14px rgba(0, 0, 0, .7)); }
+.vs-planche.plan .vs-case.anime:not(.inverse) .vs-img img { left: 40%; }
+.vs-planche.plan .vs-case.anime.inverse .vs-img img { left: 60%; }
+@keyframes vs-anime-approche { from { transform: scale(1) translateY(3%); } to { transform: scale(1.09) translateY(0); } }
+/* Gros plan et plan sur les yeux : la caméra plonge dans le visage. */
+.vs-planche.plan .vs-case.anime.cadre-gros .vs-img img { animation-name: vs-anime-gros; }
+.vs-planche.plan .vs-case.anime.cadre-yeux .vs-img img { left: 50% !important; animation-name: vs-anime-yeux; }
+@keyframes vs-anime-gros { from { transform: scale(1.5) translateY(14%); } to { transform: scale(1.62) translateY(15%); } }
+@keyframes vs-anime-yeux { from { transform: scale(2.7) translateY(24%); } to { transform: scale(2.9) translateY(25%); } }
+/* Il parle : il bouge un peu (respiration). */
+.vs-planche.plan .vs-case.anime.parle .vs-img { animation: vs-anime-parle .5s ease-in-out infinite alternate; }
+@keyframes vs-anime-parle { to { transform: translateY(-.4%); } }
+/* Le choc : la caméra fonce sur lui, l'écran tremble, un éclair blanc. */
+.vs-planche.plan .vs-case.anime.choc .vs-img img { animation: vs-anime-choc .45s cubic-bezier(.1, .9, .2, 1) both, vs-tremble .35s .05s 2; }
+@keyframes vs-anime-choc { from { transform: scale(1.6); filter: brightness(3) contrast(2); } to { transform: scale(1.12); } }
+@keyframes vs-tremble { 25% { translate: calc(-50% - 6px) 3px; } 50% { translate: calc(-50% + 5px) -4px; } 75% { translate: calc(-50% - 3px) 2px; } }
+/* L'ego : tout s'assombrit, contour de la couleur du personnage, le regard s'allume. */
+.vs-planche.plan .vs-case.anime.ego .vs-decor { filter: brightness(.25) saturate(.4) contrast(1.4); }
+.vs-planche.plan .vs-case.anime.ego .vs-img img { filter: drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 18px var(--accent)) contrast(1.15); }
+/* Les éclairs : des traits de lumière qui traversent l'écran (choc et ego, avec ou sans images). */
+.vs-planche.plan .vs-eclair { position: absolute; inset: 0; pointer-events: none; z-index: 1; background:
+  repeating-conic-gradient(from 0deg at 50% 45%, transparent 0 2.6deg, color-mix(in srgb, var(--accent, #fff) 35%, transparent) 2.6deg 3deg, transparent 3deg 9deg);
+  mix-blend-mode: screen; -webkit-mask: radial-gradient(circle at 50% 45%, transparent 22%, #000 60%); mask: radial-gradient(circle at 50% 45%, transparent 22%, #000 60%); animation: vs-eclair .9s steps(3) both; }
+@keyframes vs-eclair { 0% { opacity: 0; transform: rotate(0); } 15% { opacity: 1; } 60% { opacity: .55; transform: rotate(4deg); } 100% { opacity: .25; transform: rotate(6deg); } }
+/* L'ambiance : un vignettage sombre et un grain sur tous les plans. */
+.vs-planche.plan .vs-case.ego::after, .vs-planche.plan .vs-case.lieu-nuit::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; background: radial-gradient(ellipse at 50% 40%, transparent 45%, rgba(0, 0, 0, .7) 100%); }
+.vs-planche.plan .vs-case.anime::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1; opacity: .07; background: repeating-radial-gradient(circle at 37% 61%, #fff 0 1px, transparent 1px 3px); animation: vs-grain .3s steps(2) infinite; }
+@keyframes vs-grain { 50% { transform: translate(-1px, 1px); } }
+.vs-planche.plan .vs-texte, .vs-planche.plan .vs-sfx { z-index: 3; }
+@media (max-aspect-ratio: 4/5) {
+  .vs-planche.plan .vs-img img { height: 78%; bottom: 14%; max-width: 130%; }
+  .vs-planche.plan .vs-case.anime:not(.inverse) .vs-img img, .vs-planche.plan .vs-case.anime.inverse .vs-img img { left: 50%; }
+}
+/* Le portrait rond des sous-titres sur la 3D, avec une image : le haut du visage. */
+.vs-case.anime .vs-visage.vs-img img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+
+/* ===== Langage d'anime (d'après les références) : clair et lumineux, le noir seulement pour l'ego ===== */
+/* La lumière : bords surexposés (halo blanc), brume blanche en bas sur le terrain. */
+.vs-planche.plan .vs-case:not(.ego):not(.lieu-nuit):not(.recit):not(.sfx)::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(ellipse 75% 70% at 55% 45%, transparent 55%, rgba(255, 255, 255, .55) 100%); mix-blend-mode: screen; }
+.vs-planche.plan .vs-case.lieu-terrain:not(.ego)::after, .vs-planche.plan .vs-case.lieu-tribune:not(.ego)::after {
+  background: radial-gradient(ellipse 75% 70% at 55% 45%, transparent 55%, rgba(255, 255, 255, .6) 100%), linear-gradient(transparent 70%, rgba(255, 255, 255, .55)); }
+.lieu-terrain .vs-visage, .lieu-match .vs-visage { background: linear-gradient(180deg, #eef4fb 0 30%, #dfe8f1 30% 46%, #6fcf5a 46% 100%); }
+.lieu-tribune .vs-visage { background: repeating-linear-gradient(180deg, #f07a5c 0 14px, #d9573b 14px 18px), #f07a5c; }
+.lieu-vestiaire .vs-visage { background: repeating-linear-gradient(90deg, #e3e8ee 0 46px, #b4bcc6 46px 50px), #e3e8ee; }
+/* Les sous-titres : sans boîte, blancs bordés de noir ; les pensées en italique. */
+.vs-planche.plan .vs-texte, .vs-planche.plan .vs-case.ego .vs-texte { background: none !important; box-shadow: none !important; border: 0; padding: 4px 10px; font-weight: 800; font-size: clamp(17px, 2.5vw, 25px); color: #fff;
+  text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 3px 6px rgba(0, 0, 0, .6); }
+.vs-planche.plan .vs-texte small { display: block; font-size: .62em; letter-spacing: .14em; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000; }
+.vs-planche.plan .vs-texte.pensee span::before, .vs-planche.plan .vs-texte.pensee span::after { content: ''; }
+.vs-planche.plan .vs-case.recit .vs-texte { background: rgba(0, 0, 0, .55) !important; }
+/* Plans penchés : la caméra se tord quand ça chauffe. */
+.vs-planche.plan .vs-case.ex-serieux .vs-visage svg, .vs-planche.plan .vs-case.ex-serieux .vs-img { rotate: -4deg; scale: 1.06; }
+.vs-planche.plan .vs-case.ex-crie .vs-visage svg, .vs-planche.plan .vs-case.ex-crie .vs-img { rotate: 6deg; scale: 1.1; }
+.vs-planche.plan .vs-case.ex-choc .vs-visage svg, .vs-planche.plan .vs-case.ex-choc .vs-img { rotate: -7deg; scale: 1.12; }
+/* Traits de vitesse derrière le personnage (cri, choc, option vitesse). */
+.vs-planche.plan .vs-case:is(.ex-crie, .ex-choc, .vitesse):not(.avec-decor) .vs-visage { background:
+  repeating-linear-gradient(-28deg, transparent 0 9px, rgba(255, 255, 255, .85) 9px 11px, transparent 11px 23px, rgba(170, 180, 195, .7) 23px 24px, transparent 24px 41px),
+  linear-gradient(-28deg, #9aa4b3, #eef1f5 45%, #aab3c0) !important; background-size: 340px 100%, 100% 100% !important; animation: vs-traits .35s linear infinite; }
+@keyframes vs-traits { to { background-position: -340px 0, 0 0; } }
+/* L'ego : fond noir éclaboussé de rouge, silhouette au contour blanc, couleurs qui se dédoublent (rouge / bleu). */
+.vs-planche.plan .vs-case.ego, .vs-planche.plan .vs-case.ego .vs-visage { background:
+  radial-gradient(ellipse 22% 30% at 14% 28%, #c4161c 0 60%, transparent 62%), radial-gradient(ellipse 16% 40% at 86% 22%, #9b0f14 0 55%, transparent 58%),
+  radial-gradient(ellipse 25% 18% at 80% 80%, #b3121a 0 50%, transparent 53%), radial-gradient(ellipse 12% 22% at 22% 78%, #8a0c12 0 50%, transparent 54%), #050507 !important; }
+.vs-planche.plan .vs-case.ego .vs-visage svg { filter: drop-shadow(-4px 0 0 rgba(255, 30, 60, .75)) drop-shadow(4px 0 0 rgba(0, 220, 255, .75)) drop-shadow(0 0 1.5px #fff); }
+.vs-planche.plan .vs-case.ego .vs-visage { animation: vs-ego-tremble 2.4s steps(8) infinite; }
+@keyframes vs-ego-tremble { 0%, 100% { filter: none; } 48% { filter: none; } 50% { filter: hue-rotate(10deg) contrast(1.3); translate: 2px 0; } 52% { translate: -2px 0; } 54% { translate: 0 0; filter: none; } }
+/* L'écran partagé : deux visages coupés en diagonale par un éclair. */
+.vs-planche.plan .vs-case.duo .vs-visage { clip-path: polygon(46% 0, 100% 0, 100% 100%, 30% 100%); }
+.vs-planche.plan .vs-case.duo .vs-avant { position: absolute; inset: 0; clip-path: polygon(0 0, 44% 0, 28% 100%, 0 100%); z-index: 0; }
+.vs-planche.plan .vs-case.duo .vs-avant svg { position: absolute; left: -16%; width: 72%; top: 4%; height: 96%; }
+.vs-planche.plan .vs-case.duo .vs-visage svg { left: 28% !important; width: 76% !important; right: auto !important; }
+.vs-planche.plan .vs-case.duo .vs-coupure { position: absolute; inset: 0; z-index: 1; pointer-events: none; background:
+  linear-gradient(to right, transparent calc(50% - 3px), #fff calc(50% - 1px), #fff calc(50% + 1px), transparent calc(50% + 3px)); transform: skewX(-9deg) translateX(-12%);
+  filter: drop-shadow(0 0 6px #6fd3ff) drop-shadow(0 0 14px #2aa8ff); animation: vs-eclair-coupe .5s ease-out both; }
+@keyframes vs-eclair-coupe { from { opacity: 0; transform: skewX(-9deg) translateX(-12%) scaleY(0); } to { opacity: 1; } }
+@media (max-aspect-ratio: 4/5) {
+  .vs-planche.plan .vs-case.duo .vs-visage { clip-path: polygon(0 52%, 100% 40%, 100% 100%, 0 100%); }
+  .vs-planche.plan .vs-case.duo .vs-avant { clip-path: polygon(0 0, 100% 0, 100% 38%, 0 50%); }
+  .vs-planche.plan .vs-case.duo .vs-avant svg { left: 0; width: 100%; top: -2%; height: 46%; }
+  .vs-planche.plan .vs-case.duo .vs-visage svg { left: 0 !important; width: 100% !important; top: 38% !important; height: 46% !important; }
+  .vs-planche.plan .vs-case.duo .vs-coupure { background: linear-gradient(transparent calc(45% - 3px), #fff calc(45% - 1px), #fff calc(45% + 1px), transparent calc(45% + 3px)); transform: skewY(-7deg); }
+}
+/* La zone de tir en vision : un cercle de feu qui s'ouvre au sol. */
+.vs-lignes .vs-zone { animation: vs-zone .45s cubic-bezier(.2, .9, .3, 1.2) both; mix-blend-mode: screen; }
+@keyframes vs-zone { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+/* Le Flow : des flammes de la couleur du joueur montent du terrain. */
+.vs-lecteur.flow::after { content: ''; position: absolute; left: -10%; right: -10%; bottom: -6%; height: 48%; z-index: 1; pointer-events: none;
+  background: radial-gradient(ellipse 30% 70% at 15% 100%, var(--flow) 0, transparent 70%), radial-gradient(ellipse 30% 80% at 55% 100%, var(--flow) 0, transparent 70%), radial-gradient(ellipse 28% 65% at 90% 100%, var(--flow) 0, transparent 70%), linear-gradient(transparent, color-mix(in srgb, var(--flow) 50%, transparent));
+  filter: url(#vs-feu); mix-blend-mode: screen; opacity: .6; animation: vs-aura-souffle .6s infinite alternate ease-in-out; }
+/* Le choc : visage bleuté, comme sous une pluie froide. */
+.vs-planche.plan .vs-case.ex-choc .vs-visage svg, .vs-planche.plan .vs-case.ex-choc .vs-img img { filter: saturate(.5) contrast(1.12); }
+.vs-planche.plan .vs-case.ex-choc::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; opacity: .55;
+  background: repeating-linear-gradient(97deg, transparent 0 22px, rgba(255, 255, 255, .7) 22px 23.5px, transparent 23.5px 61px) 0 0 / 100% 240px, linear-gradient(rgba(60, 100, 190, .32), rgba(30, 50, 120, .38)); mix-blend-mode: hard-light; animation: vs-pluie .45s linear infinite; }
+@keyframes vs-pluie { to { background-position: 0 240px; } }
+/* Une règle .choc d'ailleurs (le hub) rétrécissait les cases de choc : on la neutralise. */
+.vs-case.choc { width: auto; top: auto; left: auto; transform: none; text-align: inherit; }
+.vs-planche.plan .vs-case.duo .vs-avant { background: linear-gradient(#eef2f7, #c6cfda); }
+/* Les éclaboussures rouges de l'ego : déchirées comme de l'encre (filtre de feu), derrière le personnage. */
+.vs-planche.plan .vs-case.ego, .vs-planche.plan .vs-case.ego .vs-visage { background: transparent !important; }
+.vs-planche.plan .vs-case.ego { background: #050507 !important; }
+.vs-planche.plan .vs-case.ego::before { content: ''; position: absolute; inset: -8%; z-index: 0; pointer-events: none; background:
+  radial-gradient(ellipse 20% 34% at 12% 26%, #c4161c 0 55%, transparent 60%), radial-gradient(ellipse 14% 44% at 88% 20%, #9b0f14 0 50%, transparent 56%),
+  radial-gradient(ellipse 26% 16% at 82% 82%, #b3121a 0 48%, transparent 54%), radial-gradient(ellipse 10% 24% at 20% 80%, #8a0c12 0 48%, transparent 54%),
+  radial-gradient(ellipse 34% 10% at 30% 55%, #6d0a0e 0 45%, transparent 52%);
+  filter: url(#vs-feu) contrast(1.4); }
+/* Les matchs en 3D : la lumière d'anime (bords surexposés, brume blanche sur la pelouse, couleurs plus vives). */
+.vs-lumiere { display: none; }
+.vs-lecteur.en-match .vs-lumiere { display: block; position: absolute; inset: 0; z-index: 1; pointer-events: none; mix-blend-mode: screen;
+  background: radial-gradient(ellipse 70% 65% at 50% 45%, transparent 50%, rgba(255, 255, 255, .5) 100%), linear-gradient(rgba(255, 255, 255, .18), transparent 30%, transparent 72%, rgba(255, 255, 255, .42)); }
+.vs-lecteur.en-match canvas { filter: saturate(1.18) contrast(1.06) brightness(1.04); }
+.vs-lecteur.en-match.vision .vs-lumiere, .vs-lecteur.en-match.flow .vs-lumiere { opacity: .35; }
