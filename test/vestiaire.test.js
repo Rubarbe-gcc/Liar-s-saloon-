@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EPISODES, SAISONS, equipesDuMatch, episodeDispo } from '../public/shared/vestiaire/serie.js';
+import { EPISODES, SAISONS, equipesDuMatch, episodeDispo, saisonVisible, baSaisonDispo, bandeAnnonce, classementVivant, debutSaison } from '../public/shared/vestiaire/serie.js';
 import { CLUBS, PERSOS, preterClubs } from '../public/shared/vestiaire/clubs.js';
 import { choregraphie, FRAPPES, ISSUES } from '../public/shared/vestiaire/chore.js';
 import { EQUIPE } from '../public/shared/foot/equipes.js';
@@ -49,5 +49,47 @@ test('les clubs de la série jouent dans le moteur de PLEIN STADE', () => {
     assert.equal(c.joueurs.length, 5, c.nom);
     const m = creerMatch({ equipes: [c.id, CLUBS.quairouge.id], graine: 7, minutes: 1, controles: ['ia', 'ia'], niveaux: [2, 2] });
     for (let k = 0; k < 600; k++) pas(m);
+  }
+});
+
+test('vestiaire : une saison ne se montre qu’à partir de sa bande-annonce (une semaine avant)', () => {
+  assert.ok(saisonVisible(1, '2026-12-09'));
+  assert.ok(!saisonVisible(1, '2026-12-08'));
+  for (const S of SAISONS.slice(1)) {
+    const d = debutSaison(S.n), avant = new Date(`${d}T12:00:00Z`);
+    avant.setUTCDate(avant.getUTCDate() - 8);
+    assert.ok(!saisonVisible(S.n, avant.toISOString().slice(0, 10)), `saison ${S.n} trop tôt`);
+    avant.setUTCDate(avant.getUTCDate() + 1);
+    assert.ok(baSaisonDispo(S.n, avant.toISOString().slice(0, 10)) && saisonVisible(S.n, avant.toISOString().slice(0, 10)));
+  }
+  assert.ok(!baSaisonDispo(1, '2030-01-01'));
+});
+
+test('vestiaire : les bandes-annonces sont jouables (personnages et équipes connus)', () => {
+  preterClubs(EQUIPE);
+  for (const S of SAISONS.slice(1)) {
+    const ba = bandeAnnonce(S.n);
+    assert.ok(ba.bandeAnnonce && ba.scenes.length >= 2);
+    for (const sc of ba.scenes) {
+      if (sc.match) for (const k of equipesDuMatch(sc)) assert.ok(CLUBS[k], k);
+      for (const p of sc.plans) {
+        if (Array.isArray(p)) assert.ok(PERSOS[p[0]] || p[0] === null || p[0] === '', `qui : ${p[0]}`);
+        else assert.ok(p.carton || p.a, 'plan inconnu');
+        if (p.a) assert.equal(p.vision, undefined);
+      }
+    }
+  }
+});
+
+test('vestiaire : le Classement vivant ne montre que ce qui a été vu', () => {
+  assert.equal(classementVivant({}), null);
+  const vus = {};
+  let dernier = null;
+  for (const e of EPISODES) {
+    vus[e.id] = true;
+    const c = classementVivant(vus);
+    if (e.scenes.some((sc) => sc.plans.some((p) => p && p.classement))) { assert.equal(c.ep.id, e.id); dernier = c; }
+    else assert.equal(c?.ep.id, dernier?.ep.id);
+    if (c) for (const l of c.lignes) assert.ok(Number.isFinite(l.monte));
   }
 });

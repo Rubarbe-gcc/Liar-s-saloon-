@@ -12,6 +12,7 @@ import { equipesDuMatch, LIEUX } from '../../../shared/vestiaire/serie.js';
 import { choregraphie } from '../../../shared/vestiaire/chore.js';
 import { visage } from './visage.js';
 import { creerJoueurAnime } from './joueur-anime.js';
+import { jouerGenerique, jouerTheme } from './generique.js';
 import { EQUIPE } from '../../../shared/foot/equipes.js';
 import { creerMatch, pas } from '../../../shared/foot/match.js';
 import { creerRendu } from '../../plein-stade/foot/js/trois/rendu3d.js';
@@ -89,6 +90,9 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   L.innerHTML = `
     <div class="vs-3d"></div>
     <div class="vs-voile"></div>
+    <svg class="vs-defs" width="0" height="0" aria-hidden="true"><filter id="vs-feu" x="-40%" y="-40%" width="180%" height="180%"><feTurbulence type="fractalNoise" baseFrequency="0.018 0.05" numOctaves="2" seed="4" result="bruit"/><feOffset in="bruit" dy="0" result="monte"><animate attributeName="dy" from="0" to="-220" dur="1.6s" repeatCount="indefinite"/></feOffset><feDisplacementMap in="SourceGraphic" in2="monte" scale="38" xChannelSelector="R" yChannelSelector="G"/></filter></svg>
+    <div class="vs-aura cache"><b></b><b class="coeur"></b><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="vs-vitesse"></div>
     <svg class="vs-lignes" xmlns="http://www.w3.org/2000/svg"></svg>
     <div class="vs-tableau cache"></div>
     <div class="vs-vision cache"></div>
@@ -96,20 +100,23 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     <div class="vs-classement cache"></div>
     <div class="vs-titre cache"></div>
     <div class="vs-planche"></div>
-    <div class="vs-barre"><button class="vs-b" data-k="pause" aria-label="Pause">⏸</button><span class="vs-ep">Saison ${episode.s} · Épisode ${episode.n} · ${echap(episode.titre)}</span><span class="vs-prog"><s></s></span><button class="vs-b" data-k="quitter" aria-label="Quitter">✕</button></div>
+    <div class="vs-barre"><button class="vs-b" data-k="pause" aria-label="Pause">⏸</button><span class="vs-ep">${episode.bandeAnnonce ? echap(episode.titre) : `S${episode.s} · É${episode.n} · ${echap(episode.titre)}`}</span><button class="vs-b" data-k="prec" title="Scène précédente (←)">⏮</button><div class="vs-prog"><s></s><span class="vs-bulle cache"></span></div><button class="vs-b" data-k="suiv" title="Scène suivante (→)">⏭</button><span class="vs-num"></span><button class="vs-b" data-k="quitter" aria-label="Quitter">✕</button></div>
     <div class="vs-pause cache"><b>PAUSE</b><small>Touche pour reprendre</small></div>`;
   hote.appendChild(L);
   const $ = (c) => L.querySelector(c);
   const planche = $('.vs-planche'), lignes = $('.vs-lignes'), tableau = $('.vs-tableau'), titre = $('.vs-titre'), visionEl = $('.vs-vision');
 
   let fini = false, enPause = false, passer = null, sceneCourante = depart;
+  // saut : la scène où l'on veut aller (⏮ ⏭, la barre, ← →) ; tout ce qui se joue s'arrête dès qu'il est posé.
+  let saut = null, iPlan = 0, debutScene = performance.now(), gen = null, scenesFinies = false, musique = null;
+  const coupe = () => fini || saut !== null;
   const total = episode.scenes.length;
 
   /* ---- Le temps : pause et « passer » ---- */
   const attendre = (ms, { passable = true } = {}) => new Promise((res) => {
     let reste = ms, prec = performance.now();
     const tic = () => {
-      if (fini) return res('fin');
+      if (coupe()) { passer = null; return res('fin'); }
       const t = performance.now();
       if (!enPause) reste -= t - prec;
       prec = t;
@@ -123,12 +130,18 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   L.addEventListener('click', (e) => {
     const b = e.target.closest('[data-k]');
     if (b?.dataset.k === 'quitter') { arreter(false); return; }
+    if (b?.dataset.k === 'prec') { precedente(); return; }
+    if (b?.dataset.k === 'suiv') { allerA(sceneCourante + 1); return; }
+    if (e.target.closest('.vs-prog')) { allerA(sceneA(fraction(e))); return; }
     if (b?.dataset.k === 'pause' || (enPause && !b)) { enPause = !enPause; $('.vs-pause').classList.toggle('cache', !enPause); return; }
     if (passer) passer();
   });
   const clavier = (e) => {
-    if (e.key === 'Escape') arreter(false);
-    else if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); if (enPause) { enPause = false; $('.vs-pause').classList.add('cache'); } else if (passer) passer(); }
+    if (e.key === 'Escape') { arreter(false); return; }
+    if (gen) { if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); gen.arreter(); } return; }
+    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (enPause) { enPause = false; $('.vs-pause').classList.add('cache'); } else if (passer) passer(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); allerA(sceneCourante + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); precedente(); }
     else if (e.key === 'p') { enPause = !enPause; $('.vs-pause').classList.toggle('cache', !enPause); }
   };
   addEventListener('keydown', clavier);
@@ -144,26 +157,58 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       if (r) vueCourante = r.vue;
       if (vueCourante) R.afficher(vueCourante, enPause ? 0 : dt, r?.vitesse ?? 1);
     }
+    majAura();
     boucle = requestAnimationFrame(anim);
   }
   boucle = requestAnimationFrame(anim);
 
-  function ouvrirStade(sc) {
+  /* ---- L'aura (le Flow, la vision, les frappes) : des flammes à la couleur du joueur, qui le suivent à l'écran ---- */
+  const auraEl = $('.vs-aura');
+  let aura = null, auraFlow = null;
+  function majAura() {
+    const p = aura && R && vueCourante ? vueCourante.joueurs[aura.idx] : null;
+    if (!p || p.absent) { auraEl.classList.add('cache'); return; }
+    const a = R.versEcran(p.x, p.y, 0), b = R.versEcran(p.x, p.y, 2.1);
+    const h = Math.abs(a.y - b.y);
+    if (!Number.isFinite(h) || h < 6 || h > L.clientHeight * 3) { auraEl.classList.add('cache'); return; }
+    auraEl.classList.remove('cache');
+    auraEl.style.cssText = `left:${a.x}px;top:${a.y}px;height:${h * 1.55}px;width:${h * 1.15}px;--au:${aura.couleur}`;
+  }
+  const auraDe = (cle) => { const idx = indexDe(cle); return idx >= 0 && PERSOS[cle] ? { idx, couleur: PERSOS[cle].accent } : null; };
+  /** L'image d'impact : l'image se fige en négatif une fraction de seconde, traits de vitesse, la caméra tremble. */
+  function impact(fort = 1) {
+    L.classList.remove('impact'); void L.offsetWidth; L.classList.add('impact');
+    R?.secouer?.(0.18 + fort * 0.22);
+    clearTimeout(impact.t); impact.t = setTimeout(() => L.classList.remove('impact'), 700);
+  }
+  /** Les positions entre deux images du moteur (60 par seconde) : les joueurs glissent au lieu de sauter. */
+  const instant = (m) => ({ j: m.joueurs.map((p) => [p.x, p.y]), b: [m.ballon.x, m.ballon.y, m.ballon.z] });
+  function lisser(m, av, al) {
+    const v = { ...m, actifs: [-1, -1], humeurs: null, heros: -1, tab: false };
+    if (!av) return v;
+    const lp = (a, b) => (Math.abs(b - a) > 3 ? b : a + (b - a) * al);
+    v.joueurs = m.joueurs.map((p, i) => ({ ...p, x: lp(av.j[i][0], p.x), y: lp(av.j[i][1], p.y) }));
+    v.ballon = { ...m.ballon, x: lp(av.b[0], m.ballon.x), y: lp(av.b[1], m.ballon.y), z: lp(av.b[2], m.ballon.z) };
+    return v;
+  }
+
+  function ouvrirStade(sc, entr = false) {
     fermerStade();
     const ids = equipesDuMatch(sc).map((k) => CLUBS[k].id);
     const eqs = ids.map((id) => EQUIPE[id]);
     const kits = tenues(eqs[0], eqs[1]);
-    R = creerRendu($('.vs-3d'), { stade: sc.stade, equipes: eqs, kits, qualite, joueur: creerJoueurAnime });
+    R = creerRendu($('.vs-3d'), { stade: sc.stade || 'halle', equipes: eqs, kits, qualite, joueur: creerJoueurAnime });
     if (!R) return null;
-    const m = creerMatch({ equipes: ids, graine: (episode.n * 977 + sceneCourante * 131) >>> 0, minutes: 4, controles: ['ia', 'ia'], niveaux: [2, 2] });
+    const m = creerMatch({ equipes: ids, graine: (episode.n * 977 + sceneCourante * 131) >>> 0, minutes: 4, controles: ['ia', 'ia'], niveaux: [2, 2], ...(entr ? { entrainement: { nous: 5, eux: 5, gardiens: [true, true], immobiles: false } } : {}) });
     for (let k = 0; k < 400; k++) pas(m);
     vueCourante = { ...m, actifs: [-1, -1], humeurs: null, heros: -1, tab: false };
     R.camera('tele', true);
-    son.public_(0.45);
-    return { ids, eqs, kits, m, effectifs: equipesDuMatch(sc).map((k) => CLUBS[k].joueurs.map((j) => j.cle)) };
+    son.public_(entr ? 0.05 : 0.45);
+    return { ids, eqs, kits, m, fige: false, orbite: entr ? Math.random() * 6 : null, effectifs: equipesDuMatch(sc).map((k) => CLUBS[k].joueurs.map((j) => j.cle)) };
   }
   function fermerStade() {
     clearInterval(coeur); coeur = 0; L.classList.remove('flow');
+    aura = auraFlow = null; auraEl.classList.add('cache');
     image = null; vueCourante = null;
     if (R) { R.detruire(); R = null; }
     son.couperPublic?.();
@@ -183,14 +228,13 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   let nCases = 0, pageLieu = '', nousCourant = 'moineaux';
   function nouvellePage(lieu, surMatch) {
     planche.innerHTML = '';
-    planche.className = `vs-planche${surMatch ? ' sur-match' : ''}`;
+    planche.className = `vs-planche ${surMatch ? 'sur-match' : 'plan'}`;
     nCases = 0; pageLieu = lieu;
   }
   async function jouerCase(c, lieu, surMatch) {
     const [qui, ex, texte, opts = ''] = c;
     const o = new Set(opts.split(' ').filter(Boolean));
-    const max = surMatch ? 1 : 3;
-    if (nCases >= max || pageLieu !== lieu) { if (nCases) { BRUITS.page(); planche.classList.add('tourne'); await attendre(260, { passable: false }); } nouvellePage(lieu, surMatch); }
+    if (nCases >= 1 || pageLieu !== lieu) nouvellePage(lieu, surMatch);
     nCases++;
     const p = PERSOS[qui];
     const pense = /^\(.*\)$/.test(texte);
@@ -201,25 +245,30 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     const tenue = tenueDe(qui, nousCourant);
     const boite = o.has('sfx') ? `<div class="vs-sfx">${echap(txt)}</div>`
       : `<div class="vs-texte ${p ? (pense ? 'pensee' : 'bulle') : 'recitatif'}">${p && !pense ? `<small>${p.nom.split(' ')[0]}</small>` : ''}<span></span></div>`;
-    k.innerHTML = `${p ? `<div class="vs-visage">${visage(p, ex, { cadre, tenue, id: `${qui}${Math.random().toString(36).slice(2, 7)}` })}</div>` : ''}${boite}`;
+    const enFeu = p && (ex === 'ego' || auraFlow?.cle === qui);
+    if (enFeu) k.classList.add('en-feu');
+    k.innerHTML = `${p ? `<div class="vs-visage">${enFeu ? '<div class="vs-aura-p"></div>' : ''}${visage(p, ex, { cadre, tenue, id: `${qui}${Math.random().toString(36).slice(2, 7)}` })}</div>` : ''}${boite}`;
     planche.appendChild(k);
     if (o.has('choc') || o.has('sfx')) BRUITS.choc(); else BRUITS.case();
     requestAnimationFrame(() => k.classList.add('la'));
     // Le texte s'écrit, puis on laisse le temps de le lire.
     const span = k.querySelector('.vs-texte span');
+    if (!surMatch) { const svg = k.querySelector('.vs-visage svg'); if (svg && cadre !== 'yeux') svg.setAttribute('preserveAspectRatio', `${nCases % 2 ? 'xMinYMax' : 'xMaxYMax'} meet`); }
+    if (span && p && !pense) k.classList.add('parle');
     if (span) {
-      let i = 0, coupe = false;
-      passer = () => { coupe = true; };
+      let i = 0, vite = false;
+      passer = () => { vite = true; };
       await new Promise((res) => {
         const tic = () => {
-          if (fini) return res();
-          if (!enPause) i += coupe ? txt.length : 1.4;
+          if (coupe()) return res();
+          if (!enPause) i += vite ? txt.length : 1.4;
           span.textContent = txt.slice(0, Math.floor(i));
           if (i >= txt.length) return res();
           setTimeout(tic, 22);
         };
         tic();
       });
+      k.classList.remove('parle');
     }
     await attendre(o.has('sfx') ? 1100 : 1100 + txt.length * 42);
   }
@@ -231,9 +280,10 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     let score = [0, 0], min = 0;
     if (!sc.plans.some((p) => p.score)) tableau.classList.add('cache');
     for (const p of sc.plans) {
-      if (fini) return;
-      if (Array.isArray(p)) { L.classList.add('voile'); await jouerCase(p, 'match', true); L.classList.remove('voile'); planche.innerHTML = ''; nCases = 0; continue; }
-      if (p.classement) { await montrerClassement(p); continue; }
+      if (coupe()) return;
+      iPlan++; progres();
+      if (Array.isArray(p)) { ambiance(S, 0.3, p[0]); await jouerCase(p, 'match', true); image = null; planche.innerHTML = ''; nCases = 0; continue; }
+      if (await special(p)) continue;
       if ('flow' in p) { await flow(p.flow); continue; }
       if (p.score) { score = p.score; if (p.min) min = p.min; majTableau(S, sc, score, min); continue; }
       if (p.sifflet) { son.sifflet(p.sifflet, p.sifflet === 3); await attendre(p.sifflet === 3 ? 1400 : 500); continue; }
@@ -241,8 +291,8 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
         titre.textContent = p.titre; titre.classList.remove('cache'); BRUITS.choc();
         await attendre(1800); titre.classList.add('cache'); continue;
       }
-      if (p.jeu) await jouerJeu(S, p.jeu);
-      if (p.a) await jouerAction(S, p);
+      if (p.jeu) { await jouerJeu(S, p.jeu); S.fige = false; }
+      if (p.a) { await jouerAction(S, p); S.fige = true; }
     }
     await attendre(300);
     fermerStade();
@@ -253,11 +303,12 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     const m = S.m;
     if (m.phase !== 'jeu') { for (let k = 0; k < 600 && m.phase !== 'jeu'; k++) pas(m); }
     R.camera('tele', true);
-    let acc = 0, t = 0, stop = false;
+    let acc = 0, t = 0, stop = false, av = null, camT = 0, suivi = false;
     image = (dt) => {
-      acc += dt; t += dt;
+      acc += dt; t += dt; camT += dt;
       while (acc >= 1 / 60) {
         acc -= 1 / 60;
+        av = instant(m);
         if (m.phase !== 'jeu') { stop = true; break; }
         const b = m.ballon;
         // Pas de but « hors scénario » : si le ballon file au but, on coupe.
@@ -266,9 +317,17 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
         R.evenements(evs.filter((e) => e.type !== 'but'), m);
         for (const ev of evs) if (ev.type === 'tir') son.frappe(0.6); else if (ev.type === 'tacle') son.tacle();
       }
-      return { vue: { ...m, actifs: [-1, -1], humeurs: null, heros: -1, tab: false } };
+      const v = lisser(m, av, Math.min(1, acc * 60));
+      // La caméra change de place toutes les 4 à 5 s : la vue télé, puis au ras du ballon, derrière celui qui attaque.
+      if (camT > (suivi ? 3.8 : 5)) { camT = 0; suivi = !suivi; if (!suivi) R.camera('tele', true); }
+      if (suivi) {
+        const b = v.ballon, por = m.ballon.porteur;
+        const sn = por >= 0 ? m.equipes[m.joueurs[por].e].sens : (m.ballon.vx >= 0 ? 1 : -1);
+        R.cadrer([Math.max(-26, Math.min(26, b.x - sn * 8)), b.y + 5.5, 3.2], [b.x + sn * 3, b.y * 0.8, 0.8], camT < 0.02);
+      }
+      return { vue: v };
     };
-    while (t < secondes && !stop && !fini) await attendre(100, { passable: false });
+    while (t < secondes && !stop && !coupe()) await attendre(100, { passable: false });
     if (stop) for (let k = 0; k < 400; k++) pas(m);
     image = null;
   }
@@ -276,6 +335,8 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   /** Une action mise en scène (avec l'arrêt sur image avant la frappe décisive). */
   async function jouerAction(S, a) {
     const ch = choregraphie(a, S.effectifs);
+    const cleTireur = joueurCle(ch);
+    if (a.vision || cleTireur === auraFlow?.cle) aura = auraDe(cleTireur) || aura;
     let t = 0, camPrec = '', vision = a.vision ? ch.marques.find((x) => x.type === 'vision') : null;
     const evs = ch.marques.filter((x) => x.type !== 'vision');
     let iev = 0, gel = false, ralenti = 0;
@@ -286,9 +347,9 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       while (iev < evs.length && evs[iev].t <= t) {
         const ev = evs[iev++];
         R.evenements([ev], v);
-        if (ev.type === 'tir') son.frappe(ev.puissance ?? 0.7);
+        if (ev.type === 'tir') { son.frappe(ev.puissance ?? 0.7); if ((ev.puissance ?? 0.7) >= 0.55 || a.vision) impact(ev.puissance ?? 0.8); }
         else if (ev.type === 'passe') son.frappe(0.3);
-        else if (ev.type === 'but') { son.filet(); son.but(); son.acclamation(1); ralenti = 0.5; }
+        else if (ev.type === 'but') { son.filet(); son.but(); son.acclamation(1); ralenti = 0.5; impact(1.3); }
         else if (ev.type === 'arret') { son.arret(); son.occasion(); }
         else if (ev.type === 'poteau') son.poteau();
         else if (ev.type === 'tacle') son.tacle();
@@ -299,7 +360,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       camPrec = cam;
       return { vue: v, vitesse: ralenti > 0 ? 0.35 : 1 };
     };
-    while (t < ch.duree && !fini) {
+    while (t < ch.duree && !coupe()) {
       if (vision && t >= vision.t) {
         gel = true;
         await jouerVision(ch, vision, a.vision);
@@ -309,6 +370,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     }
     await attendre(250, { passable: false });
     image = null;
+    aura = auraFlow;
   }
 
   /** L'arrêt sur image : noir et blanc, la Ligne qui s'allume, le monologue. */
@@ -334,7 +396,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     visionEl.classList.remove('cache');
     await attendre(500, { passable: false });
     const zone = visionEl.querySelector('.vs-v-texte');
-    for (let k = 0; k < phrases.length && !fini; k++) {
+    for (let k = 0; k < phrases.length && !coupe(); k++) {
       const ligne = el('p', '', echap(phrases[k]));
       zone.appendChild(ligne);
       requestAnimationFrame(() => ligne.classList.add('la'));
@@ -356,7 +418,9 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   let coeur = 0;
   async function flow(cle) {
     clearInterval(coeur); coeur = 0;
-    if (!cle) { L.classList.remove('flow'); son.public_(0.45); return; }
+    if (!cle) { L.classList.remove('flow'); son.public_(0.45); aura = auraFlow = null; return; }
+    auraFlow = auraDe(cle); if (auraFlow) auraFlow.cle = cle;
+    aura = auraFlow;
     const p = PERSOS[cle];
     L.style.setProperty('--flow', p?.accent || '#7dffea');
     L.classList.add('flow');
@@ -385,44 +449,172 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     box.classList.remove('cache');
     BRUITS.choc();
     const items = [...box.querySelectorAll('li')];
-    for (const li of items) { if (fini) break; li.classList.add('la'); if (li.classList.contains('out')) BRUITS.choc(); else BRUITS.case(); await attendre(li.classList.contains('out') ? 650 : 260, { passable: false }); }
+    for (const li of items) { if (coupe()) break; li.classList.add('la'); if (li.classList.contains('out')) BRUITS.choc(); else BRUITS.case(); await attendre(li.classList.contains('out') ? 650 : 260, { passable: false }); }
     await attendre(2600);
     box.classList.add('cache');
   }
 
+  /* ---- La vie autour des dialogues : le jeu continue (au ralenti), la caméra va sur celui qui parle ---- */
+  const indexDe = (cle) => { for (let e = 0; e < 2; e++) { const i = effectifsCourants?.[e]?.indexOf(cle) ?? -1; if (i >= 0) return e * 5 + i; } return -1; };
+  function ambiance(S, vitesse, qui) {
+    const m = S.m, idx = qui ? indexDe(qui) : -1, fige = S.fige;
+    let acc = 0, tc = 0, premier = true, av = null;
+    if (idx < 0 && S.orbite === null) R.camera('tele', true);
+    image = (dt) => {
+      tc += dt;
+      let v = vueCourante;
+      if (!fige) {
+        acc += dt * vitesse;
+        while (acc >= 1 / 60) {
+          acc -= 1 / 60;
+          av = instant(m);
+          const evs = pas(m);
+          R.evenements(evs.filter((e) => e.type !== 'but'), m);
+          for (const ev of evs) if (ev.type === 'tir') son.frappe(0.5); else if (ev.type === 'tacle') son.tacle();
+        }
+        v = lisser(m, av, Math.min(1, acc * 60));
+      }
+      const p = idx >= 0 ? v.joueurs[idx] : null;
+      if (p && !p.absent) {
+        let dx = p.dx || 0, dy = p.dy || 0;
+        const n = Math.hypot(dx, dy);
+        if (n < 0.01) { dx = -Math.sign(p.x) || 1; dy = 0; } else { dx /= n; dy /= n; }
+        const cote = 1.1 + Math.sin(tc * 0.35) * 0.5, rec = 3.3 - Math.min(0.7, tc * 0.08);
+        R.cadrer([p.x + dx * rec - dy * cote, p.y + dy * rec + dx * cote, 1.75], [p.x, p.y, 1.45], premier);
+      } else if (S.orbite !== null) {
+        const b = v.ballon, a = tc * 0.09 + S.orbite;
+        R.cadrer([Math.cos(a) * 22, Math.sin(a) * 15, 8], [b.x * 0.5, b.y * 0.5, 0.6], premier);
+      }
+      premier = false;
+      return { vue: v, vitesse: fige ? 1 : vitesse };
+    };
+  }
+
+  /** Une scène sur le terrain d'entraînement : on voit l'équipe s'entraîner en 3D, les dialogues se disent par-dessus. */
+  async function jouerTerrain(sc) {
+    L.classList.add('en-match');
+    const S = ouvrirStade({ ...sc, match: 'entrainement', stade: sc.stade || 'halle' }, true);
+    if (!S) { L.classList.remove('en-match'); for (const c of sc.plans) { if (coupe()) break; if (!(await special(c))) await jouerCase(c, 'terrain', false); } return; }
+    ambiance(S, 1, null);
+    await attendre(1800);
+    for (const p of sc.plans) {
+      if (coupe()) break;
+      iPlan++; progres();
+      if (await special(p)) continue;
+      if (Array.isArray(p)) { ambiance(S, 0.45, p[0]); await jouerCase(p, 'terrain', true); planche.innerHTML = ''; nCases = 0; ambiance(S, 1, null); }
+    }
+    await attendre(500);
+  }
+
+  /** Les plans qui ne sont pas des cases : le Classement, un carton (bandes-annonces). */
+  async function special(p) {
+    if (p.classement) { await montrerClassement(p); return true; }
+    if (p.carton) {
+      titre.innerHTML = `<small>${echap(p.carton[0])}</small>${echap(p.carton[1])}`;
+      titre.classList.remove('cache'); BRUITS.choc();
+      await attendre(2100);
+      titre.classList.add('cache');
+      return true;
+    }
+    return false;
+  }
+
+  /* ---- Naviguer dans l'épisode (comme au Cinéma de SCEAU) : ⏮ ⏭, un clic sur la barre, ← → ---- */
+  const poids = episode.scenes.map((sc) => Math.max(1, sc.plans.length));
+  const totalPoids = poids.reduce((a, b) => a + b, 0);
+  const debuts = poids.map((_, i) => poids.slice(0, i).reduce((a, b) => a + b, 0) / totalPoids);
+  $('.vs-prog').insertAdjacentHTML('beforeend', debuts.map((x, i) => (i ? `<i style="left:${(x * 100).toFixed(2)}%"></i>` : '')).join(''));
+  function progres() {
+    const f = (debuts[sceneCourante] ?? 1) + (sceneCourante < total ? Math.min(iPlan, poids[sceneCourante]) / totalPoids : 0);
+    $('.vs-prog s').style.width = `${(Math.min(1, f) * 100).toFixed(1)}%`;
+    $('.vs-num').textContent = `Scène ${Math.min(total, sceneCourante + 1)} / ${total}`;
+  }
+  const sceneA = (f) => { let i = 0; while (i + 1 < debuts.length && debuts[i + 1] <= f) i++; return i; };
+  const fraction = (e) => { const b = $('.vs-prog').getBoundingClientRect(); return Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)); };
+  // La bulle ne dit que le lieu : rien de ce qui s'y passe.
+  const nomScene = (i) => { const sc = episode.scenes[i]; return sc.match ? 'Match' : (LIEUX[sc.lieu] || ''); };
+  function allerA(n) {
+    if (fini || gen) return;
+    saut = Math.max(0, Math.min(total, n));
+    if (enPause) { enPause = false; $('.vs-pause').classList.add('cache'); }
+    BRUITS.case();
+  }
+  // ⏮ : au début de la scène si elle a commencé depuis plus de 3 s, sinon la scène d'avant.
+  const precedente = () => allerA(performance.now() - debutScene > 3000 ? sceneCourante : sceneCourante - 1);
+  const bulleNav = $('.vs-bulle');
+  $('.vs-prog').addEventListener('mousemove', (e) => {
+    const f = fraction(e), i = sceneA(f);
+    bulleNav.textContent = `Scène ${i + 1}${nomScene(i) ? ` · ${nomScene(i)}` : ''}`;
+    bulleNav.style.left = `${f * 100}%`;
+    bulleNav.classList.remove('cache');
+  });
+  $('.vs-prog').addEventListener('mouseleave', () => bulleNav.classList.add('cache'));
+
+  /** Tout remettre à zéro entre deux scènes (et quand on saute). */
+  function nettoyer() {
+    fermerStade();
+    planche.innerHTML = ''; planche.className = 'vs-planche'; nCases = 0; pageLieu = '';
+    $('.vs-classement').classList.add('cache'); visionEl.classList.add('cache');
+    titre.className = 'vs-titre cache';
+    lignes.innerHTML = ''; lignes.classList.remove('allumee');
+    L.classList.remove('vision', 'voile', 'flow', 'en-match');
+    passer = null;
+  }
+
+  /** Le générique de la saison (début ou fin). */
+  async function generique(genre) {
+    if (fini) return;
+    gen = jouerGenerique(L, { saison: episode.s, genre });
+    await gen.fin;
+    gen = null;
+  }
+
   /* ---- Le déroulé ---- */
-  function progres() { $('.vs-prog s').style.width = `${Math.round((sceneCourante / total) * 100)}%`; }
   async function derouler() {
-    for (let i = depart; i < total && !fini; i++) {
-      sceneCourante = i; progres();
+    let i = depart;
+    while (i < total && !fini) {
+      sceneCourante = i; iPlan = 0; debutScene = performance.now(); progres();
       const sc = episode.scenes[i];
       nousCourant = sc.nous || 'moineaux';
+      effectifsCourants = sc.match || sc.lieu === 'terrain' ? equipesDuMatch(sc.match ? sc : { ...sc, match: 'entrainement' }).map((k) => CLUBS[k].joueurs.map((j) => j.cle)) : null;
       if (sc.match) {
-        effectifsCourants = equipesDuMatch(sc).map((k) => CLUBS[k].joueurs.map((j) => j.cle));
         L.classList.add('en-match');
-        planche.innerHTML = ''; nCases = 0; pageLieu = '';
         await jouerMatch(sc);
-        L.classList.remove('en-match');
+      } else if (sc.lieu === 'terrain') {
+        await jouerTerrain(sc);
       } else {
-        fermerStade();
-        for (const c of sc.plans) { if (fini) break; if (c.classement) await montrerClassement(c); else await jouerCase(c, sc.lieu, false); }
+        for (const c of sc.plans) {
+          if (coupe()) break;
+          iPlan++; progres();
+          if (!(await special(c))) await jouerCase(c, sc.lieu, false);
+        }
       }
+      nettoyer();
+      if (saut !== null) { i = saut; saut = null; } else i++;
     }
-    if (!fini) arreter(true);
+    if (fini) return;
+    sceneCourante = total; progres();
+    scenesFinies = true;
+    if (!episode.bandeAnnonce) await generique('ed');
+    arreter(true);
   }
 
   function arreter(complet) {
     if (fini) return;
     fini = true;
+    gen?.arreter(); musique?.stop(1);
     cancelAnimationFrame(boucle);
     removeEventListener('keydown', clavier);
     fermerStade();
     L.remove();
-    fin?.(complet, sceneCourante);
+    fin?.(complet || scenesFinies, sceneCourante);
   }
 
   // L'ouverture : le titre de l'épisode.
   (async () => {
+    if (episode.bandeAnnonce) { musique = jouerTheme(episode.s, 'op'); derouler(); return; }
+    if (depart === 0) await generique('op');
+    if (fini) return;
     titre.innerHTML = `<small>VESTIAIRE · SAISON ${episode.s} · ÉPISODE ${episode.n}</small>${echap(episode.titre)}`;
     titre.classList.remove('cache'); titre.classList.add('ouverture');
     BRUITS.choc();

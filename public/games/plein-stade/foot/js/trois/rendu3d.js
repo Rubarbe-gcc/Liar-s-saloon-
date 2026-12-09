@@ -436,6 +436,8 @@ export function creerRendu(hote, o) {
       proj.set(x, z, -y).project(camera);
       return { x: (proj.x * 0.5 + 0.5) * largeur, y: (-proj.y * 0.5 + 0.5) * hauteur, devant: proj.z < 1 };
     },
+    /** Secoue la caméra (les impacts des cinématiques). */
+    secouer(f = 0.25) { cam.secousse = Math.max(cam.secousse, f); },
     camera(mode, saut = false) { if (cam.mode !== mode) { cam.mode = mode; cam.saut = saut; } },
     /** Une cinématique : la caméra en (x, y, z) du moteur, qui regarde (x, y, z) ; saut : sans glisser. */
     cadrer(pos, vise, saut = false) {

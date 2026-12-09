@@ -50,3 +50,50 @@ export const equipesDuMatch = (sc) => sc.equipes || [sc.nous || 'moineaux', sc.m
 
 /** L'épisode est-il sorti à cette date (AAAA-MM-JJ) ? */
 export const episodeDispo = (e, jour) => e.date <= jour;
+
+/* ---------------- Ce qui se montre : rien avant sa sortie ---------------- */
+const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+export const dateFr = (d) => { const [a, m, j] = d.split('-').map(Number); return `${j === 1 ? '1er' : j} ${MOIS[m - 1]} ${a}`; };
+/** La date du premier épisode d'une saison. */
+export const debutSaison = (s) => EPISODES.find((e) => e.s === s).date;
+/** La bande-annonce d'une nouvelle saison se montre une semaine avant son premier épisode. */
+export const baSaisonDispo = (s, jour) => s > 1 && plusJours(debutSaison(s), -7) <= jour;
+/** Une saison se montre dès sa bande-annonce (la saison 1 : dès sa sortie). */
+export const saisonVisible = (s, jour) => debutSaison(s) <= jour || baSaisonDispo(s, jour);
+
+/**
+ * La bande-annonce d'une saison : quelques répliques et une action de ses deux premiers épisodes, entre des cartons.
+ * Elle se joue dans le lecteur comme un épisode (n = 0).
+ */
+export function bandeAnnonce(s) {
+  const S = SAISONS[s - 1];
+  const eps = EPISODES.filter((e) => e.s === s && e.n <= 3);
+  const repliques = [], actions = [];
+  for (const e of eps) for (const sc of e.scenes) for (const p of sc.plans) {
+    if (Array.isArray(p) && e.n <= 2 && !/^\(/.test(p[2]) && p[2].length <= 70 && !(p[3] || '').includes('sfx')) repliques.push(p);
+    else if (p && p.a && sc.match && !actions.length) actions.push({ ...sc, plans: [{ ...p, vision: undefined }] });
+  }
+  const pris = [0, 2, 4, 6].map((k) => repliques[Math.min(repliques.length - 1, Math.floor((k / 8) * repliques.length))]).filter(Boolean);
+  const scenes = [
+    { lieu: 'nuit', nous: S.nous, plans: [{ carton: ['PROCHAINEMENT', 'VESTIAIRE'] }, ...pris.slice(0, 2)] },
+    ...actions.map((a) => ({ ...a, plans: [...a.plans, { carton: [`SAISON ${s}`, S.titre.toUpperCase()] }] })),
+    { lieu: 'vestiaire', nous: S.nous, plans: [...pris.slice(2), { carton: [`SAISON ${s} · ${S.titre.toUpperCase()}`, `Le ${dateFr(debutSaison(s))}`] }] },
+  ];
+  return { s, n: 0, id: s * 100, titre: `Bande-annonce de la saison ${s}`, bandeAnnonce: true, date: plusJours(debutSaison(s), -7), scenes };
+}
+
+/**
+ * Le Classement vivant : le dernier classement des épisodes vus (dans l'ordre de l'histoire),
+ * avec les flèches depuis le précédent. Rien de ce qu'on n'a pas vu.
+ */
+export function classementVivant(vus) {
+  const tous = [];
+  for (const e of EPISODES) if (vus[e.id]) for (const sc of e.scenes) for (const p of sc.plans) if (p && p.classement) tous.push({ ...p, ep: e });
+  if (!tous.length) return null;
+  const c = tous[tous.length - 1], prec = tous.length > 1 ? tous[tous.length - 2] : null;
+  const avant = prec && (prec.titre || '') === (c.titre || '') ? new Map(prec.classement.map(([r, k]) => [k, r])) : null;
+  return {
+    titre: c.titre || 'LE CLASSEMENT', unite: c.unite || 'pts', ep: c.ep,
+    lignes: c.classement.map(([rang, cle, pts, out]) => ({ rang, cle, pts, out: !!out, monte: avant?.has(cle) ? avant.get(cle) - rang : 0, nouveau: !!avant && !avant.has(cle) })),
+  };
+}

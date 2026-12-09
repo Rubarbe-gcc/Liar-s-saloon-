@@ -143,9 +143,9 @@ export function visage(p, ex = 'neutre', o = {}) {
     ${ex === 'crie' || ex === 'sourire' ? `<ellipse cx="72" cy="130" rx="9" ry="4" fill="#ff6b6b" opacity=".35"/><ellipse cx="128" cy="130" rx="9" ry="4" fill="#ff6b6b" opacity=".35"/>` : ''}
   </g>
   <path d="M100 116 L96 130 L102 131" fill="none" stroke="${ENCRE}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <g><g transform="translate(80 107) scale(1.08) translate(-80 -107)">${oeil(p.yeux, ex, p.accent, ego, uid, 'g')}</g><path transform="translate(0 -9)" d="${sourcil}" fill="none" stroke="${ENCRE}" stroke-width="5.2" stroke-linecap="round"/></g>
-  <g transform="translate(200 0) scale(-1 1)"><g transform="translate(80 107) scale(1.08) translate(-80 -107)">${oeil(p.yeux, ex, p.accent, ego, uid, 'd')}</g><path transform="translate(0 -9)" d="${sourcil}" fill="none" stroke="${ENCRE}" stroke-width="5.2" stroke-linecap="round"/></g>
-  ${lunettes}${bouche}${extra}
+  <g class="vv-yeux"><g><g transform="translate(80 107) scale(1.08) translate(-80 -107)">${oeil(p.yeux, ex, p.accent, ego, uid, 'g')}</g><path transform="translate(0 -9)" d="${sourcil}" fill="none" stroke="${ENCRE}" stroke-width="5.2" stroke-linecap="round"/></g>
+  <g transform="translate(200 0) scale(-1 1)"><g transform="translate(80 107) scale(1.08) translate(-80 -107)">${oeil(p.yeux, ex, p.accent, ego, uid, 'd')}</g><path transform="translate(0 -9)" d="${sourcil}" fill="none" stroke="${ENCRE}" stroke-width="5.2" stroke-linecap="round"/></g></g>
+  ${lunettes}<g class="vv-bouche">${bouche}</g>${extra}
   ${devant}${sueur}${veine}
 </svg>`;
 }
