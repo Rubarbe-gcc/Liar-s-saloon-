@@ -11,7 +11,7 @@
  * (e.code) : le nom affiché suit la disposition du clavier (AZERTY : Z).
  * Souris (pendant le combat) : clic gauche = frappe, clic droit = bouclier.
  * Manette : stick gauche ; A saut, B esquive, X frappe, Y éclair, RB feu,
- * LB bouclier, RT givre, LT mur, croix bas mine, croix haut Territoire.
+ * LB bouclier, RT givre, LT mur, croix haut (ou L3) Territoire, croix bas (ou R3) ulti.
  */
 
 import { T } from '../../../shared/sceau/regles.js';
@@ -32,7 +32,8 @@ export const ACTIONS = [
   ['bouclier', 'Bouclier', T.B, 'KeyU', 'Tenir. Levé au dernier moment : il renvoie le projectile'],
   ['givre', 'Sort 3', T.I, 'KeyI', 'Le troisième sort'],
   ['mur', 'Sort 4', T.M, 'KeyO', 'Le quatrième sort'],
-  ['territoire', 'Territoire', T.U, 'KeyE', 'Jauge pleine : le signe, puis le dôme se referme'],
+  ['territoire', 'Territoire', T.U, 'KeyE', 'Si ton sorcier en a un. Jauge pleine : le signe, puis le dôme se referme'],
+  ['ulti', 'Ulti', T.R, 'KeyR', 'Jauge d’ulti pleine : ta technique secrète'],
 ];
 const DEFAUT = Object.fromEntries(ACTIONS.map(([a, , , c]) => [a, c]));
 const RESERVEES = ['Escape', 'KeyP'];
@@ -158,7 +159,8 @@ function manette() {
     if (btn(4)) m |= T.B;
     if (btn(7)) m |= T.I;
     if (btn(6)) m |= T.M;
-    if (btn(12) || btn(10) || btn(11)) m |= T.U;
+    if (btn(12) || btn(10)) m |= T.U;
+    if (btn(13) || btn(11)) m |= T.R;
     const start = btn(9);
     if (start && !startAvant) surPause?.();
     startAvant = start;

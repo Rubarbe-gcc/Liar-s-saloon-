@@ -8,7 +8,7 @@
 
 import { T, hasard, dist2 } from './regles.js';
 import { SORCIER } from './sorciers.js';
-import { sortsDe } from './sorts.js';
+import { sortsDe, SECRETS } from './sorts.js';
 
 /** Les touches des quatre sorts (même ordre que le moteur). */
 const SLOTS = [T.E, T.F, T.I, T.M];
@@ -98,8 +98,11 @@ function deciderBase(m, c) {
     }
   }
 
-  // 3) La technique secrète, pendant son Territoire (pas trop tôt, pas trop loin).
-  if (tr && tr.e === c.e && tr.phase === 'actif' && !tr.secret && tr.t > 40 && d < 14 && c.etourdi <= 0) return presse(T.U);
+  // 3) L'ulti, jauge pleine : de préférence quand l'autre est sonné ou dans son propre Territoire (coup sûr), pas trop loin.
+  if (c.ulti >= 100 && c.etourdi <= 0 && d < 14 && SECRETS[c.id]) {
+    const sur = o.etourdi > 0 || (tr && tr.e === c.e && tr.phase === 'actif' && tr.t > 40);
+    if (sur || hasard(m) < 0.025) return presse(T.R);
+  }
 
   // 3 bis) Le Territoire, jauge pleine (ou pour répondre à celui de l'autre : le Choc).
   if (c.jauge >= 100 && c.etourdi <= 0) {

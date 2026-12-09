@@ -5,7 +5,7 @@
  * Tout est inventé : personnages, lieux, histoire.
  */
 
-import { pas, mettreATerre, camp, ajouter, ouvrirChoc, cleTerritoire } from './combat.js';
+import { pas, mettreATerre, camp, ajouter, ouvrirChoc, cleTerritoire, forcerUlti } from './combat.js';
 import { MANCHE, DASH, TERRITOIRE, BATAILLE, REGLES_T } from './regles.js';
 import { SORCIER, INCANTATIONS, TERRITOIRES } from './sorciers.js';
 
@@ -152,6 +152,8 @@ const ENCAISSE = 0.1;
  *  tient: s → au Choc, le Territoire le plus faible s'ouvre quand même et tient s secondes avant que l'autre le recouvre. */
 export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles = [], sansTerr = [], bataille = false, eveilles = [], maitrise = {} } = {}) {
   const rang = (e) => (RANG[m.c[e].terrK] ?? rangTerritoire(m.c[e].id, heros));
+  let ultiAttente = -1;   // une ulti du scénario qui attend que son lanceur soit debout
+  m.sansUlti = true;   // les films suivent leur scénario : l'ulti part quand une réplique le dit ({ ulti: e }), jamais d'elle-même
   // Niveau 3 : un Territoire constant dure CONSTANT fois plus longtemps. Niveau 4 : déjà éveillé (une scène précédente).
   m.c.forEach((c, e) => { if (idDe(c.id) === 'come' ? (heros?.terr ?? 1) >= 3 : (maitrise[cles[e]] ?? (CONSTANTS.includes(idDe(c.id)) ? 3 : 2)) >= 3) c.dureeT = TERRITOIRE.duree * CONSTANT; });
   for (const e of eveilles) { const c = m.c[e], k = c && EVEILS[idDe(c.id)]; if (k) { c.terrK = k; c.dureeT = TERRITOIRE.duree * EVEIL_DUREE; } }
@@ -220,6 +222,8 @@ export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles =
     },
     /** Le scénario : e éveille son Territoire (niveau 4) : ouvert, il change de forme sous nos yeux ; pendant une bataille, son côté change ;
      *  fermé, il s'ouvre directement sous sa forme éveillée. */
+    /** Le scénario : e lance son ulti (la réplique qui la nomme porte { ulti: e }). */
+    ulti(e) { const evs = forcerUlti(m, e); ultiAttente = evs.length ? -1 : e; return evs; },
     eveille(e) {
       const c = m.c[e], k = c && EVEILS[idDe(c.id)];
       if (!k || c.terrK === k) return [];
@@ -266,6 +270,7 @@ export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles =
       if (I) I.intouchable = I.pv > 0;
       const avant = m.c.map((c) => c.pv), trAvant = m.territoire;
       const evs = pas(m, [0, 0]);
+      if (ultiAttente >= 0) { const u = forcerUlti(m, ultiAttente); if (u.length) { ultiAttente = -1; evs.push(...u); } }
       for (const ev of evs) if (ev.type === 'choc-fin' && bat) avales.add(1 - ev.joueur);   // le perdant du Choc ne rouvre pas le sien (sauf le scénario)
       if (I) for (const ev of evs.slice()) if (ev.type === 'esquive' && ev.joueur === intouchable && I.dashT <= 0 && I.pv > 0) {
         // Un coup de près : il recule d'un bond hors de portée. Un sort : un pas de côté, comme on écarte une mouche.
@@ -424,8 +429,9 @@ const EP1 = avec(H1, [
     D(1, 'face1', 3, 'Deux apprentis ? Ça devient intéressant.'),
     D(0, 'face0', 4, 'Lacraie, recule. Celui-là, il est pour moi.'),
   ]),
-  A('pernelle', 'theo', 'toits', 75, [
-    [0, 'Le vent, ça se plie aussi !'], '', 'Le papier contre le vent : une danse au-dessus du vide.', '', [1, 'D’accord, d’accord ! Elle est douée, celle-là !'], '',
+  A('pernelle', 'theo', 'toits', 150, [
+    [0, 'Le vent, ça se plie aussi !'], '',
+    [1, 'Plie donc ça, si tu peux ! Ouragan !', { ulti: 1 }], '', 'Deux tourbillons arrachent les tuiles du toit. Pernelle s’accroche à une cheminée.', '', [0, 'C’est tout ? Mes grues volent mieux dans la tempête.'], '', 'Le papier contre le vent : une danse au-dessus du vide.', '', [1, 'D’accord, d’accord ! Elle est douée, celle-là !'], '',
   ], { gagnant: 0, niveaux: [2, 1], pv: [2, 1.8] }),
   S(['come', 'pernelle'], 'toits', [
     R('large', 5, 'Théo a filé avec la première bourrasque. Le carnet est intact.'),
@@ -547,9 +553,9 @@ const EP2 = avec(H2, [
     D(0, 'affrontement', 3, 'Alors en garde !'),
     R('deux', 2, '', { fx: 'secousse' }),
   ]),
-  A('come', 'fergus', 'marche', 70, [
+  A('come', 'fergus', 'marche', 112, [
     [0, 'Prends ça !'], '', 'Le vieux marin bouge à peine. Un pas de côté, et la craie frappe le vide.', '',
-    [1, 'Tu frappes l’eau, petit. L’eau ne sent rien.'], '', [0, 'Pourquoi… je n’arrive pas à le toucher ?'], '', [1, 'Assez. La mer monte.'], '',
+    [1, 'Tu frappes l’eau, petit. L’eau ne sent rien.'], '', [0, 'Pourquoi… je n’arrive pas à le toucher ?'], '', [1, 'Tu veux voir une vraie vague, petit ?'], '', [1, 'Grand Ressac !', { ulti: 1 }], '', [0, 'Elle est haute comme une maison !'], '', [1, 'Assez. La mer monte.'], '',
   ], { gagnant: 1, heros: H2, niveaux: [1, 2], pv: [2, 3], intouchable: 1, regles: { jauges: [0, 100] } }),
   S(['come', 'fergus'], 'marche', [
     R('zenith0', 5, 'La Marée Haute a tout recouvert en un instant. Côme n’a rien pu dessiner.', ko(0)),
@@ -620,9 +626,9 @@ const EP3 = avec(H2, [
     D(1, 'face1', 4, 'Les montagnes ne tombent jamais sur les aimants, petit. Elles tombent sur les gêneurs.'),
     R('deux', 2, '', { fx: 'secousse' }),
   ]),
-  A('come', 'gedeon', 'faille', 100, [
+  A('come', 'gedeon', 'faille', 160, [
     [1, 'Tes bâtons de craie ne contiennent pas une once de fer !'], '', [0, 'Justement : tu ne peux pas les attirer.'], '',
-    'Des éclats de métal sifflent dans la faille.', '', [1, 'Assez joué !'], '', [0, 'Il est trop fort…'], '',
+    'Des éclats de métal sifflent dans la faille.', '', [1, 'Tempête de Fer !', { ulti: 1 }], '', 'Neuf clous aimantés fondent sur Côme. Il en évite trois.', '', [0, 'Les autres… je ne les ai même pas vus venir…'], '', [1, 'Assez joué !'], '', [0, 'Il est trop fort…'], '',
   ], { gagnant: 1, heros: H2, niveaux: [1, 2], pv: [2, 2.6] }),
   S(['come', 'gedeon'], 'faille', [
     R('zenith0', 4, 'Côme tombe à genoux. Au-dessus, le plafond se fend.', so(0)),
@@ -1042,9 +1048,10 @@ const EP8 = avec(H4, [
     D(1, 'bas1', 4, 'Alors je vais le gagner aussi.'),
     R('deux', 2, '', { fx: 'flash' }),
   ], { bande: 'silas' }),
-  A('come', 'silas', 'village', 85, [
+  A('come', 'silas', 'village', 128, [
     [0, 'Prends ça !'], '', 'La flèche de craie traverse Silas… et ne touche que de la fumée.', '',
     [1, 'On ne frappe pas la fumée, petit. On la respire.'], '', [0, 'Encore… pourquoi il ne tombe pas…'], '',
+    [1, 'Respire bien, alors. Fournaise Cachée !', { ulti: 1 }], '', 'La fumée s’embrase d’un coup. La place devient un four.', '', [0, 'Il cachait du feu… dans sa fumée…'], '',
     'Chaque coup de Côme se perd dans un nuage gris. Comme avec Fergus. Comme avec Aldric.', '', [1, 'Tu as appris à toucher les Gardiens. Pas moi.'], '',
   ], { gagnant: 1, heros: H4, niveaux: [2, 2], pv: [2.2, 3], intouchable: 1 }),
   S(['come', 'silas'], 'village', [
@@ -1094,9 +1101,9 @@ const EP9 = avec(H4, [
     D(1, 'face1', 4, 'Je ne veux pas ta moitié. Je veux ce qui me revient.'),
     R('deux', 2, '', { fx: 'flash' }),
   ], { bande: 'silas' }),
-  A('odile', 'silas', 'cimetiere', 70, [
+  A('odile', 'silas', 'cimetiere', 105, [
     [1, 'Je travaillais la nuit ! Toi, tu dormais !'], '', [0, 'Silas, arrête !'], '',
-    'Le feu de Silas monte jusqu’au toit de l’atelier.', '', [0, 'Tu vas tout brûler !'], '',
+    'Le feu de Silas monte jusqu’au toit de l’atelier.', '', [1, 'Regarde ce que je sais faire, moi ! Fournaise Cachée !', { ulti: 1 }], '', [0, 'Ce n’est pas une technique, Silas. C’est de la colère.'], '', [0, 'Tu vas tout brûler !'], '',
   ], { gagnant: 0, niveaux: [2, 1], pv: [2.4, 2.2] }),
   S(['odile', 'silas'], 'cimetiere', [
     R('large', 6, 'Le feu s’éteint d’un coup. Il ne reste que la fumée. Et le Sceau de Silas, brisé en deux sur le sol.', so(1)),
@@ -1401,8 +1408,9 @@ const FILM_SCENES = avec(HF, [
     D(1, 'bas1', 4, 'Ton soleil aussi est écrit, Gardienne.', { vide: [false, true] }),
     R('deux', 2, '', { fx: 'flash', vide: [false, true] }),
   ], { vide: [false, true] }),
-  A('clarisse', 'nihil', 'citadelle', 180, [
+  A('clarisse', 'nihil', 'citadelle', 270, [
     [0, 'Zénith !'], '', 'La lumière d’Ivoire contre le Blanc.', '', [1, 'Tu brilles. Mais une lumière, ça éclaire seulement ce qui existe.'], '',
+    [0, 'Alors je vais t’éclairer en entier. Midi Absolu !', { ulti: 0 }], '', 'Un seul rayon de soleil traverse le Blanc. Pour un instant, Nihil a une ombre.', '', [1, 'Une ombre. Ça faisait longtemps. Merci, Gardienne.'], '',
     [0, 'Il absorbe tout…'], '', 'Les tours d’Ivoire se décolorent une à une.', '', [1, 'Tu fatigues, Gardienne.'], '',
   ], { gagnant: 1, niveaux: [1, 2], pv: [2.4, 3], ...VN }),
   S(['come', 'nihil'], 'citadelle', [
@@ -1549,9 +1557,9 @@ const FILM_SCENES = avec(HF, [
     D(0, 'face0', 4, 'Ça brûle… Maître, ça brûle…'),
     D(1, 'face1', 5, 'C’est le monde qui s’écrit, Aurèle. Grâce à toi, tout le monde aura un nom. Tout le monde. Sauf toi.'),
   ], { bande: 'silas' }),
-  A('nihil', 'gaspard', 'bibliotheque', 155, [
+  A('nihil', 'gaspard', 'bibliotheque', 248, [
     [0, 'Rendez-moi mon nom !'], '', 'Le premier porteur contre le premier maître. Les étagères s’effondrent.', '',
-    [1, 'Tu n’en as jamais eu, Aurèle !'], '', 'Chaque page qu’Aurèle touche devient blanche.', '', [0, 'Alors personne n’en aura.'], '',
+    [1, 'Tu n’en as jamais eu, Aurèle !'], '', [1, 'Reste tranquille une seconde. Arrêt du Temps !', { ulti: 1 }], '', 'Le sable s’arrête de couler. Aurèle reste figé, un pied en l’air.', '', [0, 'Le temps… Tu crois que ça m’arrête, le temps ?'], '', 'Chaque page qu’Aurèle touche devient blanche.', '', [0, 'Alors personne n’en aura.'], '',
   ], { gagnant: 0, niveaux: [2, 2], pv: [2.6, 2.4], vide: [true, false] }),
   S(['nihil'], 'bibliotheque', [
     R('large', 7, 'Quand le silence revient, la bibliothèque est blanche. Le vieux maître n’a plus de nom. Il ne se souvient même plus d’avoir enseigné.', { vide: [true, false] }),
@@ -1581,8 +1589,8 @@ const FILM_SCENES = avec(HF, [
     D(0, 'contre0', 3, 'Je m’occupe d’Aldric.'),
     D(1, 'contre1', 3, 'Alors je m’occupe des chaînes.'),
   ], { heros: HF }),
-  A('lucie', 'hector', 'mine', 160, [
-    [0, 'Mes champignons ont besoin de leur montagne !'], '', 'Les chaînes d’Hector claquent dans la galerie.', '', [1, '…'], '', [0, 'Mes champignons… vous m’entendez ? Alors poussez. Sporée !', { ouvre: 0 }], '', 'Pour la première fois, la galerie se couvre de lumière bleue. Lucie a ouvert son Territoire.', '', [0, 'Même vidé, il frappe fort !'], '',
+  A('lucie', 'hector', 'mine', 240, [
+    [0, 'Mes champignons ont besoin de leur montagne !'], '', 'Les chaînes d’Hector claquent dans la galerie.', '', [1, '…'], '', 'Hector lève les deux bras. Toutes les chaînes de la mine se dressent à la fois.', '', { t: 'Prison de Fer.', q: 1, ulti: 1 }, '', [0, 'Même vidé, il se souvient de sa plus grosse attaque…'], '', [0, 'Mes champignons… vous m’entendez ? Alors poussez. Sporée !', { ouvre: 0 }], '', 'Pour la première fois, la galerie se couvre de lumière bleue. Lucie a ouvert son Territoire.', '', [0, 'Même vidé, il frappe fort !'], '',
   ], { gagnant: 0, pv: [2.2, 2.2], ...VN }),
   S(['come', 'lucie'], 'mine', [
     R('large', 6, 'Lucie est assise au milieu de ses champignons. Ils sont tous blancs. Pas un ne brille.', so(1)),
@@ -1654,8 +1662,8 @@ const FILM_SCENES = avec(HF, [
     D(1, 'face1', 5, 'Une ombre les éteint. Une femme qui marche dans le Blanc comme chez elle.'),
     D(1, 'contre1', 4, 'Va au port. Fergus a besoin de toi. L’ombre, je la garde pour moi.'),
   ], { heros: HF }),
-  A('wilhelmine', 'ombeline', 'lanternes', 160, [
-    'La lanterne contre l’ombre.', '', [0, 'Une flamme, même petite, fait toujours une ombre plus petite qu’elle.'], '', [1, '…'], '', [0, 'Cent ans que j’attends de savoir le faire. Limbes, ouvrez-vous !', { ouvre: 0 }], '', 'Le canal se rallume, une lanterne après l’autre.', '',
+  A('wilhelmine', 'ombeline', 'lanternes', 256, [
+    'La lanterne contre l’ombre.', '', [0, 'Une flamme, même petite, fait toujours une ombre plus petite qu’elle.'], '', [1, '…'], '', 'Ombeline disparaît. Elle surgit dans le dos de Wilhelmine, et l’ombre éclate.', '', { t: 'Nuit Totale.', q: 1, ulti: 1 }, '', [0, 'Tu frappais déjà comme ça, il y a cent ans. Toujours dans le dos.'], '', [0, 'Cent ans que j’attends de savoir le faire. Limbes, ouvrez-vous !', { ouvre: 0 }], '', 'Le canal se rallume, une lanterne après l’autre.', '',
   ], { gagnant: 0, niveaux: [2, 1], pv: [2.2, 2.2], ...VN }),
   S(['come', 'ombeline'], 'lanternes', [
     R('large', 5, 'Ombeline est assise au bord du canal. Ses yeux sont redevenus noirs. Elle regarde ses mains.', so(1)),
@@ -1723,8 +1731,9 @@ const FILM_SCENES = avec(HF, [
     D(0, 'face0', 5, 'Freux-les-Marais a des lanternes de craie sur chaque porte. Je dois une dette à Lacraie.', { vide: [false, true] }),
     D(0, 'face0', 4, 'Va, l’artiste ! Je tiens le port.', { vide: [false, true] }),
   ], { vide: [false, true] }),
-  A('cyprien', 'silas', 'marche', 160, [
+  A('cyprien', 'silas', 'marche', 256, [
     'Les corbeaux contre la fumée.', '', [0, 'Mes corbeaux voient à travers n’importe quel brouillard !'], '', [1, '…'], '', [0, 'Tu m’as dit un jour que je n’en aurais jamais. Regarde-moi, Silas ! La Nuée !', { ouvre: 0 }], '', 'Le port retrouve ses couleurs, toit après toit.', '',
+    [0, 'Et maintenant, mes corbeaux ont faim. Volée Noire !', { ulti: 0 }], '', 'Six corbeaux fondent sur la fumée. Ils la trouent comme une voile.', '', [1, '…'], '',
   ], { gagnant: 0, niveaux: [2, 1], pv: [2.2, 2.2], ...VN }),
   // ---------------- Brume-Haute ----------------
   S(['cyprien', 'silas'], 'marche', [
@@ -1879,11 +1888,11 @@ const FILM_SCENES = avec(HF, [
     D(0, 'face0', 4, 'Une page blanche ne fait de bien à personne non plus.', { vide: [false, true] }),
     D(1, 'yeux1', 3, 'Assez parlé.', { vide: [false, true], fx: 'flash' }),
   ], { heros: HF, vide: [false, true] }),
-  A('pernelle', 'nihil', 'faille', 190, [
+  A('pernelle', 'nihil', 'faille', 272, [
     [0, 'Lacraie, prépare ton Tableau ! Je gagne du temps !', { ouvre: 0 }], '',
     [0, 'Une main suffit. Ville de Papier… et cette fois, ne te replie pas !'], '',
     'Des rues de papier se déplient autour du Néant. Elles ne se replient pas. Elles ne se replieront plus.', '',
-    [1, 'Un Territoire constant… À ton âge.'], '', [0, 'J’ai eu un an pour m’entraîner. Et une seule main, ça oblige à tenir.'], '',
+    [1, 'Un Territoire constant… À ton âge.'], '', [0, 'Et ce n’est pas tout ! Mille Grues !', { ulti: 0 }], '', 'Huit grues de papier tranchantes plongent sur le Néant.', '', [1, 'Huit grues. Huit pages blanches de plus.'], '', [0, 'J’ai eu un an pour m’entraîner. Et une seule main, ça oblige à tenir.'], '',
     [1, 'Le papier aussi était blanc, avant.'], '', 'Les grues de papier tourbillonnent autour du Néant.', '',
   ], { gagnant: 1, niveaux: [2, 1], pv: [2, 3], paliers: { pernelle: 3 }, ...VN }),
   S(['come', 'nihil'], 'faille', [
@@ -1960,7 +1969,7 @@ const FILM_SCENES = avec(HF, [
     [0, 'Ce n’est plus un tableau… C’est un monde qui respire. Éveille-toi… Tableau Vivant !', { eveille: 0 }], '',
     'Les dessins sortent de l’ardoise. Les grues de Pernelle, les loups de craie, les étoiles d’Isaure. Ils courent, ils volent, ils vivent. En cinq couleurs.', '',
     [1, 'Un éveil… Toi aussi ?', { perce: 0 }], '',
-    'Chaque trait rend un peu de couleur à la faille.', '', [1, 'Arrête…'], '', [0, 'Le Dernier Trait !'], '', 'Le monde retient son souffle.', '', '',
+    'Chaque trait rend un peu de couleur à la faille.', '', [1, 'Arrête… Page Blanche !', { ulti: 1 }], '', [0, 'Le Dernier Trait !', { ulti: 0 }], '', 'Le monde retient son souffle.', '', '',
   ], { gagnant: 0, heros: HX, niveaux: [2, 1], pv: [3, 3], regles: { jauges: [100, 0] }, bataille: true, eveilles: [1], ...VN }),
   S(['come', 'nihil'], 'faille', [
     R('large', 6, 'Le Monde Blanc se fend, comme une coquille. Derrière, il y a des couleurs.', { fx: 'fissure', heros: HX, ...so(1), vide: [false, true] }),

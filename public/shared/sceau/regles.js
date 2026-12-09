@@ -20,7 +20,7 @@ export const T = {
   F: 256,   // boule de feu (tenir pour charger)
   B: 512,   // bouclier (tenir)
   M: 1024,  // mur de pierre
-  N: 2048,  // mine
+  R: 2048,  // ulti (la technique secrète)
   I: 4096,  // givre
   U: 8192,  // Territoire
 };
@@ -56,6 +56,12 @@ export const SORTS = {
 };
 export const NOMS_SORTS = { eclair: 'Éclair', feu: 'Boule de feu', bouclier: 'Bouclier', mur: 'Mur de pierre', mine: 'Mine', givre: 'Givre' };
 
+/**
+ * L'ulti (la technique secrète de chaque sorcier) : sa propre jauge, remplie par les coups donnés (donne
+ * par point de dégât) et reçus (recu) ; ceux qui n'ont pas de Territoire la remplissent plus vite (sansTerr).
+ * gel : l'arrêt sur image au lancement ; etourdi : les étourdissements des ultis (pensés pour le Territoire) sont raccourcis.
+ */
+export const ULTI = { donne: 0.9, recu: 0.55, sansTerr: 1.25, gel: 24, etourdi: 0.55 };
 /** Le Territoire : le signe (interruptible), la cinématique (le monde attend), puis les règles changent. */
 export const TERRITOIRE = { signe: 50, dome: 210, duree: 840, choc: 180, donne: 1, recu: 0.6, parade: 8, brise: 50 };
 /**

@@ -10,7 +10,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import { creerCombat, pas, empreinte, simuler, reparerDecor, ouvrirBataille, T, SORTS, TERRITOIRE, BATAILLE, MANCHE } from '../public/shared/sceau/combat.js';
-import { SORCIERS, SORCIER, TERRITOIRES, BOSS } from '../public/shared/sceau/sorciers.js';
+import { SORCIERS, SORCIER, TERRITOIRES, BOSS, aTerritoire } from '../public/shared/sceau/sorciers.js';
 import { SORTS_PERSO, SECRETS, eveiller, sortsDe } from '../public/shared/sceau/sorts.js';
 import { FELURE, PASSIFS, REGLES_T, COMBO } from '../public/shared/sceau/regles.js';
 import { creerSession } from '../public/shared/rollback.js';
@@ -748,7 +748,7 @@ test('les combos : une autre attaque, assez vite, monte le combo et les dégâts
   assert.equal(c.combo, 0, 'retombé');
 });
 
-test('dans son Territoire : les sorts s’éveillent, et la technique secrète part une seule fois', () => {
+test('les sorts s’éveillent dans son Territoire ; l’ulti part jauge pleine, une fois ; le Territoire est un don', () => {
   for (const s of SORCIERS) {
     assert.ok(SECRETS[s.id] && SECRETS[s.id].nom && SECRETS[s.id].texte, `${s.id} : une technique secrète`);
     for (const sp of sortsDe(s)) {
@@ -756,16 +756,23 @@ test('dans son Territoire : les sorts s’éveillent, et la technique secrète p
       assert.ok(e.eveille && e.genre === sp.genre && e.nom.endsWith('✦'));
       if (sp.dg) assert.ok(e.dg > sp.dg, `${sp.nom} plus fort`);
     }
+    // L'ulti : jauge pleine, sa touche ; elle se vide (une seule fois).
     const m = face(6, [s.id, 'tobias']);
-    ouvrir(m, 0, s.territoire.k);
-    const evs = jouer(m, 200, (i) => (i % 40 === 0 ? T.U : 0));
+    m.c[0].ulti = 100;
+    const evs = jouer(m, 200, (i) => (i % 40 === 0 ? T.R : 0));
     assert.equal(evs.filter((e) => e.type === 'secret' && e.joueur === 0).length, 1, `${s.id} : une seule fois`);
-    assert.ok(m.c[1].pv < m.c[1].pvMax || m.c[1].etourdi > 0, `${s.id} : la technique porte`);
+    assert.ok(m.c[1].pv < m.c[1].pvMax || m.c[1].etourdi > 0 || m.c[1].stats.parades > 0, `${s.id} : l'ulti porte`);
   }
-  // Hors de son Territoire, la touche ne lance rien.
+  // Jauge pas pleine : la touche ne lance rien.
   const m = face(6, ['ysolde', 'tobias']);
-  ouvrir(m, 1, 'menhirs');
-  assert.ok(!jouer(m, 30, (i) => (i === 0 ? T.U : 0)).some((e) => e.type === 'secret'));
+  m.c[0].ulti = 99;
+  assert.ok(!jouer(m, 30, (i) => (i === 0 ? T.R : 0)).some((e) => e.type === 'secret'));
+  // Le Territoire est un don : sans lui, sa jauge ne monte jamais, celle de l'ulti monte plus vite.
+  assert.ok(aTerritoire(SORCIER.nihil) && !aTerritoire(SORCIER.ysolde));
+  const m2 = face(1.6, ['ysolde', 'tobias']);
+  jouer(m2, 400, (i) => (i % 9 === 0 ? T.A : 0), (i) => (i % 9 === 4 ? T.A : 0));
+  assert.equal(m2.c[0].jauge, 0);
+  assert.ok(m2.c[0].ulti > m2.c[1].ulti && m2.c[1].jauge > 0, 'ulti plus rapide sans Territoire');
 });
 
 test('bac à sable : un sorcier KO se relève', () => {
@@ -896,7 +903,9 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
   const CI = await import('../public/shared/sceau/cinema.js'), { TERRITOIRES: TT, INCANTATIONS: II } = await import('../public/shared/sceau/sorciers.js'), { REGLES_T: RT } = await import('../public/shared/sceau/regles.js');
   assert.equal(CI.NIVEAUX_MAITRISE.length, 4);
   for (const k of Object.values(CI.EVEILS)) { assert.ok(TT[k] && II[k] && RT[k], `le Territoire éveillé ${k}`); assert.ok(CI.HIERARCHIE.findIndex(([x]) => x === k) > CI.HIERARCHIE.findIndex(([x]) => x === 'come4')); }
-  const eveils = new Set(), pertes = [0, 0];   // Territoire ouvert : vie perdue par son camp, par l'autre camp
+  const eveils = new Set(), pertes = [0, 0];
+  let ultis = 0;
+  const ultiDue = [];   // Territoire ouvert : vie perdue par son camp, par l'autre camp
   for (const o of [...FILMS, ...EPISODES]) {
     o.scenes.forEach((sc, i) => {
       if (!sc.combat) return;
@@ -922,9 +931,10 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
         if (p.chute !== undefined) { assert.equal(arb.chute(p.chute).length, 1, `${nom} : la chute du scénario`); n++; }
         if (p.eveil !== undefined) m.c[p.eveil].eveil = 36000;
         for (const k of ['ouvre', 'eveille', 'perce', 'tente']) if (p[k] !== undefined) { arb[k](p[k]); suivre(); }
+        if (p.ulti !== undefined) { if (arb.ulti(p.ulti).some((e) => e.type === 'secret')) ultis++; else ultiDue.push(`${nom} : ${m.c[p.ulti].id}`); }
         for (let f = 0; f < p.d * 60; f++) {
           const trX = m.territoire?.phase === 'actif' ? m.territoire : null, pv0 = trX && m.c.map((c) => c.pv);
-          for (const e of arb.pas(false)) { if (e.type === 'ko' && !e.hors) n++; if (e.type === 'releve') releves++; if (e.type === 'bataille-fin') gagneBataille = e.joueur; }
+          for (const e of arb.pas(false)) { if (e.type === 'secret' && ultiDue.length) { ultiDue.shift(); ultis++; } if (e.type === 'ko' && !e.hors) n++; if (e.type === 'releve') releves++; if (e.type === 'bataille-fin') gagneBataille = e.joueur; }
           if (trX && m.territoire === trX) m.c.forEach((c, e) => { const d = pv0[e] - c.pv; if (d > 0 && c.pv > 0 && !c.sbire) pertes[camp(c) === camp(m.c[trX.e]) ? 0 : 1] += d / c.pvMax; });
           suivre();
           assert.equal(m.phase, 'combat', `${nom} : le combat s'arrête avant la finale`);
@@ -946,6 +956,8 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
   }
   console.log('chutes par combat filmé :', chutes.join(' '));
   assert.deepEqual(rates, [], 'le perdant tombe à la fin de la scène');
+  assert.deepEqual(ultiDue, [], 'chaque ulti du scénario finit par partir');
+  assert.ok(ultis >= 10, `des ultis dans les combats filmés (${ultis})`);
   assert.deepEqual([...eveils].sort(), ['page', 'vivant'], 'Nihil puis Côme éveillent leur Territoire');
   console.log('Territoire ouvert, vie perdue (en vies entières) : son camp', pertes[0].toFixed(1), '· l’autre', pertes[1].toFixed(1));
   assert.ok(pertes[1] > pertes[0] * 6, 'celui qui ouvre son Territoire domine (sans l’avantage, c’était 3,6 fois)');

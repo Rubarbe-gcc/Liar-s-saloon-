@@ -123,6 +123,7 @@ let toutes = [
   ...FILMS.flatMap((f) => sans(repliques([f.scenes]))),
   ...sans(crisAEnregistrer()),
 ];
+toutes = toutes.filter((r) => /[\p{L}\p{N}]/u.test(r.texte));   // « … » seul : rien à dire
 if (val('qui')) toutes = toutes.filter((r) => r.id === val('qui'));
 if (process.argv.includes('--manquantes')) toutes = toutes.filter((r) => !liste.has(r.cle));
 

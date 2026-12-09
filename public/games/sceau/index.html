@@ -85,9 +85,9 @@
   <div class="scene" id="scene"></div>
   <div class="hud" id="hud">
     <div class="hud-haut">
-      <div class="plaque p0"><span class="portrait" id="hud-portrait0"></span><div class="infos"><b id="hud-nom0"></b><div class="barre pv"><i class="trace" id="hud-trace0"></i><i class="val" id="hud-pv0"></i></div><div class="barre jauge"><i id="hud-jauge0"></i><span>TERRITOIRE</span></div><div class="manches" id="hud-manches0"></div></div><b class="combo" id="hud-combo0"></b></div>
+      <div class="plaque p0"><span class="portrait" id="hud-portrait0"></span><div class="infos"><b id="hud-nom0"></b><div class="barre pv"><i class="trace" id="hud-trace0"></i><i class="val" id="hud-pv0"></i></div><div class="barre jauge"><i id="hud-jauge0"></i><span>TERRITOIRE</span></div><div class="barre ulti"><i id="hud-ulti0"></i><span>ULTI</span></div><div class="manches" id="hud-manches0"></div></div><b class="combo" id="hud-combo0"></b></div>
       <div class="centre"><small id="hud-manche">MANCHE 1</small><b id="hud-chrono">99</b></div>
-      <div class="plaque p1"><span class="portrait" id="hud-portrait1"></span><div class="infos"><b id="hud-nom1"></b><div class="barre pv"><i class="trace" id="hud-trace1"></i><i class="val" id="hud-pv1"></i></div><div class="barre jauge"><i id="hud-jauge1"></i><span>TERRITOIRE</span></div><div class="manches" id="hud-manches1"></div></div><b class="combo" id="hud-combo1"></b></div>
+      <div class="plaque p1"><span class="portrait" id="hud-portrait1"></span><div class="infos"><b id="hud-nom1"></b><div class="barre pv"><i class="trace" id="hud-trace1"></i><i class="val" id="hud-pv1"></i></div><div class="barre jauge"><i id="hud-jauge1"></i><span>TERRITOIRE</span></div><div class="barre ulti"><i id="hud-ulti1"></i><span>ULTI</span></div><div class="manches" id="hud-manches1"></div></div><b class="combo" id="hud-combo1"></b></div>
     </div>
     <div class="boss-barre cache" id="boss-barre"><b id="boss-nom"></b><div class="barre"><i class="trace" id="boss-trace"></i><i class="val" id="boss-pv"></i><span class="cran c1"></span><span class="cran c2"></span></div><small id="boss-phase">Phase I</small></div>
     <div class="sorts" id="sorts"></div>
@@ -116,6 +116,7 @@
       <button class="bj" data-t="I"><span>Sort 3</span></button>
       <button class="bj" data-t="M"><span>Sort 4</span></button>
       <button class="bj terr" data-t="U"><span>Territoire</span></button>
+      <button class="bj ulti" data-t="R"><span>✦ Ulti</span></button>
     </div>
   </div>
 </section>
@@ -154,7 +155,8 @@
     <p class="astuce">Clique sur une touche pour la changer, puis appuie sur la nouvelle. Souris : clic gauche = frappe, clic droit = bouclier. <button class="btn fin" id="touches-defaut">Touches par défaut</button></p>
     <p class="astuce"><b>Manette :</b> stick pour bouger ; A saut, B esquive, X frappe, Y sort 1, RB sort 2, RT sort 3, LT sort 4, LB bouclier, croix haut Territoire. Chaque sorcier a ses quatre sorts à lui (voir sa fiche).</p>
     <p class="astuce"><b>La Fêlure :</b> pendant une frappe, relance-la <b>pile au moment où elle touche</b> (moins d’un dixième de seconde). Le coup suivant fend l’air : dégâts ×2,5, un arrêt sur image, et l’Éveil (plus fort, sorts plus rapides) quelques secondes. Marteler ne marche pas : seul le premier appui compte.</p>
-    <p class="astuce"><b>Le Territoire :</b> la jauge se remplit en donnant et en recevant des coups. Pleine, un signe des mains (un rayon peut le briser !), puis le dôme se referme : pendant huit secondes, tes coups touchent forcément, et ton Territoire a sa règle à lui. Si l’autre lance le sien en même temps : le Choc, le plus rapide à taper gagne.</p>
+    <p class="astuce"><b>L’ulti :</b> chaque sorcier a sa technique secrète. Sa jauge (ULTI) se remplit en donnant et en recevant des coups ; pleine, touche Ulti (R). Ceux qui n’ont pas de Territoire la remplissent plus vite.</p>
+    <p class="astuce"><b>Le Territoire</b> (seulement pour ceux qui en ont un) : la jauge se remplit en donnant et en recevant des coups. Pleine, un signe des mains (un rayon peut le briser !), puis le dôme se referme : pendant huit secondes, tes coups touchent forcément, et ton Territoire a sa règle à lui. Si l’autre lance le sien en même temps : le Choc, le plus rapide à taper gagne.</p>
     <button class="btn violet" id="c-fermer">Compris</button>
   </div>
 </div>

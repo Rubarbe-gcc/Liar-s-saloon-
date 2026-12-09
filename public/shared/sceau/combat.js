@@ -23,12 +23,12 @@
  */
 
 import { ARENES, areneValide } from './arenes.js';
-import { FPS, T, MASQUE, ARENE, CORPS, MOUV, DASH, FRAPPE, FELURE, SORTS, TERRITOIRE, BATAILLE, MANCHE, CHUTE, PASSIFS, REGLES_T, COMBO, dureeIntro, hasard, clamp, dist2 } from './regles.js';
+import { FPS, T, MASQUE, ARENE, CORPS, MOUV, DASH, FRAPPE, FELURE, SORTS, TERRITOIRE, BATAILLE, MANCHE, CHUTE, ULTI, PASSIFS, REGLES_T, COMBO, dureeIntro, hasard, clamp, dist2 } from './regles.js';
 import { SORCIER, BOSS, DIFFICULTES } from './sorciers.js';
 import { sortsDe, eveiller, SECRETS, ROCHER_BOSS, PERLE_BOSS } from './sorts.js';
 import { decider, deciderBoss } from './ia.js';
 
-export { FPS, T, SORTS, TERRITOIRE, BATAILLE, MANCHE };
+export { FPS, T, SORTS, TERRITOIRE, BATAILLE, MANCHE, ULTI };
 
 /** Les touches des quatre sorts propres à chaque sorcier (Sort 1 à Sort 4). */
 export const SLOTS = [T.E, T.F, T.I, T.M];
@@ -50,7 +50,7 @@ function creerSorcier(id, e, ctrl, niveau) {
     kind: 'sorcier', id, e, ctrl, niveau, r: CORPS.r, h: CORPS.h,
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, fx: 0, fy: 1, sol: true, sauts: 0,
     pv, pvMax: pv, dash: DASH.charges + s.mult.dash, dashMax: DASH.charges + s.mult.dash, dashT: 0, iframe: 0,
-    action: null, rec: rec0(), lent: 0, lentK: 0, etourdi: 0, jauge: 0, eveil: 0, bataT: 0,
+    action: null, rec: rec0(), lent: 0, lentK: 0, etourdi: 0, jauge: 0, ulti: 0, eveil: 0, bataT: 0,
     derImpact: -99, preFelure: -99, suite: 0, suiteFelure: false, chaine: 0, combo: 0, comboT: -999, comboK: '', reso: 0, resoT: 0, orbite: null, capture: 0,
     prec: 0, ia: { t: 0, vu: 0, plan: null, strafe: 1, feuT: 0, boucT: 0, saut: 0, vuAction: 0 },
     stats: { degats: 0, felures: 0, territoires: 0, parades: 0, sorts: 0 },
@@ -138,6 +138,7 @@ function placer(m) {
   m.territoire = null;
   m.chrono = 0; m.chocFait = false;
   if (m.regles?.jauges) m.c.forEach((c, e) => { if (c.kind === 'sorcier') c.jauge = m.regles.jauges[e] ?? 0; });
+  if (m.regles?.ultis) m.c.forEach((c, e) => { if (c.kind === 'sorcier') c.ulti = m.regles.ultis[e] ?? 0; });
   for (const o of m.decor) { o.pv = o.pvMax; o.casse = 0; }
 }
 
@@ -304,9 +305,8 @@ function controler(m, c, k) {
     executer(m, c, c.salve.sp, 1, -1);
     c.salve = --c.salve.reste > 0 ? { ...c.salve, t: c.salve.pas } : null;
   }
-  // La technique secrète : la touche Territoire, pendant le sien.
-  { const tr = m.territoire;
-    if (appui(T.U) && tr && tr.e === c.e && tr.phase === 'actif' && !tr.secret && c.etourdi <= 0) { lancerSecret(m, c); return; } }
+  // L'ulti : sa jauge pleine, sa touche.
+  if (appui(T.R) && c.ulti >= 100 && c.etourdi <= 0 && SECRETS[c.id] && !(c.action && c.action.k === 'signe')) { lancerUlti(m, c); return; }
 
   // La bataille de Territoires : la touche Territoire pousse le sien.
   { const tr = m.territoire;
@@ -434,14 +434,24 @@ function executer(m, c, sp, charge, i) {
   }
 }
 
-/** La technique secrète : une fois par Territoire, pendant le sien. Mêmes dégâts pour tous. */
-function lancerSecret(m, c) {
-  const tr = m.territoire;
-  tr.secret = true;
+/** Le Cinéma : le scénario fait lancer son ulti à e (sans jauge). Rend les événements. */
+export function forcerUlti(m, e) {
+  const c = m.c[e];
+  if (!vivant(c) || c.kind !== 'sorcier' || !SECRETS[c.id] || m.phase !== 'combat') return [];
+  const n = m.evs.length;
+  c.etourdi = 0; c.action = null;
+  lancerUlti(m, c);
+  return m.evs.splice(n);
+}
+
+/** L'ulti (la technique secrète) : jauge pleine, quand on veut. Mêmes dégâts pour tous. */
+function lancerUlti(m, c) {
   const base = SECRETS[c.id];
   if (!base) return;
+  c.ulti = 0;
+  m.gel = Math.max(m.gel, ULTI.gel);
   const k = 1 / multSort(c);
-  const sp = { ...base, dg: base.dg != null ? base.dg * k : base.dg, ...(base.explose ? { explose: { ...base.explose, dg: base.explose.dg * k } } : {}) };
+  const sp = { ...base, dg: base.dg != null ? base.dg * k : base.dg, ...(base.etourdi ? { etourdi: Math.round(base.etourdi * ULTI.etourdi) } : {}), ...(base.explose ? { explose: { ...base.explose, dg: base.explose.dg * k } } : {}) };
   c.stats.sorts += 1;
   c.iframe = Math.max(c.iframe, 12);
   ev(m, 'secret', { joueur: c.e, nom: c.id, texte: sp.nom, x: c.x, y: c.y });
@@ -554,6 +564,12 @@ function impactFrappe(m, c, a) {
 /* Toucher                                                              */
 /* ------------------------------------------------------------------ */
 
+/** Ce que donnent les coups à la jauge de l'ulti (plus vite pour ceux qui n'ont pas de Territoire). */
+function gagnerUlti(m, c, n) {
+  if (c.kind !== 'sorcier' || c.e >= 2 || !SECRETS[c.id] || m.sansUlti) return;
+  c.ulti = Math.min(100, c.ulti + n * (SORCIER[c.id].territoire.ferme ? ULTI.sansTerr : 1) * (m.mode === 'bac' ? 4 : 1));
+}
+
 function gagnerJauge(m, c, n) {
   if (c.kind !== 'sorcier' || c.e >= 2 || SORCIER[c.id].territoire.ferme) return;   // (au Cinéma, alliés et sbires n'ont pas de Territoire)
   if (m.territoire && m.territoire.e === c.e) return;
@@ -611,6 +627,7 @@ function toucher(m, src, cible, dg, o = {}) {
   src.stats.degats += dg;
   if (enBataille(m) && !m.territoire.fige) { const tr = m.territoire; tr.em = clamp(tr.em + (src.e === 0 ? 1 : -1) * dg * BATAILLE.degat * retard(tr, src.e), 0, 1); }
   else { gagnerJauge(m, src, dg * TERRITOIRE.donne); gagnerJauge(m, cible, dg * TERRITOIRE.recu); }
+  gagnerUlti(m, src, dg * ULTI.donne); gagnerUlti(m, cible, dg * ULTI.recu);
   if (possede(m, src) === 'encre') src.pv = Math.min(src.pvMax, src.pv + dg * 0.3);
   { const vol = regleDe(m, src).vol; if (vol) src.pv = Math.min(src.pvMax, src.pv + dg * vol); }
   // Lysandre : l'entaille saigne (ses frappes et ses lames ; tous ses coups dans son Champ).
@@ -1726,7 +1743,7 @@ export function empreinte(m) {
   let h = m.f | 0;
   const mix = (v) => { h = (Math.imul(h, 31) + (v | 0)) | 0; };
   for (const v of [m.alea, m.manche, m.chrono, m.proj.length, m.murs.length, m.mines.length]) mix(v);
-  for (const c of m.c) for (const v of [c.x, c.y, c.z, c.pv, c.jauge]) mix(Math.round(v * 100));
+  for (const c of m.c) for (const v of [c.x, c.y, c.z, c.pv, c.jauge, c.ulti || 0]) mix(Math.round(v * 100));
   return String(h >>> 0);
 }
 

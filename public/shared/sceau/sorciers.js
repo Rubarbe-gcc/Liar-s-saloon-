@@ -360,6 +360,14 @@ export const SORCIERS = [
     devise: 'Avant les sceaux, il n’y avait rien. Après moi, il n’y aura plus rien.',
   },
 ];
+/**
+ * Le Territoire est un don que tout le monde n'a pas : seuls ceux qui en ouvrent un dans les films et la série
+ * (HIERARCHIE de cinema.js) en ont un. Les autres n'ont que leur ulti (qui se remplit plus vite, ULTI.sansTerr).
+ * Leur Territoire reste décrit (territoire.ferme = true : la jauge du Territoire ne monte jamais).
+ */
+export const AVEC_TERRITOIRE = ['pernelle', 'theo', 'cyprien', 'lucie', 'wilhelmine', 'silas', 'hector', 'gedeon', 'ombeline', 'rosalind', 'tobias', 'fergus', 'aldric', 'isaure', 'clarisse', 'nihil'];
+for (const s of SORCIERS) if (s.territoire && !AVEC_TERRITOIRE.includes(s.id)) s.territoire.ferme = true;
+export const aTerritoire = (s) => !!s?.territoire && !s.territoire.ferme;
 export const SORCIER = Object.fromEntries(SORCIERS.map((s) => [s.id, s]));
 /** Les incantations, dites pendant que le dôme se referme (trois lignes, la dernière nomme le Territoire). */
 export const INCANTATIONS = {
