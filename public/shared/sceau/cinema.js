@@ -85,16 +85,15 @@ export function renforcer(m, sc) {
 /** Du moins au plus développé. Au Choc, dans le Cinéma, le plus développé l'emporte toujours : on voit SON ouverture,
  *  son monde s'étend et recouvre l'autre (le Sceau du plus faible se brise). Côme monte avec l'histoire (terr 1 → 3). */
 export const HIERARCHIE = [
-  ['come1', 'Le Grand Tableau en esquisse — Côme, épisodes 3 à 5 (il ne tient pas)'],
-  ['pernelle', 'La Ville de Papier — Pernelle'], ['theo', 'La Tempête — Théo'], ['cyprien', 'La Nuée — Cyprien'],
-  ['lucie', 'La Sporée — Lucie'], ['wilhelmine', 'Les Limbes — Wilhelmine'], ['silas', 'Le Brouillard — Silas'], ['hector', 'La Geôle — Hector'],
-  ['gedeon', 'Le Pôle — Gédéon'], ['ombeline', 'L’Éclipse — Ombeline'], ['rosalind', 'La Rêverie — Rosalind'],
+  ['cyprien', 'La Nuée — Cyprien'], ['wilhelmine', 'Les Limbes — Wilhelmine'], ['lucie', 'La Sporée — Lucie'],
+  ['come1', 'Le Grand Tableau en esquisse — Côme, épisodes 3 et 4 (il ne tient pas)'],
+  ['theo', 'La Tempête — Théo'], ['pernelle', 'La Ville de Papier — Pernelle'], ['gedeon', 'Le Pôle — Gédéon'], ['ombeline', 'L’Éclipse — Ombeline'],
   ['tobias', 'Les Menhirs — Tobias, Gardien de Brume-Haute'], ['fergus', 'La Marée Haute — Fergus, Gardien de Port-Lanterne'],
   ['aldric', 'Le Palais des Miroirs — Aldric, Gardien de Cristalbourg'],
-  ['come2', 'Le Grand Tableau — Côme, à partir de l’épisode 6 « Une minute » (il bat Aldric, puis Fergus)'],
-  ['isaure', 'Le Puits — Isaure, Gardienne de Haute-Étoile'],
-  ['come3', 'Le Grand Tableau étoilé — Côme, le film (un an plus tard)'], ['clarisse', 'Le Zénith — Clarisse, la Grande Gardienne d’Ivoire'],
+  ['come2', 'Le Grand Tableau — Côme, à partir de l’épisode 5 (la leçon d’Isaure ; il bat Aldric, puis Fergus)'],
+  ['hector', 'La Geôle — Hector'], ['silas', 'Le Brouillard — Silas'], ['rosalind', 'La Rêverie — Rosalind'], ['isaure', 'Le Puits — Isaure, Gardienne de Haute-Étoile'],
   ['malcendre', 'La Fournaise sans Fin — Malcendre, le démon du Cratère (film 1 : elle ne se referme jamais)'],
+  ['clarisse', 'Le Zénith — Clarisse, la Grande Gardienne d’Ivoire'], ['come3', 'Le Grand Tableau étoilé — Côme, le film final (un an plus tard)'],
   ['nihil', 'Le Monde Blanc — Aurèle Nihil (constant)'], ['come4', 'Le Grand Tableau complet — Côme, la fin du film (constant)'],
   ['page', 'La Page Arrachée — le Monde Blanc éveillé'], ['vivant', 'Le Tableau Vivant — le Grand Tableau éveillé'],
 ];
@@ -104,16 +103,23 @@ const RANG = Object.fromEntries(HIERARCHIE.map(([k], i) => [k, i]));
 /** Tous les combattants du Cinéma, du plus faible au plus fort (puissance sur 100). Côme monte avec l'histoire (come1 → come4),
  *  et une forme éveillée (page, vivant) compte comme le personnage le plus fort. */
 export const CLASSEMENT = [
-  ['brumeux', 5, 'Brumeux, homme de fumée de Silas'], ['efface', 8, 'Effacé, sorcier vidé par Nihil'],
-  ['ferrailleur', 10, 'Ferrailleur, mineur aimanté'],
-  ['come1', 20, 'Côme, l’apprenti (épisodes 1 à 5)'], ['chefbrume', 25, 'Capitaine des Brumeux'],
-  ['theo', 30, 'Théo'], ['pernelle', 32, 'Pernelle'], ['cyprien', 34, 'Cyprien'], ['lucie', 36, 'Lucie'], ['wilhelmine', 38, 'Wilhelmine'],
-  ['gaspard', 40, 'Gaspard'], ['hector', 44, 'Hector'], ['gedeon', 46, 'Gédéon'], ['silas', 50, 'Silas'], ['ombeline', 52, 'Ombeline'], ['rosalind', 55, 'Rosalind'],
-  ['tobias', 60, 'Tobias, Gardien de Brume-Haute'], ['fergus', 62, 'Fergus, Gardien de Port-Lanterne'], ['aldric', 65, 'Aldric, Gardien de Cristalbourg'],
-  ['come2', 68, 'Côme, épisode 6 « Une minute » à la fin de la saison'], ['isaure', 72, 'Isaure, Gardienne de Haute-Étoile'],
-  ['come3', 78, 'Côme, un an plus tard (le film final)'], ['odile', 82, 'Maîtresse Odile'], ['clarisse', 85, 'Clarisse, la Grande Gardienne d’Ivoire'],
-  ['malcendre', 90, 'Malcendre, le Démon du Cratère'], ['nihil', 94, 'Aurèle Nihil'], ['come4', 95, 'Côme, le Tableau complet'],
-  ['page', 98, 'Nihil éveillé (la Page Arrachée)'], ['vivant', 100, 'Côme éveillé (le Tableau Vivant)'],
+  // Saison 1 : des apprentis (10 à 16 au départ), Côme sans Territoire (12), puis les Gardiens (36 à 40), Silas (48), Isaure (52), Odile (60).
+  // Le film 1 : Malcendre (66). La saison 2 et le film final : Clarisse (72), Côme un an plus tard (74), Nihil (86) et les formes ultimes.
+  // Les apprentis (APPRENTIS) partent 6 points plus bas et prennent +6 par niveau de maîtrise gagné.
+  ['brumeux', 3, 'Brumeux, homme de fumée de Silas'], ['efface', 6, 'Effacé, sorcier vidé par Nihil'],
+  ['ferrailleur', 8, 'Ferrailleur, mineur aimanté'],
+  ['cyprien', 16, 'Cyprien'], ['wilhelmine', 17, 'Wilhelmine'], ['lucie', 18, 'Lucie'],
+  ['theo', 20, 'Théo'], ['come1', 20, 'Côme, le Territoire en esquisse (épisodes 3 et 4)'],
+  ['chefbrume', 21, 'Capitaine des Brumeux'], ['pernelle', 21, 'Pernelle'], ['gedeon', 22, 'Gédéon'],
+  ['ombeline', 30, 'Ombeline'],
+  ['tobias', 36, 'Tobias, Gardien de Brume-Haute'], ['fergus', 38, 'Fergus, Gardien de Port-Lanterne'], ['aldric', 40, 'Aldric, Gardien de Cristalbourg'],
+  ['come2', 42, 'Côme, le Grand Tableau (de l’épisode 5 à la fin de la saison 1)'],
+  ['gaspard', 44, 'Gaspard'], ['hector', 44, 'Hector'], ['silas', 48, 'Silas'], ['rosalind', 50, 'Rosalind'],
+  ['isaure', 52, 'Isaure, Gardienne de Haute-Étoile'], ['odile', 60, 'Maîtresse Odile'],
+  ['malcendre', 66, 'Malcendre, le Démon du Cratère'],
+  ['clarisse', 72, 'Clarisse, la Grande Gardienne d’Ivoire'], ['come3', 74, 'Côme, un an plus tard (le film final)'],
+  ['nihil', 86, 'Aurèle Nihil'], ['come4', 88, 'Côme, le Tableau complet'],
+  ['page', 94, 'Nihil éveillé (la Page Arrachée)'], ['vivant', 100, 'Côme éveillé (le Tableau Vivant)'],
 ];
 const PUISSANCE = Object.fromEntries(CLASSEMENT.map(([k, p]) => [k, p]));
 const EVEILS_K = new Set(Object.values(EVEILS));
@@ -2861,25 +2867,31 @@ export const GAINS = {};
 }
 /** Les étapes de Côme : puissance, niveau, nom. */
 const ETAPES_COME = {
-  come0: [15, 1, 'Côme, l’apprenti sans Territoire'], come1: [20, 2, 'Côme, le Grand Tableau en esquisse'], come2: [68, 2, 'Côme, le Grand Tableau'],
-  come3: [78, 2, 'Côme, le Grand Tableau étoilé'], come4: [95, 3, 'Côme, le Tableau complet (constant)'], vivant: [100, 4, 'Côme éveillé : le Tableau Vivant'],
+  come0: [12, 1, 'Côme, l’apprenti sans Territoire'], come1: [20, 2, 'Côme, le Grand Tableau en esquisse'], come2: [42, 2, 'Côme, le Grand Tableau'],
+  come3: [74, 2, 'Côme, le Grand Tableau étoilé'], come4: [88, 3, 'Côme, le Tableau complet (constant)'], vivant: [100, 4, 'Côme éveillé : le Tableau Vivant'],
 };
 const ORDRE_COME = Object.keys(ETAPES_COME);
 /** Les autres changements, par épisode ou film vu : { cle: écart de puissance }. */
 export const EVOLUTION = {
   ep6: { aldric: -2 },                        // battu par Côme en une minute
-  ep10: { silas: -4 },                        // la chute de Silas
+  ep10: { silas: -6, come: 6 },               // la chute de Silas ; Côme trouve le Grand Cercle
   film1: { come: 6, pernelle: 4, theo: 4, gedeon: 4, silas: 6, cyprien: 2, malcendre: -10 },   // tous donnent leur force à Côme, le démon est vaincu et rescellé
   film: { pernelle: 3, lucie: 2, wilhelmine: 2, cyprien: 2, clarisse: 2, nihil: -6 },         // la fin : Nihil vaincu (sa Page Arrachée reste à 98 avant sa chute)
 };
+/** Un an passe avant le film final (la saison 2 n'est pas encore écrite) : les apprentis ont grandi. Appliqué dès le début du film.
+ *  Quand les épisodes de la saison 2 existeront, leurs EVOLUTION remplaceront ceci. */
+export const AVANT = { film: { pernelle: 12, theo: 12, cyprien: 12, lucie: 12, wilhelmine: 12, gedeon: 12 } };
+/** Un sorcier vidé par Nihil (scène vide) ne se bat plus qu'à la moitié de sa force ; le Capitaine qui porte la page blanche (film 1) boit tout, jusqu'à ce que Côme la déchire. */
+const VIDE = 0.5, PAGE_BLANCHE = 55;
 /** L'état du classement après les épisodes et films vus (vus : { ep1: true, film1: true… }). */
 export function etatClassement(vus = {}) {
   const E = {};
   for (const [k, p, nom] of CLASSEMENT) if (!/^come[0-9]$/.test(k) && !Object.values(EVEILS).includes(k)) E[k] = { p: APPRENTIS.includes(k) ? p - 6 : p, niveau: niveauDe(k), nom };
-  E.come = { p: 15, niveau: 1, nom: ETAPES_COME.come0[2], etape: 'come0' };
+  E.come = { p: 12, niveau: 1, nom: ETAPES_COME.come0[2], etape: 'come0' };
   const connus = new Set(['come']);
   for (const { cle, o } of CHRONO) {
     if (!vus[cle]) continue;
+    for (const [k, d] of Object.entries(AVANT[cle] || {})) if (E[k]) E[k].p = Math.min(100, E[k].p + d);
     o.scenes.forEach((sc, i) => {
       for (const a of [...sc.acteurs, ...(sc.combat?.cles || [])]) connus.add(a);
       const h = sc.combat?.heros;
@@ -2924,6 +2936,7 @@ export function classementVivant(vus = {}) {
   const vus = {};
   for (const { cle, o } of CHRONO) {
     const E = etatClassement(vus);
+    for (const [k, d] of Object.entries(AVANT[cle] || {})) if (E[k]) E[k].p = Math.min(100, E[k].p + d);
     for (const sc of o.scenes) {
       if (!sc.combat) continue;
       sc.combat.puissances = {};
@@ -2932,7 +2945,10 @@ export function classementVivant(vus = {}) {
         const x = E[k] ?? E[idDe(k)];
         if (!x) continue;
         const n = sc.combat.maitrise?.[k] ?? x.niveau;
-        sc.combat.puissances[k] = Math.min(100, x.p + (n > x.niveau && n < 4 ? 6 * (n - x.niveau) : 0));
+        let p = Math.min(100, x.p + (n > x.niveau && n < 4 ? 6 * (n - x.niveau) : 0));
+        const a = sc.acteurs.indexOf(k);
+        if (a >= 0 && a < 2 && sc.vide?.[a] && idDe(k) !== 'nihil') p = cle === 'film1' && k === 'chefbrume' && sc.combat.gagnant !== 1 - a ? PAGE_BLANCHE : Math.max(1, Math.round(p * VIDE));
+        sc.combat.puissances[k] = p;
       }
     }
     vus[cle] = true;

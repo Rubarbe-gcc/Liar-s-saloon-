@@ -951,7 +951,7 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
       for (const p of sc.plans) if (p.eveille !== undefined) { const k = CI.EVEILS[m.c[p.eveille].id]; eveils.add(k); assert.ok(vusK.has(k), `${nom} : ${m.c[p.eveille].id} éveille son Territoire (${[...vusK]})`); }
       if (sc.combat.bataille) assert.equal(ouverts.at(-1), g, `${nom} : après le Choc, le vainqueur finit par recouvrir l'autre monde`);
       for (const p of sc.plans) if (p.ouvre !== undefined && !sc.combat.bataille) assert.ok(ouverts.includes(p.ouvre), `${nom} : ${sc.combat.cles[p.ouvre]} ouvre son Territoire`);
-      if (sc.combat.regles?.choc && !(sc.combat.sansTerr || []).some((k) => sc.combat.cles.slice(0, 2).includes(k))) { const fort = rangTerritoire(sc.acteurs[0], sc.combat.heros) > rangTerritoire(sc.acteurs[1]) ? 0 : 1; assert.ok(ouverts.includes(fort) && ouverts.lastIndexOf(fort) >= ouverts.lastIndexOf(1 - fort), `${nom} : le plus développé recouvre l'autre (${ouverts})`); }
+      if (sc.combat.regles?.choc && !(sc.combat.sansTerr || []).some((k) => sc.combat.cles.slice(0, 2).includes(k))) { const pu = (k) => (CI.idDe(k) === 'come' ? CI.puissanceDe('come', sc.combat.heros) : sc.combat.puissances[k]), fort = pu(sc.acteurs[0]) > pu(sc.acteurs[1]) ? 0 : 1; assert.ok(ouverts.includes(fort) && ouverts.lastIndexOf(fort) >= ouverts.lastIndexOf(1 - fort), `${nom} : le plus développé recouvre l'autre (${ouverts})`); }
       if (g === 'stop') assert.equal(m.phase, 'combat');
       else if (g === 'nul') assert.ok(arb.tombe() && m.c.every((c) => c.pv <= 0), `${nom} : double K.O.`);
       else { if (!arb.tombe() || m.c.some((c) => camp(c) === 1 - g && c.pv > 0)) rates.push(nom); assert.ok(m.c[g].pv > 0, `${nom} : le vainqueur est tombé`); }
