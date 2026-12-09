@@ -8,7 +8,7 @@
  */
 
 import { PERSOS, CLUBS, preterClubs } from '../../../shared/vestiaire/clubs.js';
-import { equipesDuMatch, LIEUX } from '../../../shared/vestiaire/serie.js';
+import { equipesDuMatch, LIEUX, connusJusqua } from '../../../shared/vestiaire/serie.js';
 import { choregraphie } from '../../../shared/vestiaire/chore.js';
 import { visage } from './visage.js';
 import { creerJoueurAnime } from './joueur-anime.js';
@@ -584,7 +584,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   /** Le générique de la saison (début ou fin). */
   async function generique(genre) {
     if (fini) return;
-    gen = jouerGenerique(L, { saison: episode.s, genre });
+    gen = jouerGenerique(L, { saison: episode.s, genre, connus: connusJusqua(episode.id) });
     await gen.fin;
     gen = null;
   }

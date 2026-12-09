@@ -107,8 +107,12 @@ const tenueDe = (cle, equipe) => {
 };
 const portrait = (cle, ex, equipe, cadre = 'buste') => visage(PERSOS[cle], ex, { cadre, tenue: tenueDe(cle, equipe), id: `g${cle}${Math.random().toString(36).slice(2, 6)}` });
 
-export function jouerGenerique(hote, { saison, genre = 'op' }) {
+export function jouerGenerique(hote, { saison, genre = 'op', connus = null }) {
   const G = GENERIQUES[saison], S = SAISONS[saison - 1];
+  // Pas de surprise gâchée : seulement les personnages qu'on a déjà rencontrés (connus : Set de clés).
+  const vu = (c) => PERSOS[c] && (!connus || connus.has(c));
+  const persos = G ? G.persos.filter(vu) : [], rang = G ? G.rang.filter(vu) : [];
+  const duel = G && G.duel.every(vu) ? G.duel : persos.length > 1 ? [persos[0], persos[1]] : [];
   if (!G) return { fin: Promise.resolve(), arreter() {} };
   const E = document.createElement('div');
   E.className = `vs-gen vs-gen-${genre}`;
@@ -127,21 +131,21 @@ export function jouerGenerique(hote, { saison, genre = 'op' }) {
   const plans = [];
   if (genre === 'op') {
     plans.push([2, () => plan(`<div class="vs-gp-logo"><b>VESTIAIRE</b></div>`, 'logo')]);
-    G.persos.forEach((cle, i) => {
+    persos.forEach((cle, i) => {
       const p = PERSOS[cle];
       plans.push([i % 3 === 2 ? 0.5 : 1, () => plan(`<div class="vs-gp-perso ${i % 2 ? 'droite' : ''}" style="--pc:${p.accent}">${portrait(cle, i % 3 === 0 ? 'ego' : 'serieux', G.equipe)}</div><div class="vs-gp-nom ${i % 2 ? 'droite' : ''}"><b>${echap(p.nom.split(' ')[0])}</b><small>${echap(p.nom.split(' ').slice(1).join(' '))}</small></div>`, `rayons ${i % 2 ? 'g' : 'd'}`)]);
-      if (i === 3) plans.push([1, () => plan(`<div class="vs-gp-yeux">${portrait(G.duel[0], 'ego', G.equipe, 'yeux')}</div><div class="vs-gp-ligne"></div>`, 'noir')]);
+      if (i === 3 && duel.length) plans.push([1, () => plan(`<div class="vs-gp-yeux">${portrait(duel[0], 'ego', G.equipe, 'yeux')}</div><div class="vs-gp-ligne"></div>`, 'noir')]);
     });
-    plans.push([2, () => plan(`<div class="vs-gp-duel"><div class="a" style="--pc:${PERSOS[G.duel[0]].accent}">${portrait(G.duel[0], 'ego', G.equipe, 'gros')}</div><div class="b" style="--pc:${PERSOS[G.duel[1]].accent}">${portrait(G.duel[1], 'ego', G.equipe, 'gros')}</div><i>VS</i></div>`, 'duel')]);
-    plans.push([3, () => plan(`<div class="vs-gp-rang">${G.rang.map((c) => `<div>${portrait(c, 'serieux', G.equipe)}</div>`).join('')}</div><div class="vs-gp-titre"><b>VESTIAIRE</b><small>SAISON ${saison} · ${echap(S.titre.toUpperCase())}</small><em>♪ « ${echap(G.chanson)} »</em></div>`, 'final')]);
+    if (duel.length === 2) plans.push([2, () => plan(`<div class="vs-gp-duel"><div class="a" style="--pc:${PERSOS[duel[0]].accent}">${portrait(duel[0], 'ego', G.equipe, 'gros')}</div><div class="b" style="--pc:${PERSOS[duel[1]].accent}">${portrait(duel[1], 'ego', G.equipe, 'gros')}</div><i>VS</i></div>`, 'duel')]);
+    plans.push([3, () => plan(`<div class="vs-gp-rang">${rang.map((c) => `<div>${portrait(c, 'serieux', G.equipe)}</div>`).join('')}</div><div class="vs-gp-titre"><b>VESTIAIRE</b><small>SAISON ${saison} · ${echap(S.titre.toUpperCase())}</small><em>♪ « ${echap(G.chanson)} »</em></div>`, 'final')]);
   } else {
     const credits = [
       `<b>VESTIAIRE</b><small>Saison ${saison} · ${echap(S.titre)}</small>`,
-      ...G.persos.map((c) => `<span>${echap(PERSOS[c].nom)}</span><small>${echap(PERSOS[c].role)}</small>`),
+      ...persos.map((c) => `<span>${echap(PERSOS[c].nom)}</span><small>${echap(PERSOS[c].role)}</small>`),
       `<span>Musique de fin</span><small>« ${echap(G.fin)} »</small>`,
       '<span>Une série INSERT COIN</span><small>Histoire, personnages et clubs inventés</small>',
     ];
-    plans.push([10, () => plan(`<div class="vs-ge-rang">${G.rang.map((c, i) => `<div style="animation-delay:${i * 0.6}s">${portrait(c, i === G.rang.length - 1 ? 'sourire' : 'neutre', G.equipe)}</div>`).join('')}</div><div class="vs-ge-credits"><div class="defile" style="animation-duration:${(10 * M) / 1000}s">${credits.map((c) => `<p>${c}</p>`).join('')}</div></div>`, 'fin')]);
+    plans.push([10, () => plan(`<div class="vs-ge-rang">${rang.map((c, i) => `<div style="animation-delay:${i * 0.6}s">${portrait(c, i === rang.length - 1 ? 'sourire' : 'neutre', G.equipe)}</div>`).join('')}</div><div class="vs-ge-credits"><div class="defile" style="animation-duration:${(10 * M) / 1000}s">${credits.map((c) => `<p>${c}</p>`).join('')}</div></div>`, 'fin')]);
   }
   const fin = new Promise((res) => { resoudre = res; });
   let t = 0;

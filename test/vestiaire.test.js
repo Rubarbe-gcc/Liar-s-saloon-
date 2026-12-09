@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { EPISODES, SAISONS, equipesDuMatch, episodeDispo, saisonVisible, baSaisonDispo, bandeAnnonce, classementVivant, debutSaison } from '../public/shared/vestiaire/serie.js';
+import { EPISODES, SAISONS, equipesDuMatch, episodeDispo, saisonVisible, baSaisonDispo, bandeAnnonce, classementVivant, debutSaison, connusJusqua, LIEUX } from '../public/shared/vestiaire/serie.js';
 import { CLUBS, PERSOS, preterClubs } from '../public/shared/vestiaire/clubs.js';
 import { choregraphie, FRAPPES, ISSUES } from '../public/shared/vestiaire/chore.js';
 import { EQUIPE } from '../public/shared/foot/equipes.js';
@@ -134,4 +134,32 @@ test('vestiaire : les matchs sont cohérents (camps, score, qui fête un but)', 
       if (p && p.flow) assert.ok(eq(p.flow) >= 0, `${ou} : Flow d'un joueur absent du terrain`);
     });
   });
+});
+
+test('vestiaire : chaque scène est jouable (stades, clubs, plans permis, expressions)', () => {
+  const STADES = ['chaudron', 'halle', 'plage', 'toit'];
+  const EXPR = ['neutre', 'serieux', 'crie', 'choc', 'ego', 'triste', 'sourire'];
+  for (const e of EPISODES) e.scenes.forEach((sc, si) => {
+    const ou = `épisode ${e.id}, scène ${si}`;
+    if (sc.match) {
+      const eq = equipesDuMatch(sc);
+      assert.notEqual(eq[0], eq[1], `${ou} : un club contre lui-même`);
+      if (sc.stade) assert.ok(STADES.includes(sc.stade), `${ou} : stade inconnu`);
+    } else {
+      assert.ok(LIEUX[sc.lieu], `${ou} : lieu inconnu`);
+      for (const p of sc.plans) assert.ok(Array.isArray(p) || p.classement || p.carton, `${ou} : plan de match hors d'un match`);
+    }
+    for (const p of sc.plans) if (Array.isArray(p) && p[0]) assert.ok(EXPR.includes(p[1]), `${ou} : expression inconnue`);
+  });
+});
+
+test('vestiaire : les génériques ne montrent que les personnages déjà rencontrés', () => {
+  let avant = new Set();
+  for (const e of EPISODES) {
+    const c = connusJusqua(e.id);
+    for (const k of avant) assert.ok(c.has(k), 'on n’oublie personne');
+    for (const sc of e.scenes) for (const p of sc.plans) if (Array.isArray(p) && p[0]) assert.ok(c.has(p[0]));
+    avant = c;
+  }
+  assert.ok(connusJusqua(EPISODES[0].id).size < connusJusqua(EPISODES[EPISODES.length - 1].id).size);
 });

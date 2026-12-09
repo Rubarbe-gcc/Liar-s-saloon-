@@ -97,3 +97,16 @@ export function classementVivant(vus) {
     lignes: c.classement.map(([rang, cle, pts, out]) => ({ rang, cle, pts, out: !!out, monte: avant?.has(cle) ? avant.get(cle) - rang : 0, nouveau: !!avant && !avant.has(cle) })),
   };
 }
+
+/** Les personnages déjà rencontrés jusqu'à l'épisode `id` compris (dans l'ordre de l'histoire) : ceux qui ont parlé ou joué une action. */
+export function connusJusqua(id) {
+  const connus = new Set();
+  for (const e of EPISODES) {
+    for (const sc of e.scenes) for (const p of sc.plans) {
+      if (Array.isArray(p) && p[0]) connus.add(p[0]);
+      else if (p && p.a) for (const c of [p.qui, p.passeur, p.par, p.gardien, ...(p.dribble || [])]) if (c) connus.add(c);
+    }
+    if (e.id === id) break;
+  }
+  return connus;
+}
