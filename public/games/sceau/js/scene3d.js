@@ -620,6 +620,75 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [],
     return a ? vers3d(a.x + (c.x - a.x) * k, a.y + (c.y - a.y) * k, a.z + (c.z - a.z) * k) : vers3d(c.x, c.y, c.z);
   };
 
+  /* ---- Au Cinéma : la caméra ne filme pas le combat à travers le décor ---- */
+  const deg = { k: -1, t: 0 };
+  /** Le point p (3D) est-il dans un obstacle ? (murs des sorts, rochers qui flottent, gros projectiles) */
+  function dansObstacle(p, mm) {
+    for (const w of mm.murs) {
+      const dx = p.x - w.x, dz = p.z - w.y, le = dx * w.ux + dz * w.uy, tr = -dx * w.uy + dz * w.ux;
+      if (Math.abs(le) < w.demi + 0.3 && Math.abs(tr) < w.ep / 2 + 0.45 && p.y < w.h + 0.3) return true;
+    }
+    for (const f of flottants) { const r = f.userData.rCam ??= new THREE.Box3().setFromObject(f).getSize(new THREE.Vector3()).length() / 2; if (p.distanceTo(f.position) < r + 0.3) return true; }
+    for (const q of mm.proj) if (q.r >= 0.6 && Math.hypot(p.x - q.x, p.y - q.z, p.z - q.y) < q.r + 0.4) return true;
+    return false;
+  }
+  /** La caméra en c voit-elle les deux sorciers ? */
+  function voitBien(c, mm, P) {
+    if (dansObstacle(c, mm)) return false;
+    for (const pi of P.slice(0, 2)) {
+      const cible = pi.clone().add(new THREE.Vector3(0, 1.2, 0)), L = c.distanceTo(cible);
+      for (let d = 0.6; d < L - 0.8; d += 0.5) if (dansObstacle(c.clone().lerp(cible, d / L), mm)) return false;
+    }
+    return true;
+  }
+  /** Le plan se suit-il ? Les deux (ou celui du gros plan) dans l'image, séparés à l'écran, pas trop près, pas filmés à la verticale. */
+  const camTest = new THREE.PerspectiveCamera();
+  function lisible(plan, P) {
+    camTest.position.copy(plan.voulu); camTest.fov = plan.fov; camTest.aspect = camera.aspect; camTest.updateProjectionMatrix();
+    camTest.lookAt(plan.vise); camTest.updateMatrixWorld();
+    const ecran = (p, h) => { const q = p.clone().add(new THREE.Vector3(0, h, 0)); const devant = q.clone().applyMatrix4(camTest.matrixWorldInverse).z < -0.3; q.project(camTest); q.devant = devant; return q; };
+    const dedans = (q) => q.devant && Math.abs(q.x) < 0.9 && Math.abs(q.y) < 0.9;
+    const qui = plan.seul === 0 || plan.seul === 1 ? [plan.seul] : [0, 1];
+    const torse = [], tete = [];
+    for (const i of [0, 1]) { torse[i] = ecran(P[i], 1.0); tete[i] = ecran(P[i], 1.7); }
+    if (qui.some((i) => !dedans(torse[i]) || !dedans(tete[i]))) return false;
+    if (qui.length === 2) {
+      if (Math.hypot(torse[0].x - torse[1].x, (torse[0].y - torse[1].y) * 0.6) < 0.28) return false;   // l'un devant l'autre
+      for (const i of [0, 1]) if (tete[i].y - ecran(P[i], 0).y > 1.5) return false;   // trop près
+      const mil = P[0].clone().lerp(P[1], 0.5), h = plan.voulu.y - mil.y, hz = Math.hypot(plan.voulu.x - mil.x, plan.voulu.z - mil.z);
+      if (Math.atan2(h, hz) > 0.96) return false;   // trop à la verticale (55°)
+    }
+    return true;
+  }
+  /** Le plan voulu, ou un plan de côté qui montre les deux (gardé un moment, pour ne pas sauter d'un plan à l'autre). */
+  function degager(plan, mm, P, dt) {
+    deg.t = Math.max(0, deg.t - dt);
+    const mil = P[0].clone().lerp(P[1], 0.5), ab = P[1].clone().sub(P[0]).setY(0), L = ab.length() || 1; ab.divideScalar(L);
+    const lat = new THREE.Vector3(-ab.z, 0, ab.x);
+    const vise = mil.clone().add(new THREE.Vector3(0, 1.1, 0));
+    // Assez loin pour que les deux tiennent en largeur (écran étroit compris).
+    const demiH = Math.atan(Math.tan((50 * Math.PI) / 360) * Math.min(camera.aspect, 1.8));
+    const loin = Math.max(6, (L / 2 + 1.8) / Math.tan(demiH));
+    const secours = [
+      () => mil.clone().addScaledVector(lat, loin).add(new THREE.Vector3(0, 2.4, 0)),
+      () => mil.clone().addScaledVector(lat, -loin).add(new THREE.Vector3(0, 2.4, 0)),
+      () => mil.clone().addScaledVector(lat, loin * 1.15).addScaledVector(ab, -2).add(new THREE.Vector3(0, 5, 0)),
+      () => mil.clone().addScaledVector(lat, -loin * 1.15).addScaledVector(ab, 2).add(new THREE.Vector3(0, 5, 0)),
+      () => mil.clone().addScaledVector(lat, loin * 1.4).add(new THREE.Vector3(0, 8, 0)),
+      () => mil.clone().addScaledVector(lat, -loin * 1.4).add(new THREE.Vector3(0, 8, 0)),
+    ];
+    const ok = (c, p) => voitBien(c, mm, P) && lisible(p, P);
+    if (deg.t > 0 && deg.k >= 0) { const c = secours[deg.k](), p = { voulu: c, vise, fov: 50 }; if (ok(c, p)) return p; }
+    const bon = ok(plan.voulu, plan);
+    if (bon) { deg.k = -1; return plan; }
+    for (let i = 0; i < secours.length; i++) {
+      const c = secours[i](), p = { voulu: c, vise, fov: 50 };
+      if (ok(c, p)) { p.vif = deg.k !== i; deg.k = i; deg.t = 1.2; return p; }
+    }
+    const p = { voulu: secours[0](), vise, fov: 50, vif: deg.k !== 0 }; deg.k = 0; deg.t = 1.2;
+    return p;
+  }
+
   function camera3e(mm, dt, P) {
     const L = mm.c[local], O = mm.c[1 - local];
     const pl = P[local], po = P[1 - local];
@@ -865,7 +934,10 @@ export function creerScene(hote, m, { local = 0, qualite = 'haute', tenues = [],
     cielMat.uniforms.eclat.value = flashCiel * 0.25;
 
     // La caméra.
-    const plan = (regieF && regieF(mm, temps, P, Rar)) || cameraCine(mm, P) || camera3e(mm, dt, P);
+    const rp = regieF && regieF(mm, temps, P, Rar), cc = !rp && cameraCine(mm, P);
+    let plan = rp || cc || camera3e(mm, dt, P);
+    // Au Cinéma, un plan de combat doit se suivre : les deux dans l'image, bien séparés, rien devant ; sinon un plan de côté qui les montre.
+    if (regieF && P.length > 1 && regieF.jeu && !cc) { const [a, b] = regieF.paire || [0, 1]; if (P[a] && P[b]) plan = degager(plan, mm, [P[a], P[b]], dt); }
     // plan.colle : la caméra suit le plan sans retard (mouvements rapides des cinématiques : tourbillon, travelling, vertigo).
     const k = plan.vif || plan.colle ? 1 : 1 - Math.exp(-dt * (mm.territoire && mm.territoire.phase !== 'actif' ? 5 : 7));
     cam.pos.lerp(plan.voulu, k);

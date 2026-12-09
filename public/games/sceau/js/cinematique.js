@@ -118,7 +118,15 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     if (dir.t < dir.duree && prio < dir.prio) return;
     dir.cible = cible; couper(k, duree); dir.prio = prio; dir.suite = suite;
   }
+  // Les plans serrés sur un seul (la cible doit être dans l'image, l'autre peut ne pas y être).
+  const SEULS = new Set(['impact', 'yeux', 'crash', 'vertigo', 'heros', 'tourbillon', 'travelling', 'contre0', 'contre1']);
   function realisateur(mm, P) {
+    const r = realisateur0(mm, P);
+    regie.k = r ? dir.k : 'suivi';
+    if (r) { r.jeu = true; if (r.seul === undefined && SEULS.has(dir.k)) r.seul = /d$/.test(dir.k) ? +dir.k.slice(-1) : dir.cible; }
+    return r;
+  }
+  function realisateur0(mm, P) {
     const tr = mm.territoire;
     if (mm.c.length < 2 || (tr && (tr.phase === 'dome' || tr.phase === 'choc' || tr.phase === 'signe'))) return null;
     if (dir.t >= dir.duree && dir.suite) {
@@ -139,10 +147,13 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
       const c2 = V(-ab.z, 0, ab.x).multiplyScalar(dir.a0 > 3.14 ? 1 : -1);
       return { voulu: mil.clone().addScaledVector(c2, d * 0.9 + 5.5 - u * 1.5).add(V(0, 1.8, 0)), vise: mil.clone().add(V(0, 1.1, 0)), fov: 44, vif };
     }
-    if (k.startsWith('epaule')) return { voulu: P[i].clone().addScaledVector(face(i), -3).addScaledVector(cote(i), 1.1).add(V(0, 2.1, 0)), vise: tete(1 - i), fov: 52, vif };
+    if (k.startsWith('epaule')) {   // par-dessus l'épaule, dans l'axe des deux (et non du regard) : l'un ne cache jamais l'autre
+      const ab = P[1].clone().sub(P[0]).setY(0).normalize(), ar = i === 0 ? ab.clone().negate() : ab, lat = V(-ab.z, 0, ab.x).multiplyScalar(dir.a0 > 3.14 ? 1 : -1);
+      return { voulu: P[i].clone().addScaledVector(ar, 3.4).addScaledVector(lat, 1.6).add(V(0, 2.2, 0)), vise: P[1 - i].clone().add(V(0, 1.2, 0)).lerp(P[i].clone().add(V(0, 1.2, 0)), 0.25), fov: 50, vif };
+    }
     if (k.startsWith('contre')) return { voulu: P[i].clone().addScaledVector(face(i), 3.4 - u).addScaledVector(cote(i), 1.2).add(V(0, 0.25, 0)), vise: tete(i).add(V(0, 0.5, 0)), fov: 50, vif, roulis: (i ? -1 : 1) * 0.12 };
     if (k === 'orbite') { const a = dir.a0 + dir.t * 0.45, r = d * 0.6 + 6.5; return { voulu: mil.clone().add(V(Math.cos(a) * r, 3.2, Math.sin(a) * r)), vise: mil.clone().add(V(0, 1.1, 0)), fov: 46, vif }; }
-    if (k === 'plongee') return { voulu: mil.clone().add(V(Math.cos(dir.a0) * 3, d * 0.8 + 10 - u * 2, Math.sin(dir.a0) * 3)), vise: mil.clone(), fov: 50, vif };
+    if (k === 'plongee') { const ab = P[1].clone().sub(P[0]).setY(0).normalize(), c2 = V(-ab.z, 0, ab.x).multiplyScalar(dir.a0 > 3.14 ? 1 : -1); return { voulu: mil.clone().addScaledVector(c2, d * 0.7 + 8).add(V(0, d * 0.4 + 6.5 - u * 1.5, 0)), vise: mil.clone().add(V(0, 0.8, 0)), fov: 48, vif }; }   // (de biais, jamais à la verticale : on voit les deux)
     if (k === 'affrontement') return { ...planAnime(k, 0, u, P, mm, dir.a0), vif };
     {
       const ab = P[1].clone().sub(P[0]).setY(0), L = ab.length() || 1; ab.divideScalar(L);
@@ -150,13 +161,15 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
       // Contre-plongée : la caméra au ras du sol devant celui qui attaque, il domine l'image ; l'autre, petit, au fond.
       if (k === 'contreplongee') { const j = dir.cible === 1 ? 1 : 0, f = j ? ab.clone().negate() : ab; return { voulu: P[j].clone().addScaledVector(f, 3.2).addScaledVector(lat, 1.1).add(V(0, 0.15, 0)), vise: tete(j).add(V(0, 0.35 - u * 0.2, 0)), fov: 62, vif, roulis: 0.14 * (dir.a0 > 3.14 ? 1 : -1) }; }
       // La caméra suit le coup : elle file à côté, de celui qui le lance jusqu'à celui qui le prend.
-      if (k === 'suiveur') { const p = P[0].clone().lerp(P[1], e3(u) * 0.8); return { voulu: p.clone().addScaledVector(lat, 2.4).addScaledVector(ab, -1.4).add(V(0, 1.1, 0)), vise: P[0].clone().lerp(P[1], Math.min(1, e3(u) * 0.8 + 0.35)).add(V(0, 1.2, 0)), fov: 56, vif, colle: true }; }
+      if (k === 'suiveur') { const p = P[0].clone().lerp(P[1], e3(u) * 0.5); return { voulu: p.clone().addScaledVector(lat, L * 0.55 + 3.6).add(V(0, 1.4, 0)), vise: P[0].clone().lerp(P[1], 0.35 + e3(u) * 0.3).add(V(0, 1.1, 0)), fov: 54, vif, colle: true }; }
       // Panoramique fouetté : on regarde celui qui frappe, puis la caméra pivote d'un coup vers celui qui le prend.
-      if (k === 'fouet') { const w = clamp((u - 0.25) / 0.18, 0, 1); return { voulu: P[0].clone().lerp(P[1], 0.35).addScaledVector(lat, L * 0.35 + 3.2).add(V(0, 1.5, 0)), vise: tete(0).lerp(tete(1), w * w * (3 - 2 * w)), fov: 40, vif, colle: true }; }
+      if (k === 'fouet') { const w = clamp((u - 0.25) / 0.18, 0, 1), s3 = w * w * (3 - 2 * w); return { voulu: mil.clone().addScaledVector(lat, L * 0.6 + 4.5).add(V(0, 1.5, 0)), vise: tete(0).lerp(tete(1), 0.2 + s3 * 0.6), fov: 44, vif, colle: true, seul: s3 < 0.5 ? 0 : 1 }; }
       // Face à face : celui qui le prend voit arriver l'attaque droit sur lui (la caméra derrière lui, serrée sur l'autre).
-      if (k === 'face') return { voulu: P[1].clone().addScaledVector(ab, 2.2).addScaledVector(lat, 1.25).add(V(0, 2, 0)), vise: tete(0), fov: 42 - u * 12, vif, colle: true };
+      if (k === 'face') return { voulu: P[1].clone().addScaledVector(ab, 3.6).addScaledVector(lat, 1.9).add(V(0, 2.3, 0)), vise: P[0].clone().lerp(P[1], 0.3).add(V(0, 1.3, 0)), fov: 46 - u * 8, vif, colle: true };
       // Plan très large : les deux, minuscules, dans le décor.
-      if (k === 'lointain') return { voulu: mil.clone().addScaledVector(lat, L * 1.6 + 22 - u * 2).add(V(0, 7, 0)), vise: mil.clone().add(V(0, 1, 0)), fov: 30, vif };
+      if (k === 'lointain') return { voulu: mil.clone().addScaledVector(lat, L * 1.3 + 15 - u * 2).add(V(0, 5, 0)), vise: mil.clone().add(V(0, 1, 0)), fov: 34, vif };
+      // « suivi » : de trois quarts arrière, les deux bien séparés (la caméra du jeu, derrière l'un, cachait l'autre).
+      if (k === 'suivi') return { voulu: P[0].clone().addScaledVector(ab, -4.6).addScaledVector(lat, 3 + L * 0.3).add(V(0, 2.8, 0)), vise: mil.clone().add(V(0, 1, 0)), fov: 52, vif };
       // Plan penché : les deux de côté, l'image inclinée, la tension monte.
       if (k === 'penche') return { voulu: mil.clone().addScaledVector(lat, L * 0.7 + 4.2).add(V(0, 0.6, 0)), vise: mil.clone().add(V(0, 1.3, 0)), fov: 50, vif, roulis: 0.32 * (dir.a0 > 3.14 ? 1 : -1) };
     }
@@ -202,7 +215,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
           mg.lignesSur(ev.x, ev.y, 1, 1.2, { noir: true });
           mot('ko', ev, { couleur: cc(ev.src), taille: 1.7, force: true });
           // Une chute (il se relèvera) : gros plan, puis vue du dessus. Le K.O. final : la même chose, plus longue.
-          grosPlan(ev.joueur, ev.chute ? 0.9 : 1.3, { k: 'zenith', duree: ev.chute ? 1.6 : 2.8, cible: ev.joueur, prio: 3 });
+          grosPlan(ev.joueur, ev.chute ? 0.9 : 1.3, { k: 'cote', duree: ev.chute ? 1.6 : 2.8, cible: ev.joueur, prio: 3 });
           break;
         case 'releve': filmer('heros', 2, ev.joueur, 2); break;
         case 'sceau-brise': filmer('vertigo', 1.6, ev.joueur, 2); break;
@@ -236,14 +249,16 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
     if (!plan) return null;
     // Un plan sur deux sorciers précis (qui attaque, et sur qui).
     const duo = dir.duo;
-    if (duo && (!plan.cam || plan.cam === 'jeu') && mm.c[duo.a]?.pv > 0 && mm.c[duo.b] && !mm.c[duo.b].hors) { P = [P[duo.a], P[duo.b]]; mm = { ...mm, c: [mm.c[duo.a], mm.c[duo.b]] }; }
+    regie.paire = [0, 1];
+    if (duo && (!plan.cam || plan.cam === 'jeu') && mm.c[duo.a]?.pv > 0 && mm.c[duo.b] && !mm.c[duo.b].hors) { regie.paire = [duo.a, duo.b]; P = [P[duo.a], P[duo.b]]; mm = { ...mm, c: [mm.c[duo.a], mm.c[duo.b]] }; }
     // À plusieurs : on filme le héros et l'ennemi debout le plus proche de lui (les autres restent dans le champ).
     else if (mm.c.length > 2) {
       const h = mm.c[0]; let t = 1, bd = Infinity;
       mm.c.forEach((c, i) => { if (camp(c) === camp(h) || c.hors || c.renfort > 0) return; const d = (c.x - h.x) ** 2 + (c.y - h.y) ** 2; if (d < bd) { bd = d; t = i; } });
-      P = [P[0], P[t]]; mm = { ...mm, c: [mm.c[0], mm.c[t]] };
+      regie.paire = [0, t]; P = [P[0], P[t]]; mm = { ...mm, c: [mm.c[0], mm.c[t]] };
     }
-    if (!plan.cam || plan.cam === 'jeu') return realisateur(mm, P);
+    regie.jeu = !plan.cam || plan.cam === 'jeu';
+    if (regie.jeu) return realisateur(mm, P);
     const u = lisse(clamp(tp / plan.d, 0, 1));
     const vif = tp < 0.05;
     const n = mm.c.length;

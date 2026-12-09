@@ -1523,7 +1523,8 @@ function majTerritoire(m) {
       ev(m, 'mine', { joueur: c.e, n: mi.id, x: mi.x, y: mi.y, texte: 'encre' });
     }
   }
-  if (m.territoire && tr.t >= (m.c[tr.e]?.dureeT || sorcierDe(m.c[tr.e])?.territoire.duree || TERRITOIRE.duree)) { m.territoire = null; ev(m, 'territoire-fin', { joueur: tr.e, nom: tr.k }); }
+  // (Au Cinéma, m.terrScenario : un Territoire ne s'use pas, il tient jusqu'à ce que le scénario le referme ou qu'un autre le recouvre.)
+  if (m.territoire && !m.terrScenario && tr.t >= (m.c[tr.e]?.dureeT || sorcierDe(m.c[tr.e])?.territoire.duree || TERRITOIRE.duree)) { m.territoire = null; ev(m, 'territoire-fin', { joueur: tr.e, nom: tr.k }); }
 }
 
 /** Les Territoires faits de briques communes (REGLES_T) : une image de leur règle. */

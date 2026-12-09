@@ -1000,3 +1000,12 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
   pas(m, [T.U, 0]);
   assert.ok(m.territoire.em - avant > BATAILLE.appui * 1.2, 'le retard donne de l’élan');
 });
+
+test('le Cinéma : tout le monde peut monter ou descendre, et les combats suivent le classement vivant', async () => {
+  const { EPISODES, FILMS } = await import('../public/shared/sceau/cinema.js');
+  const p = (o, k) => o.scenes.filter((sc) => sc.combat?.puissances?.[k] !== undefined).map((sc) => sc.combat.puissances[k]);
+  const per = [...p(EPISODES[0], 'pernelle'), ...p(FILMS.find((f) => f.id === 'film'), 'pernelle')];
+  assert.ok(per.at(-1) > per[0], `Pernelle monte au fil de l'histoire (${per})`);
+  const ald = [...EPISODES, ...FILMS].flatMap((o) => p(o, 'aldric'));
+  assert.ok(Math.min(...ald) < Math.max(...ald), `Aldric bouge aussi (${ald})`);
+});

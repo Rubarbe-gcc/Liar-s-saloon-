@@ -116,6 +116,7 @@ export const CLASSEMENT = [
   ['page', 98, 'Nihil éveillé (la Page Arrachée)'], ['vivant', 100, 'Côme éveillé (le Tableau Vivant)'],
 ];
 const PUISSANCE = Object.fromEntries(CLASSEMENT.map(([k, p]) => [k, p]));
+const EVEILS_K = new Set(Object.values(EVEILS));
 /** La puissance du combattant cle (clé du Cinéma : 'brumeux', 'come'…) à ce moment de l'histoire. */
 export function puissanceDe(cle, heros, terrK) {
   if (terrK && PUISSANCE[terrK] !== undefined) return PUISSANCE[terrK];
@@ -150,10 +151,14 @@ const ENCAISSE = 0.1;
 /** Pour montrer l'écart entre deux sorciers (o, pris dans le combat de la scène) :
  *  intouchable: e → e esquive tout (pas de côté, image fantôme) et ne perd jamais de vie ;
  *  tient: s → au Choc, le Territoire le plus faible s'ouvre quand même et tient s secondes avant que l'autre le recouvre. */
-export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles = [], sansTerr = [], bataille = false, eveilles = [], maitrise = {} } = {}) {
-  const rang = (e) => (RANG[m.c[e].terrK] ?? rangTerritoire(m.c[e].id, heros));
+export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles = [], sansTerr = [], bataille = false, eveilles = [], maitrise = {}, puissances = {} } = {}) {
+  // La puissance de chacun à ce moment de l'histoire (le classement vivant : tout le monde peut monter ou descendre) ;
+  // une forme éveillée compte pour la sienne, Côme suit son étape (heros).
+  const puis = (e) => { const c = m.c[e], k = cles[e] ?? c.id; if (c.terrK && EVEILS_K.has(c.terrK)) return PUISSANCE[c.terrK]; if (idDe(k) === 'come') return puissanceDe('come', heros, c.terrK); return puissances[k] ?? puissanceDe(k, heros, c.terrK); };
+  const rang = puis;
   let ultiAttente = -1;
   let sorts = [];   // les sorts du narrateur qui attendent que leur lanceur soit debout   // une ulti du scénario qui attend que son lanceur soit debout
+  m.terrScenario = true;   // un Territoire ouvert tient toute la scène (sauf s'il est recouvert, brisé, ou que son maître tombe)
   m.sansUlti = true;   // les films suivent leur scénario : l'ulti part quand une réplique le dit ({ ulti: e }), jamais d'elle-même
   // Niveau 3 : un Territoire constant dure CONSTANT fois plus longtemps. Niveau 4 : déjà éveillé (une scène précédente).
   m.c.forEach((c, e) => { if (idDe(c.id) === 'come' ? (heros?.terr ?? 1) >= 3 : (maitrise[cles[e]] ?? (CONSTANTS.includes(idDe(c.id)) ? 3 : 2)) >= 3) c.dureeT = TERRITOIRE.duree * CONSTANT; });
@@ -183,7 +188,15 @@ export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles =
       evs.push({ type: 'choc', joueur: e, nom: m.territoire.ka, texte: m.territoire.kb });
       return;
     }
-    if (autre && rang(e) <= rang(autre.e)) { attente = e; return; }   // plus faible : il attend que l'autre se referme
+    if (autre && rang(e) <= rang(autre.e)) {
+      // Au Cinéma les Territoires ne s'usent pas : si le scénario dit qu'il ouvre le sien, celui qui était ouvert se referme d'abord.
+      if (autre.phase !== 'actif') { attente = e; return; }
+      evs.push({ type: 'territoire-fin', joueur: autre.e, nom: autre.k });
+      m.territoire = null;
+      c.jauge = 0;
+      ouvrir(e, evs, false);
+      return;
+    }
     c.jauge = 0;
     ouvrir(e, evs, !!autre);
   }
@@ -336,7 +349,7 @@ export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles =
       for (const ev of evs) if (ev.type === 'releve') calme[ev.joueur] = m.f + 25 * 60;
       // Un Territoire ouvert : son maître domine, selon sa puissance (CLASSEMENT, avantageTerritoire).
       const trF = m.territoire?.phase === 'actif' ? m.territoire : null, maitre = trF && m.c[trF.e];
-      const kT = maitre ? forceTerritoire(avantageTerritoire(puissanceDe(cles[trF.e] ?? maitre.id, heros, maitre.terrK))) : 1;
+      const kT = maitre ? forceTerritoire(avantageTerritoire(puis(trF.e))) : 1;
       m.c.forEach((c, e) => {
         let d = avant[e] - c.pv;
         if (e === intouchable && c.pv > 0) { c.pv = avant[e]; return; }
@@ -2903,4 +2916,25 @@ export function classementVivant(vus = {}) {
     const a = avant.find((y) => y.cle === x.cle), vieux = anciens.has(x.cle);
     return { ...x, rang: i + 1, monte: vieux ? o0.indexOf(x.cle) - o1.indexOf(x.cle) : 0, dp: vieux ? x.p - a.p : 0, nouveau: x.connu && !vieux, palierNeuf: vieux && x.niveau > a.niveau };
   });
+}
+/** La puissance de chacun dans chaque combat filmé : le classement vivant juste avant l'épisode ou le film
+ *  (+6 par niveau de maîtrise gagné plus tôt dans le même épisode). L'arbitre s'en sert pour décider quel Territoire recouvre l'autre
+ *  et qui domine : alliés et méchants montent ou descendent comme Côme. */
+{
+  const vus = {};
+  for (const { cle, o } of CHRONO) {
+    const E = etatClassement(vus);
+    for (const sc of o.scenes) {
+      if (!sc.combat) continue;
+      sc.combat.puissances = {};
+      for (const k of sc.combat.cles) {
+        if (idDe(k) === 'come') continue;
+        const x = E[k] ?? E[idDe(k)];
+        if (!x) continue;
+        const n = sc.combat.maitrise?.[k] ?? x.niveau;
+        sc.combat.puissances[k] = Math.min(100, x.p + (n > x.niveau && n < 4 ? 6 * (n - x.niveau) : 0));
+      }
+    }
+    vus[cle] = true;
+  }
 }
