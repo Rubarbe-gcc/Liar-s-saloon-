@@ -7,7 +7,7 @@
 .vs-salle-aff p { margin: 6px 0 0; color: #e8ecff; max-width: 560px; line-height: 1.4; text-shadow: 0 1px 3px #000; }
 .vs-salle-aff .vs-salle-visage { position: absolute; right: 0; top: 0; width: 46%; height: 100%; opacity: .95; }
 .vs-salle-aff .vs-salle-visage svg { width: 100%; height: 100%; }
-@media (max-width: 640px) { .vs-salle-aff .vs-salle-visage { opacity: .35; width: 70%; } }
+@media (max-width: 640px) { .vs-salle-aff { padding-top: 168px; } .vs-salle-aff .vs-salle-visage { width: 100%; height: 170px; opacity: 1; -webkit-mask: linear-gradient(#000 70%, transparent); mask: linear-gradient(#000 70%, transparent); } }
 .vs-eps { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
 .vs-ep-carte { display: grid; grid-template-columns: 56px 1fr auto; gap: 12px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 12px; border: 2px solid #111; background: #f4f1ea; color: #111; font: inherit; cursor: pointer; box-shadow: 4px 4px 0 #111; transition: transform .1s; }
 .vs-ep-carte:hover:not(:disabled) { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #ffd400; }
@@ -309,3 +309,27 @@
 .vs-case.en-feu .vs-visage svg { position: relative; z-index: 1; }
 .vs-planche.plan .vs-case.en-feu .vs-visage svg { position: absolute; }
 .vs-case.en-feu .vv-yeux { filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 9px var(--accent)); }
+
+/* Les génériques sur un écran en hauteur (téléphone) : les visages tiennent dans la largeur, le nom en bas */
+@media (max-aspect-ratio: 4/5) {
+  .vs-gp-perso, .vs-gp-perso.droite { height: auto; width: 92%; left: 4%; right: auto; bottom: 24%; }
+  .vs-gp-nom, .vs-gp-nom.droite { top: auto; bottom: 10%; left: 0; right: 0; translate: none; text-align: center; }
+  .vs-gp-nom b { font-size: clamp(40px, 15vw, 72px); }
+  .vs-gp.duel { background: linear-gradient(160deg, var(--gf) 49.6%, var(--gc) 49.6% 50.4%, #000 50.4%); }
+  .vs-gp-duel .a, .vs-gp-duel .b { height: auto; width: 66%; }
+  .vs-gp-duel .a { top: 4%; left: 2%; }
+  .vs-gp-duel .b { top: auto; bottom: 4%; right: 2%; }
+  .vs-gp-rang { height: auto; }
+  .vs-gp-rang { margin-bottom: 10%; }
+  .vs-gp-rang > div { height: auto; width: 40%; margin: 0 -11%; }
+  .vs-gp-rang > div:nth-child(odd) { position: relative; z-index: 1; }
+  .vs-gp-titre { top: 14%; }
+  .vs-ge-rang { width: 100%; height: auto; justify-content: center; }
+  .vs-ge-rang > div { height: auto; width: 38%; margin-right: -12%; }
+  .vs-ge-credits { left: 0; right: 0; width: auto; top: 0; bottom: 42%; }
+}
+@media (max-aspect-ratio: 4/5) {
+  .vs-planche.plan .vs-visage svg { left: 0; right: 0; width: 100%; top: 9%; bottom: auto; height: 64%; }
+  .vs-planche.plan .vs-case.cadre-yeux .vs-visage svg { top: 30%; height: 34%; }
+  .vs-planche.plan .vs-texte { bottom: 60px; }
+}
