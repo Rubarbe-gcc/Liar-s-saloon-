@@ -3,7 +3,7 @@
  * Depuis v256, il ne vit plus que dans l'appli GRAND ÉCRAN (plus d'onglet dans SCEAU). Sauvegarde `sceau.cinema` = { vus: { film1, film, ep1… }, reprise: { film: n° de scène } }.
  */
 
-import { EPISODES, FILMS, filmDispo, baDispo, bandeAnnonceFilm, dureeDe, avancee, episodeDispo, prochainEpisode, dateEpisode, FIN_SAISON1, SAISON2, FIN_SAISON2, classementVivant, NIVEAUX_MAITRISE, SBIRES, idDe } from '../../../shared/sceau/cinema.js';
+import { CHRONO, EPISODES, FILMS, filmDispo, baDispo, bandeAnnonceFilm, dureeDe, avancee, episodeDispo, prochainEpisode, dateEpisode, FIN_SAISON1, SAISON2, FIN_SAISON2, classementVivant, NIVEAUX_MAITRISE, SBIRES, idDe } from '../../../shared/sceau/cinema.js';
 
 import { preparer as listeVoix, partVoix } from './voix-cine.js';
 
@@ -31,6 +31,17 @@ function voixArrivees() {
   if (change) { ecrire(s); rendre(); }
 }
 const ecrire = (s) => { try { localStorage.setItem(CLE, JSON.stringify(s)); } catch { /* plein */ } };
+/** « Vu jusqu'ici » : tout ce qui vient avant dans l'histoire (épisodes et films sortis), jusqu'à id compris, est marqué vu (avec ses voix) ; le classement suit. */
+function vuJusqua(id) {
+  const s = lire(), i = CHRONO.findIndex((x) => x.cle === id);
+  if (i < 0) return;
+  for (const x of CHRONO.slice(0, i + 1)) {
+    if (!(x.n ? episodeDispo(x.n, jour()) : filmDispo(x.o, jour()))) continue;
+    if (!s.vus[x.cle]) s.vus[x.cle] = { voix: 1 };
+    delete s.reprise[x.cle]; delete s.revoir[x.cle];
+  }
+  ecrire(s); rendre(); majOnglet();
+}
 const jour = () => J || (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -71,7 +82,7 @@ function rendre() {
     return `${titreSaison}<button class="cep${dispo ? '' : ' verrou'}${vu ? ' vu' : ''}" data-voir="ep${e.n}" data-depart="${r || 0}"${dispo ? '' : ' disabled'}>
       <span class="cep-num">${e.n}</span><span class="cep-faces">${tete.map((id) => D.portrait(D.SORCIER[id], 40)).join('')}</span>
       <span class="cep-txt"><b>${e.titre}</b><small>${e.resume}</small><em>${dispo ? `${duree(dureeDe(e.scenes))}${vu ? ' · ✓ vu' : s.revoir[`ep${e.n}`] ? ' · 🎙 Maintenant avec les voix' : ' · Nouveau'}${r ? ' · ⏯ en cours' : ''}` : `🔒 ${dateFr(dateEpisode(e.n))}`}</em></span>
-      <span class="cep-go">${dispo ? '▶' : '🔒'}</span></button>`;
+      ${dispo && !vu ? `<span class="cep-jusqua" data-jusqua="ep${e.n}" title="Marquer ${e.n > 1 ? `les épisodes 1 à ${e.n}` : 'l’épisode 1'} comme vus">✓ Vu jusqu’ici</span>` : ''}<span class="cep-go">${dispo ? '▶' : '🔒'}</span></button>`;
   });
   const p = prochainEpisode(j);
   if (p.n > FIN_SAISON1 && !EPISODES.some((e) => e.n > FIN_SAISON1)) cartes.push(`<div class="cep-saison">Saison 2 · La Cité d’Ivoire · ${dateFr(SAISON2)}</div>`);
@@ -140,6 +151,8 @@ export function initCinema(outils) {
   $('b-cinema')?.addEventListener('click', () => { D.sonner('bip'); ouvrirCinema(D.ecran()); });
   $('cinema-retour').addEventListener('click', () => D.aller(retour === 'cinema' ? 'menu' : retour));
   $('s-cinema').addEventListener('click', (e) => {
+    const jq = e.target.closest('[data-jusqua]');
+    if (jq) { e.stopPropagation(); vuJusqua(jq.dataset.jusqua); return; }
     const b = e.target.closest('[data-voir]');
     if (b && !b.disabled) regarder(b.dataset.voir, +b.dataset.depart || 0);
   });

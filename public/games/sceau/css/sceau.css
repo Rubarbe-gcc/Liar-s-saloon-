@@ -483,6 +483,10 @@ select.arenes:focus { outline: 2px solid #b9a8ff; }
 .cep-faces { display: flex; } .cep-faces svg { margin-left: -10px; } .cep-faces svg:first-child { margin-left: 0; }
 .cep-txt b { display: block; } .cep-txt small { display: block; opacity: .75; margin: 2px 0; line-height: 1.35; } .cep-txt em { font-style: normal; font-size: 13px; color: #ffd27a; }
 .cep-go { font-size: 20px; text-align: center; }
+.cep-jusqua { font-size: 11px; font-weight: 700; white-space: nowrap; padding: 5px 9px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .25); color: #d9e6ff; background: rgba(255, 255, 255, .06); cursor: pointer; align-self: center; }
+.cep-jusqua:hover { background: rgba(120, 200, 140, .25); border-color: #7fd29a; color: #fff; }
+.cep:has(.cep-jusqua) { grid-template-columns: 44px auto 1fr auto 32px; }
+@media (max-width: 560px) { .cep:has(.cep-jusqua) { grid-template-columns: 44px 1fr auto; } .cep:has(.cep-jusqua) .cep-faces, .cep:has(.cep-jusqua) .cep-go { display: none; } }
 .cclass { margin: 0 0 18px; border-radius: 14px; border: 1px solid rgba(255, 210, 120, .35); background: linear-gradient(120deg, #1c1430, #0e0c20); }
 .cclass summary { cursor: pointer; padding: 12px 16px; font-weight: 800; color: #ffd98a; letter-spacing: .04em; }
 #cinema-classement { display: grid; gap: 6px; padding: 0 12px 14px; }
