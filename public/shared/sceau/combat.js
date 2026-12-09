@@ -434,6 +434,41 @@ function executer(m, c, sp, charge, i) {
   }
 }
 
+const OFFENSIFS = ['projectile', 'rayon', 'onde', 'souffle', 'attire', 'zone'];
+const sans = (t) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+/** Le Cinéma : ce que dit le narrateur se passe. e lance le sort dont le texte parle (son nom, sinon son premier sort d'attaque).
+ *  touche : l'adversaire ne l'évite pas. Rend les événements, ou null si e n'est pas en état (à terre, sonné) : on réessaiera. */
+export function forcerSort(m, e, texte = '', touche = false) {
+  const c = m.c[e];
+  if (!c || c.kind !== 'sorcier' || c.hors || c.renfort > 0) return [];
+  if (!vivant(c) || m.phase !== 'combat' || c.etourdi > 0 || c.releve > 0 || (c.action && c.action.k === 'signe')) return null;
+  const t = sans(texte);
+  let best = -1, note = -1;
+  for (let i = 0; i < 4; i++) {
+    const sp = sortDe(c, i);
+    if (!sp || sp.vide) continue;
+    const nomme = sans(sp.nom).split(/[^a-z]+/).some((w) => w.length >= 4 && t.includes(w.slice(0, 5)));
+    const n = (nomme ? 2 : 0) + (OFFENSIFS.includes(sp.genre) ? 1 : 0);
+    if (n > note) { note = n; best = i; }
+  }
+  if (best < 0 || note < 1) return [];
+  const o = adv(m, c);
+  if (touche && vivant(o) && !o.intouchable) o.etourdi = Math.max(o.etourdi, 12);
+  const n = m.evs.length;
+  c.action = null; c.rec['s' + best] = 0;
+  lancerSort(m, c, best, sortDe(c, best).charge ? 1 : 0);
+  return m.evs.splice(n);
+}
+
+/** Le Cinéma : « ils tombent » : n sbires du camp adverse de e tombent sous ses coups. */
+export function abattreSbires(m, e, n = 2) {
+  const c = m.c[e], evs0 = m.evs.length;
+  if (!c || m.phase !== 'combat') return [];
+  const cibles = m.c.filter((o) => o.sbire && camp(o) !== camp(c) && vivant(o)).sort((p, q) => ((p.x - c.x) ** 2 + (p.y - c.y) ** 2) - ((q.x - c.x) ** 2 + (q.y - c.y) ** 2));
+  for (const o of cibles.slice(0, n)) toucher(m, c, o, o.pv + 1, { imparable: true });
+  return m.evs.splice(evs0);
+}
+
 /** Le Cinéma : le scénario fait lancer son ulti à e (sans jauge). Rend les événements. */
 export function forcerUlti(m, e) {
   const c = m.c[e];

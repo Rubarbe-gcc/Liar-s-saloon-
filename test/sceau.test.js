@@ -904,7 +904,7 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
   assert.equal(CI.NIVEAUX_MAITRISE.length, 4);
   for (const k of Object.values(CI.EVEILS)) { assert.ok(TT[k] && II[k] && RT[k], `le Territoire éveillé ${k}`); assert.ok(CI.HIERARCHIE.findIndex(([x]) => x === k) > CI.HIERARCHIE.findIndex(([x]) => x === 'come4')); }
   const eveils = new Set(), pertes = [0, 0];
-  let ultis = 0;
+  let ultis = 0, faits = 0;
   const ultiDue = [];   // Territoire ouvert : vie perdue par son camp, par l'autre camp
   for (const o of [...FILMS, ...EPISODES]) {
     o.scenes.forEach((sc, i) => {
@@ -931,6 +931,8 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
         if (p.chute !== undefined) { assert.equal(arb.chute(p.chute).length, 1, `${nom} : la chute du scénario`); n++; }
         if (p.eveil !== undefined) m.c[p.eveil].eveil = 36000;
         for (const k of ['ouvre', 'eveille', 'perce', 'tente']) if (p[k] !== undefined) { arb[k](p[k]); suivre(); }
+        if (p.fait) { if (arb.fait(p.fait, p.t).some((e) => e.type !== 'charge')) faits++; suivre(); }
+        if (p.abat !== undefined) { arb.abat(p.abat); suivre(); }
         if (p.ulti !== undefined) { if (arb.ulti(p.ulti).some((e) => e.type === 'secret')) ultis++; else ultiDue.push(`${nom} : ${m.c[p.ulti].id}`); }
         for (let f = 0; f < p.d * 60; f++) {
           const trX = m.territoire?.phase === 'actif' ? m.territoire : null, pv0 = trX && m.c.map((c) => c.pv);
@@ -957,6 +959,8 @@ test('le Cinéma : la série et le film sont valides, les scènes d’action tou
   console.log('chutes par combat filmé :', chutes.join(' '));
   assert.deepEqual(rates, [], 'le perdant tombe à la fin de la scène');
   assert.deepEqual(ultiDue, [], 'chaque ulti du scénario finit par partir');
+  assert.ok(faits >= 70, `ce que dit le narrateur se passe (${faits} sorts)`);
+  console.log('Sorts du narrateur partis tout de suite :', faits);
   assert.ok(ultis >= 10, `des ultis dans les combats filmés (${ultis})`);
   assert.deepEqual([...eveils].sort(), ['page', 'vivant'], 'Nihil puis Côme éveillent leur Territoire');
   console.log('Territoire ouvert, vie perdue (en vies entières) : son camp', pertes[0].toFixed(1), '· l’autre', pertes[1].toFixed(1));

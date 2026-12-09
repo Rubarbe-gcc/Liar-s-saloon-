@@ -354,7 +354,9 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
       if (plan.chute !== undefined) { const evs = arb.chute(plan.chute); if (evs.length) { scene.evenements(evs, m); bruits(evs, m); mangaEvs(evs); } }
       if (plan.eveil !== undefined) eveiller(plan.eveil);
       // Un Territoire du scénario : une première fois, le démon, la grande bataille qui bascule, un Sceau qui se brise.
-      for (const k of ['ouvre', 'eveille', 'perce', 'tente', 'ulti']) if (plan[k] !== undefined) { const evs = arb[k](plan[k]); if (evs.length) { scene.evenements(evs, m); bruits(evs, m); mangaEvs(evs); } }
+      for (const k of ['ouvre', 'eveille', 'perce', 'tente', 'ulti', 'abat']) if (plan[k] !== undefined) { const evs = arb[k](plan[k]); if (evs.length) { scene.evenements(evs, m); bruits(evs, m); mangaEvs(evs); } }
+      // Ce que dit le narrateur se passe : le sort dont il parle part.
+      if (plan.fait) { const evs = arb.fait(plan.fait, plan.t); if (evs.length) { scene.evenements(evs, m); bruits(evs, m); mangaEvs(evs); } }
     }
   }
 
