@@ -213,6 +213,12 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
           dernierMot = horloge; mg.onomato(`✦ ${String(ev.texte || '').toUpperCase()} ✦`, undefined, undefined, { couleur: cc(ev.joueur), taille: 0.7 });
           { const b = cibleDe(ev.joueur); if (b >= 0) sequence(ev.joueur, b, [['yeux', 0.5, 0], ['contreplongee', 0.7, 0], ['tourbillon', 1.1, 0], ['suiveur', 1.2], ['impact', 1]], 3); else filmer('tourbillon', 1.7, ev.joueur, 3); }
           break;
+        case 'rafale': {   // l'échange de coups : plan large, on tourne autour d'eux, face à face, plan penché, puis le gros coup
+          sequence(ev.joueur, ev.cible, [['lointain', 0.6], ['orbite', 1.3], ['face', 0.6], ['penche', 0.9], ['suiveur', 0.9], ['impact', 0.7]], 2);
+          mg.lignes(0.9, 0.5, 0.45, { noir: true }); dernierMot = horloge;
+          const p = scene.ecranDe(ev.x, ev.y, 1.4); mg.onomato('TA-TA-TA-TA !', p.devant ? p.x : undefined, p.devant ? p.y : undefined, { taille: 0.8 });
+          break;
+        }
         case 'signe': mg.trame(0.8); mg.lignes(0.7, 0.5, 0.45, { couleur: cc(ev.joueur) }); break;
         case 'territoire': mg.trame(1.2); mg.impact(3); mg.lignes(1.1, 0.5, 0.45, { couleur: cc(ev.joueur) }); mot('territoire', ev, { couleur: cc(ev.joueur), taille: 1.2, force: true }); break;
         case 'choc': case 'bataille': mg.impact(3); mg.trame(1); mg.lignes(1.2, 0.5, 0.5, { noir: true }); mot('choc', ev, { taille: 1.3, force: true }); break;
@@ -408,7 +414,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
       if (plan.chute !== undefined) { const evs = arb.chute(plan.chute); if (evs.length) { scene.evenements(evs, m); bruits(evs, m); mangaEvs(evs); } }
       if (plan.eveil !== undefined) eveiller(plan.eveil);
       // Un Territoire du scénario : une première fois, le démon, la grande bataille qui bascule, un Sceau qui se brise.
-      for (const k of ['ouvre', 'eveille', 'perce', 'tente', 'ulti', 'abat']) if (plan[k] !== undefined) { const evs = arb[k](plan[k]); if (evs.length) { scene.evenements(evs, m); bruits(evs, m); mangaEvs(evs); } }
+      for (const k of ['ouvre', 'eveille', 'perce', 'tente', 'ulti', 'abat', 'rafale']) if (plan[k] !== undefined) { const evs = arb[k](plan[k]); if (evs.length) { scene.evenements(evs, m); bruits(evs, m); mangaEvs(evs); } }
       // Ce que dit le narrateur se passe : le sort dont il parle part.
       if (plan.fait) { const evs = arb.fait(plan.fait, plan.t); if (evs.length) { scene.evenements(evs, m); bruits(evs, m); mangaEvs(evs); filmerSort(plan.fait[0].e); } }
     }

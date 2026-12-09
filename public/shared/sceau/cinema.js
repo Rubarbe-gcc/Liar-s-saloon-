@@ -5,7 +5,7 @@
  * Tout est inventé : personnages, lieux, histoire.
  */
 
-import { pas, mettreATerre, camp, ajouter, ouvrirChoc, cleTerritoire, forcerUlti, forcerSort, abattreSbires } from './combat.js';
+import { pas, mettreATerre, camp, ajouter, ouvrirChoc, cleTerritoire, forcerUlti, forcerSort, abattreSbires, echanger } from './combat.js';
 import { MANCHE, DASH, TERRITOIRE, BATAILLE, REGLES_T } from './regles.js';
 import { SORCIER, INCANTATIONS, TERRITOIRES } from './sorciers.js';
 
@@ -227,6 +227,16 @@ export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles =
     ulti(e) { const evs = forcerUlti(m, e); ultiAttente = evs.length ? -1 : e; return evs; },
     /** Le narrateur : ceux qu'il nomme lancent le sort dont il parle (s'ils sont à terre, dès qu'ils se relèvent). */
     fait(liste, texte) { const evs = []; sorts = []; for (const f of liste) { const u = forcerSort(m, f.e, texte, f.touche); if (u) evs.push(...u); else sorts.push({ ...f, texte, f: m.f + 240 }); } return evs; },
+    /** Un échange de coups façon combat d'anime entre e et l'ennemi le plus proche ; le gagnant de la scène place le dernier coup. */
+    rafale(e = 0) {
+      const c = m.c[e]; if (!c || c.pv <= 0 || m.rafale || m.phase !== 'combat') return [];
+      let b = -1, bd = Infinity;
+      m.c.forEach((o, i) => { if (camp(o) === camp(c) || o.hors || o.renfort > 0 || o.pv <= 0) return; const d = (o.x - c.x) ** 2 + (o.y - c.y) ** 2; if (d < bd) { bd = d; b = i; } });
+      if (b < 0 || m.c[b].releve > 0 || c.releve > 0) return [];
+      const g = gagnant === e || gagnant === b ? gagnant : (m.f % 2 ? e : b);
+      m.rafale = { a: e, b, t: 0, n: 0, fin: 210, g, final: false, pend: null };
+      return [];
+    },
     /** Le narrateur : « ils tombent » : des sbires tombent. */
     abat(e) { return abattreSbires(m, e, 2); },
     eveille(e) {
@@ -258,7 +268,9 @@ export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles =
     /** Le scénario fait tomber e : il se relèvera sur place. Rend l'événement à montrer. */
     chute(e) {
       const c = m.c[e];
-      if (c.pv <= 0 || m.phase !== 'combat') return [];
+      m.rafale = null;
+      if (m.phase !== 'combat') return [];
+      if (c.pv <= 0) return c.releve > 0 ? [{ type: 'ko', joueur: e, src: 1 - e, x: c.x, y: c.y, chute: true, deja: true }] : [];   // déjà à terre : la chute a eu lieu
       mettreATerre(m, c);
       return [{ type: 'ko', joueur: e, src: 1 - e, x: c.x, y: c.y, chute: true }];
     },
@@ -274,7 +286,11 @@ export function arbitre(m, gagnant, { intouchable = -1, tient = 0, heros, cles =
       const I = m.c[intouchable];
       if (I) I.intouchable = I.pv > 0;
       const avant = m.c.map((c) => c.pv), trAvant = m.territoire;
+      let evR = [];
+      if (m.rafale) { const n0 = m.evs.length; if (!echanger(m, m.rafale)) m.rafale = null; evR = m.evs.splice(n0); }
       const evs = pas(m, [0, 0]);
+      evs.unshift(...evR);
+      if (m.rafale && evs.some((x) => x.type === 'ko' || x.type === 'territoire' || x.type === 'choc')) m.rafale = null;
       if (sorts.length) sorts = sorts.filter((f) => { if (m.f > f.f) return false; const u = forcerSort(m, f.e, f.texte, f.touche); if (u) evs.push(...u); return !u; });
       if (ultiAttente >= 0) { const u = forcerUlti(m, ultiAttente); if (u.length) { ultiAttente = -1; evs.push(...u); } }
       for (const ev of evs) if (ev.type === 'choc-fin' && bat) avales.add(1 - ev.joueur);   // le perdant du Choc ne rouvre pas le sien (sauf le scénario)
@@ -360,6 +376,7 @@ const DECOR = /Territoire|Tableau|Palais|Voûte|Ville de Papier|Fournaise|Monde 
 const TOUCHE = /touche (enfin|en pleine)|effleur|frappe|traverse|tranchent|plongent|fondent sur|trouent|clouent|endort/;
 const RATE = /ne touche|le vide|se perd|évite/;
 const TOMBENT = /tombent(?! du ciel)|s’endorment|endorment|s’envolent|clouent|tombe dans le noir/;
+const COMBAT_LONG = 2.2;
 function narrer(plans, cles) {
   plans.forEach((p, j) => {
     if (p.q !== undefined || !p.t || p.chute !== undefined || p.fait) return;
@@ -378,10 +395,19 @@ function narrer(plans, cles) {
 
 function A(a, b, arene, duree, lignes, { heros, niveaux = [1, 1], pv = [2.4, 2.4], regles = {}, vide, graine, gagnant, intouchable, tient, avec, bataille, eveilles, paliers } = {}) {
   const d = duree / lignes.length;
+  // Les moments sans texte, c'est le combat qui parle : ils durent COMBAT_LONG fois plus (les répliques gardent leur durée).
+  let vides = 0;
+  const dc = (p, j, l) => {
+    if (!(p.t === '' && p.q === undefined && p.chute === undefined)) return p;
+    // Un moment sur trois sans texte : un échange de coups (pas juste après une ulti, un Territoire ou une chute, ni à la toute fin).
+    const av = l.slice(Math.max(0, j - 2), j), calme = !av.some((x) => x.ulti !== undefined || x.ouvre !== undefined || x.eveille !== undefined || x.chute !== undefined || x.perce !== undefined);
+    const rafale = vides++ % 3 === 1 && calme && j < l.length - 3 && !l.slice(j + 1, j + 5).some((x) => x.chute !== undefined || x.eveil !== undefined);
+    return { ...p, d: d * COMBAT_LONG, ...(rafale ? { rafale: 0 } : {}) };
+  };
   return {
     acteurs: [a, b], arene, vide,
     combat: { heros, niveaux, graine, gagnant, intouchable, tient, avec, bataille, eveilles, paliers, cles: [a, b, ...(avec || []).map((x) => x.qui)], regles: { pv, ...regles } },
-    plans: narrer(lignes.map((l) => (typeof l === 'string' ? { cam: 'jeu', d, t: l } : Array.isArray(l) ? { cam: 'jeu', d, q: l[0], t: l[1], ...l[2] } : { cam: 'jeu', d, ...l })), [a, b, ...(avec || []).map((x) => x.qui)]),
+    plans: narrer(lignes.map((l) => (typeof l === 'string' ? { cam: 'jeu', d, t: l } : Array.isArray(l) ? { cam: 'jeu', d, q: l[0], t: l[1], ...l[2] } : { cam: 'jeu', d, ...l })), [a, b, ...(avec || []).map((x) => x.qui)]).map(dc),
   };
 }
 const ko = (e) => ({ pose: { [e]: 'ko' } });

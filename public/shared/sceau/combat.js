@@ -297,6 +297,7 @@ function viser(m, c) {
 function controler(m, c, k) {
   const appui = (b) => (k & b) && !(c.prec & b);
   if (!vivant(c)) return;
+  if (m.rafale && (c.e === m.rafale.a || c.e === m.rafale.b)) return;   // (au Cinéma, l'échange de coups mène la danse)
   const s = SORCIER[c.id];
   const victime = subit(m, c);
 
@@ -460,6 +461,36 @@ export function forcerSort(m, e, texte = '', touche = false) {
   return m.evs.splice(n);
 }
 
+/** Le Cinéma : un échange de coups façon combat d'anime. a et b se ruent l'un sur l'autre, enchaînent les coups de poing
+ *  (certains esquivés au dernier moment), puis g place un gros coup qui les sépare. Une image ; false quand c'est fini. */
+export function echanger(m, r) {
+  const A = m.c[r.a], B = m.c[r.b];
+  if (!vivant(A) || !vivant(B) || m.phase !== 'combat' || r.t >= r.fin) return false;
+  r.t += 1;
+  if (r.t === 1) ev(m, 'rafale', { joueur: r.a, cible: r.b, x: (A.x + B.x) / 2, y: (A.y + B.y) / 2 });
+  if (!r.final) {
+    const mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2;
+    let dx = B.x - A.x, dy = B.y - A.y; const d = Math.hypot(dx, dy) || 1; dx /= d; dy /= d;
+    const ecart = Math.max(0.8, d / 2 - 0.5);
+    for (const [c, s] of [[A, -1], [B, 1]]) {
+      c.x += (mx + dx * s * ecart - c.x) * 0.3; c.y += (my + dy * s * ecart - c.y) * 0.3;
+      c.vx = 0; c.vy = 0; c.fx = -s * dx; c.fy = -s * dy; c.etourdi = 0;
+      if (c.action && c.action.k !== 'frappe') c.action = null;
+    }
+  }
+  if (r.pend && r.t === r.pend.f && r.pend.esq) r.pend.def.iframe = Math.max(r.pend.def.iframe, 3);
+  if (r.t === r.fin - 16) {   // le gros coup qui les sépare
+    const W = m.c[r.g] || A, L = W === A ? B : A;
+    r.final = true; r.pend = null;
+    L.iframe = 0; W.action = null; debuterFrappe(m, W, 3, true);
+  } else if (!r.final && r.t >= 16 && (r.t - 16) % 9 === 0) {
+    const att = hasard(m) < 0.5 ? A : B, def = att === A ? B : A;
+    att.action = null; debuterFrappe(m, att, 1 + (r.n++ % 2), false);
+    r.pend = { def, f: r.t + FRAPPE.impact[0] - 2, esq: hasard(m) < 0.35 };
+  }
+  return r.t < r.fin;
+}
+
 /** Le Cinéma : « ils tombent » : n sbires du camp adverse de e tombent sous ses coups. */
 export function abattreSbires(m, e, n = 2) {
   const c = m.c[e], evs0 = m.evs.length;
@@ -561,6 +592,7 @@ function impactFrappe(m, c, a) {
   let dg = FRAPPE.dg[i] * s.mult.frappe;
   let recul = FRAPPE.recul[i] * (possede(m, c) === 'menhirs' ? 2 : 1);
   if (felure) { dg *= FELURE.mult; recul = FELURE.recul; }
+  if (m.rafale && !m.rafale.final) { dg *= 0.3; recul *= 0.1; }   // l'échange de coups : des coups légers, on reste au contact
   // Bastien : chaque coup qui touche fait vibrer le suivant.
   const resonance = s.passif === 'resonance';
   if (resonance) dg *= 1 + PASSIFS.resonance.pas * c.reso;
