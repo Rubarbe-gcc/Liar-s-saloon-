@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f1422">
+<meta name="description" content="ROQUE — les échecs de l’arcade. Contre l’ordinateur (5 niveaux), à deux sur le même écran ou en ligne, avec l’analyse de chaque partie et des règles spéciales.">
+<title>ROQUE · Les échecs</title>
+<link rel="icon" href="/games/roque/icons/icon.svg" type="image/svg+xml">
+<link rel="manifest" href="/games/roque/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Roque">
+<link rel="stylesheet" href="/games/roque/css/roque.css">
+<script src="/maj.js" defer></script>
+</head>
+<body>
+
+<!-- ============================ MENU ============================ -->
+<section class="ecran is-active" id="s-menu">
+  <div class="menu">
+    <div class="logo-pieces" aria-hidden="true" id="logo-pieces"></div>
+    <h1 class="logo">ROQUE</h1>
+    <p class="slogan">Les échecs de l’arcade · joue, perds, comprends, recommence</p>
+    <button class="btn grand primaire" id="b-reprendre" hidden><b>↻ Reprendre la partie</b><small id="reprendre-info"></small></button>
+    <div class="boutons">
+      <button class="btn grand primaire" id="b-ordi"><b>♟ Contre l’ordinateur</b><small>Cinq niveaux, du débutant au maître</small></button>
+      <button class="btn grand" id="b-deux"><b>⇄ À deux</b><small>Sur le même écran, chacun son tour</small></button>
+      <button class="btn grand" id="b-enligne"><b>◉ En ligne</b><small>Une salle à code, une pendule, une revanche</small></button>
+      <button class="btn grand" id="b-variantes"><b>✦ Règles spéciales</b><small id="variante-info">Classique</small></button>
+    </div>
+    <div class="menu-bas">
+      <button class="btn fin" id="b-son" aria-pressed="true">♪ Sons</button>
+      <button class="btn fin" id="b-theme">◐ Échiquier : <span id="theme-nom">Ardoise</span></button>
+      <a class="btn fin" href="/">← L’arcade</a>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ PRÉPARATION ============================ -->
+<section class="ecran" id="s-prep">
+  <div class="panneau">
+    <h2 id="prep-titre">Contre l’ordinateur</h2>
+    <div class="champ" id="prep-niveau-bloc">
+      <label>Niveau</label>
+      <div class="choix" id="prep-niveau"></div>
+      <p class="note" id="prep-niveau-desc"></p>
+    </div>
+    <div class="champ" id="prep-couleur-bloc">
+      <label>Tu joues</label>
+      <div class="choix" id="prep-couleur">
+        <button data-v="blanc">Les Blancs</button><button data-v="hasard">Au hasard</button><button data-v="noir">Les Noirs</button>
+      </div>
+    </div>
+    <div class="champ">
+      <label>Pendule</label>
+      <div class="choix" id="prep-pendule">
+        <button data-v="0">Sans</button><button data-v="3+2">3 min +2</button><button data-v="5+0">5 min</button><button data-v="10+0">10 min</button><button data-v="15+10">15 min +10</button>
+      </div>
+    </div>
+    <div class="champ" id="prep-retourner-bloc" hidden>
+      <label>L’échiquier</label>
+      <div class="choix" id="prep-retourner">
+        <button data-v="1">Se retourne à chaque coup</button><button data-v="0">Reste fixe</button>
+      </div>
+    </div>
+    <div class="champ">
+      <label>Règles</label>
+      <button class="btn ligne" id="prep-variante"><span id="prep-variante-nom">Classique</span><small>changer ›</small></button>
+    </div>
+    <div class="actions">
+      <button class="btn" data-aller="s-menu">← Retour</button>
+      <button class="btn primaire" id="prep-jouer">▶ Jouer</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ VARIANTES ============================ -->
+<section class="ecran" id="s-variantes">
+  <div class="panneau">
+    <h2>Règles spéciales</h2>
+    <p class="note">Choisis les règles de tes prochaines parties : contre l’ordinateur, à deux et en ligne.</p>
+    <ul class="variantes" id="liste-variantes"></ul>
+    <div class="actions">
+      <button class="btn primaire" id="variantes-ok">✓ C’est choisi</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ EN LIGNE ============================ -->
+<section class="ecran" id="s-enligne">
+  <div class="panneau">
+    <h2>En ligne</h2>
+    <p class="note" id="en-statut">Connexion…</p>
+    <div id="en-porte">
+      <div class="champ"><label for="en-nom">Ton nom</label><input id="en-nom" maxlength="18" autocomplete="nickname" placeholder="Ton nom"></div>
+      <div class="bloc">
+        <h3>Ouvrir une salle</h3>
+        <div class="champ"><label>Pendule</label>
+          <div class="choix" id="en-pendule"><button data-v="0">Sans</button><button data-v="3+2">3 min +2</button><button data-v="5+0">5 min</button><button data-v="10+0">10 min</button><button data-v="15+10">15 +10</button></div>
+        </div>
+        <div class="champ"><label>Ta couleur</label>
+          <div class="choix" id="en-couleur"><button data-v="blanc">Blancs</button><button data-v="hasard">Au hasard</button><button data-v="noir">Noirs</button></div>
+        </div>
+        <p class="note">Règles : <b id="en-variante-nom">Classique</b> (à changer dans Règles spéciales)</p>
+        <button class="btn primaire" id="en-creer">＋ Créer la salle</button>
+      </div>
+      <div class="bloc">
+        <h3>Rejoindre une salle</h3>
+        <div class="rangee"><input id="en-code" maxlength="4" placeholder="CODE" autocapitalize="characters" autocomplete="off"><button class="btn primaire" id="en-rejoindre">Entrer</button></div>
+      </div>
+    </div>
+    <div id="en-salle" hidden>
+      <p class="note">Donne ce code à ton adversaire :</p>
+      <p class="code-salle" id="en-code-salle">····</p>
+      <p class="note" id="en-salle-info"></p>
+      <div class="rangee centre"><button class="btn" id="en-copier">⧉ Copier le lien</button><button class="btn" id="en-annuler">✕ Fermer la salle</button></div>
+    </div>
+    <div class="actions"><button class="btn" id="en-retour">← Retour</button></div>
+  </div>
+</section>
+
+<!-- ============================ PARTIE ============================ -->
+<section class="ecran" id="s-jeu">
+  <div class="table">
+    <div class="joueur haut" id="j-haut">
+      <span class="pastille"></span><b class="nom"></b><span class="prises"></span><span class="pendule" hidden></span>
+    </div>
+    <div class="plateau-cadre"><svg class="echiquier" id="echiquier" viewBox="0 0 800 800" role="img" aria-label="Échiquier"></svg>
+      <div class="promo" id="promo" hidden></div>
+      <div class="pense" id="pense" hidden>L’ordinateur réfléchit…</div>
+    </div>
+    <div class="joueur bas" id="j-bas">
+      <span class="pastille"></span><b class="nom"></b><span class="prises"></span><span class="pendule" hidden></span>
+    </div>
+    <aside class="cote">
+      <div class="infos" id="infos"></div>
+      <div class="nulle-offre" id="nulle-offre" hidden>
+        <span>Ton adversaire propose la nulle.</span>
+        <button class="btn petit primaire" id="nulle-oui">Accepter</button><button class="btn petit" id="nulle-non">Refuser</button>
+      </div>
+      <ol class="coups" id="coups"></ol>
+      <div class="commandes">
+        <button class="btn petit action" id="c-action" hidden>🌋 Séisme</button>
+        <button class="btn petit" id="c-retourner" title="Retourner l’échiquier">⇅ Retourner</button>
+        <button class="btn petit" id="c-annuler" title="Reprendre le dernier coup">↶ Reprendre</button>
+        <button class="btn petit" id="c-nulle">½ Nulle</button>
+        <button class="btn petit" id="c-abandon">⚑ Abandon</button>
+        <button class="btn petit" id="c-menu">☰ Menu</button>
+      </div>
+    </aside>
+  </div>
+
+  <div class="modale" id="fin" hidden>
+    <div class="carte-fin">
+      <p class="fin-resultat" id="fin-resultat">1-0</p>
+      <h2 id="fin-titre">Victoire</h2>
+      <p class="note" id="fin-raison"></p>
+      <div class="actions colonne">
+        <button class="btn primaire" id="fin-analyser">🔍 Analyser la partie</button>
+        <button class="btn" id="fin-rejouer">↻ Rejouer</button>
+        <button class="btn" id="fin-voir">◱ Voir l’échiquier</button>
+        <button class="btn" id="fin-menu">☰ Menu</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ ANALYSE ============================ -->
+<section class="ecran" id="s-analyse">
+  <div class="analyse">
+    <header class="an-tete">
+      <button class="btn petit" id="an-retour">← Retour</button>
+      <h2>Analyse de la partie</h2>
+      <div class="choix mini" id="an-prof"><button data-v="3">Rapide</button><button data-v="4">Précise</button></div>
+    </header>
+    <div class="an-progres" id="an-progres"><div class="barre"><i id="an-barre"></i></div><span id="an-progres-txt">Le moteur regarde chaque coup…</span></div>
+    <div class="an-corps" id="an-corps" hidden>
+      <div class="an-gauche">
+        <div class="plateau-cadre"><svg class="echiquier" id="an-echiquier" viewBox="0 0 800 800" role="img" aria-label="Échiquier de l’analyse"></svg></div>
+        <div class="an-nav">
+          <button class="btn petit" id="an-debut" title="Début">⏮</button>
+          <button class="btn petit" id="an-prec" title="Coup précédent">◀</button>
+          <button class="btn petit" id="an-lecture" title="Rejouer la partie">▶ Lecture</button>
+          <button class="btn petit" id="an-suiv" title="Coup suivant">▶</button>
+          <button class="btn petit" id="an-fin" title="Fin">⏭</button>
+          <button class="btn petit" id="an-retourner" title="Retourner">⇅</button>
+        </div>
+        <p class="an-commentaire" id="an-commentaire"></p>
+      </div>
+      <div class="an-droite">
+        <div class="an-bilan" id="an-bilan"></div>
+        <svg class="an-courbe" id="an-courbe" viewBox="0 0 600 160" preserveAspectRatio="none" aria-label="Courbe d’avantage"></svg>
+        <ol class="coups an-coups" id="an-coups"></ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script type="module" src="/games/roque/js/main.js"></script>
+</body>
+</html>

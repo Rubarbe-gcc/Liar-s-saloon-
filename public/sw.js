@@ -10,7 +10,7 @@
  * plus cher qu'une poignée de millisecondes de latence.
  */
 
-const VERSION = 'v266';
+const VERSION = 'v267';
 const CACHE = `insert-coin-${VERSION}`;
 
 /** Coquille de l'application : tout ce qu'il faut pour jouer hors connexion. */
@@ -209,6 +209,23 @@ const SHELL = [
   '/shared/rempart/ia.js',
   '/shared/rempart/niveaux.js',
   '/shared/rempart/partie.js',
+  '/games/roque/',
+  '/games/roque/manifest.webmanifest',
+  '/games/roque/icons/icon.svg',
+  '/games/roque/css/roque.css',
+  '/games/roque/js/main.js',
+  '/games/roque/js/echiquier.js',
+  '/games/roque/js/pieces.js',
+  '/games/roque/js/sons.js',
+  '/games/roque/js/ordi.js',
+  '/games/roque/js/cerveau.js',
+  '/games/roque/js/analyse.js',
+  '/games/roque/js/enligne.js',
+  '/shared/roque/plateau.js',
+  '/shared/roque/partie.js',
+  '/shared/roque/ia.js',
+  '/shared/roque/analyse.js',
+  '/shared/roque/variantes.js',
   '/games/sceau/',
   '/games/sceau/manifest.webmanifest',
   '/games/sceau/icons/icon.svg',

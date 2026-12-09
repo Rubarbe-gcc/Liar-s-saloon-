@@ -45,8 +45,9 @@ import * as maximenu from './maximenu.js';
 import * as handball from './handball.js';
 import * as parefeu from './parefeu.js';
 import * as sceau from './sceau.js';
+import * as roque from './roque.js';
 
-const GAMES = { saloon, zenith, echo, brasier, skullking, fiesta, street, velours, foot, basket, boxe, tennis, maximenu, handball, rugby, parefeu, sceau };
+const GAMES = { saloon, zenith, echo, brasier, skullking, fiesta, street, velours, foot, basket, boxe, tennis, maximenu, handball, rugby, parefeu, sceau, roque };
 const DEFAULT_GAME = 'saloon';
 
 /** Temps pendant lequel une place attend son joueur après une coupure. */

@@ -1,0 +1,18 @@
+{
+  "name": "ROQUE — les échecs de l’arcade",
+  "short_name": "Roque",
+  "description": "Les échecs contre l’ordinateur, à deux ou en ligne, avec l’analyse de chaque partie.",
+  "id": "/games/roque/",
+  "start_url": "/games/roque/",
+  "scope": "/games/roque/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f1422",
+  "theme_color": "#0f1422",
+  "lang": "fr",
+  "dir": "ltr",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/games/roque/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}
