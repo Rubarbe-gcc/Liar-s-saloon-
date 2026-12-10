@@ -15,6 +15,7 @@ import { bruitsFilm, sonCine } from '../../sceau/js/bruits-cine.js';
 import { SORCIER } from '../../../shared/sceau/sorciers.js';
 import { definirHeros, nouveauProfil } from '../../../shared/sceau/voyage.js';
 import { initVestiaire, etatVestiaire } from '../vestiaire/salle.js';
+import { initFildelame, etatFildelame } from '../fildelame/salle.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -61,7 +62,15 @@ const CATALOGUE = [
     ouvrir: () => salleVestiaire.ouvrir(),
     etat: etatVestiaire,
   },
+  {
+    id: 'fildelame', genre: 'Série animée', univers: 'ORIGINALE', titre: 'Fil de Lame',
+    resume: 'Chaque vie est un fil. Quand le père de Mio perd le sien et devient un Défait, la jeune peintre de lanternes prend la lame. Trois saisons et deux films.',
+    affiche: 'linear-gradient(160deg,#0d0d12 0 35%,#3a1d52 60%,#e8b52a 61% 63%,#0d0d12 64%)',
+    ouvrir: () => salleFildelame.ouvrir(),
+    etat: etatFildelame,
+  },
 ];
+let salleFildelame = null;
 
 const carte = (o, grande = false) => {
   const st = o.etat();
@@ -96,5 +105,6 @@ initCinema({
   ecran: () => ecran,
 });
 salleVestiaire = initVestiaire({ aller, conf, sonner: sonCine });
+salleFildelame = initFildelame({ aller });
 majOnglet();
 rendreAccueil();

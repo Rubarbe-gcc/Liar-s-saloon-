@@ -1,0 +1,189 @@
+/* ===================== FIL DE LAME — le lecteur ===================== */
+.fl-lect { position: fixed; inset: 0; z-index: 9000; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; user-select: none; font-family: 'Segoe UI', system-ui, sans-serif; }
+.fl-ecran { position: relative; width: min(100vw, calc((100vh - 52px) * 16 / 9)); aspect-ratio: 16 / 9; overflow: hidden; background: #000; container-type: size; cursor: pointer; }
+.fl-cam, .fl-fond, .fl-acteurs, .fl-sur, .fl-flash, .fl-meteo, .fl-fx { position: absolute; inset: 0; }
+.fl-cam { transform-origin: 50% 55%; }
+.fl-fond svg { width: 100%; height: 100%; display: block; }
+.fl-fond { transition: filter .4s; }
+.fl-fond.sombre { filter: brightness(.42) saturate(.75) blur(1px); }
+.fl-fx { width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+.fl-sur { z-index: 5; pointer-events: none; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #fff; text-align: center; }
+.fl-flash { z-index: 6; opacity: 0; pointer-events: none; }
+.fl-flash.on { animation: fl-flash .38s ease-out; }
+@keyframes fl-flash { 0% { opacity: .95; } 100% { opacity: 0; } }
+
+/* La caméra */
+.fl-cam.pan { animation: fl-pan 3.4s linear both; }
+.fl-cam.lent { animation: fl-lent 6s ease-out both; }
+.fl-cam.approche { animation: fl-approche 5s ease-out both; }
+.fl-cam.serre { animation: fl-serre 4s ease-out both; }
+.fl-cam.defile .fl-fond { animation: fl-defile .5s linear infinite; }
+.fl-cam.tremble { animation: fl-tremble .38s steps(2) 2; }
+@keyframes fl-pan { from { transform: scale(1.12) translateX(3%); } to { transform: scale(1.12) translateX(-3%); } }
+@keyframes fl-lent { from { transform: scale(1); } to { transform: scale(1.07); } }
+@keyframes fl-approche { from { transform: scale(1); } to { transform: scale(1.05) translateY(1%); } }
+@keyframes fl-serre { from { transform: scale(1.02); } to { transform: scale(1.1); } }
+@keyframes fl-defile { from { transform: scale(1.3) translateX(0); } to { transform: scale(1.3) translateX(-6%); } }
+@keyframes fl-tremble { 0% { transform: translate(-1.2%, .8%); } 50% { transform: translate(1.1%, -.9%); } 100% { transform: translate(0, 0); } }
+
+/* Les états de l'écran */
+.fl-ecran.noir .fl-fond { display: none; }
+.fl-ecran.inverse .fl-cam { filter: invert(1) grayscale(1) contrast(2.2); }
+.fl-ecran.inverse .fl-fond { background: #000; }
+.fl-ecran.souvenir .fl-cam { filter: sepia(.75) saturate(.6) brightness(1.05); }
+.fl-ecran.souvenir::after { content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none; box-shadow: inset 0 0 18cqw rgba(60, 30, 10, .75); }
+.fl-ecran.ombre .fl-acteurs { filter: brightness(.25) drop-shadow(0 0 .6cqw var(--acc, #f00)); }
+.fl-ecran.duo .fl-cam::before { content: ''; position: absolute; inset: 0; z-index: 1; background: linear-gradient(115deg, var(--ca) 0 49.6%, #fff 49.6% 50.4%, var(--cb) 50.4%); opacity: .38; mix-blend-mode: screen; }
+
+/* Les portraits */
+.fl-acteurs { z-index: 2; }
+.fl-portrait { position: absolute; bottom: 0; height: 94%; aspect-ratio: 300 / 360; filter: drop-shadow(0 0 1.2cqw rgba(0, 0, 0, .55)); animation: fl-entre .35s ease-out both; }
+.fl-portrait svg { width: 100%; height: 100%; display: block; }
+.fl-portrait.x-gauche { left: 8%; }
+.fl-portrait.x-droite { right: 8%; }
+.fl-portrait.x-centre { left: 50%; translate: -50% 0; }
+.fl-portrait.cadre-gros { height: 100%; aspect-ratio: 176 / 210; }
+.fl-portrait.cadre-yeux { height: auto; width: 100%; aspect-ratio: 140 / 62; bottom: auto; top: 50%; translate: -50% -50%; left: 50%; }
+.fl-portrait.cadre-yeux::before, .fl-portrait.cadre-yeux::after { content: ''; position: absolute; left: 0; right: 0; height: 40cqh; background: #000; z-index: 1; }
+.fl-portrait.cadre-yeux::before { bottom: 100%; } .fl-portrait.cadre-yeux::after { top: 100%; }
+.fl-portrait.x-sombre { filter: brightness(.55); }
+.fl-portrait.x-parle svg { animation: fl-parle .55s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+.fl-portrait.x-charge { filter: drop-shadow(0 0 1.5cqw var(--acc)) drop-shadow(0 0 4cqw var(--acc)); animation: fl-entre .3s ease-out both, fl-vibre .08s linear infinite; }
+.fl-portrait.x-touche { animation: fl-touche .5s ease-out both; }
+.fl-portrait.x-glisse { animation: fl-glisse 3.3s ease-out both; }
+.fl-portrait.x-rendu { filter: drop-shadow(0 0 2cqw #ffd76a); animation: fl-vibre .1s linear infinite; }
+.fl-portrait.x-renoue { filter: drop-shadow(0 0 3cqw #fff4d6); animation: fl-renoue 3.2s ease-out both; }
+.fl-portrait.x-defile-fils { animation: fl-defait 3.4s ease-in both; }
+@keyframes fl-entre { from { opacity: 0; transform: translateY(3%); } to { opacity: 1; transform: none; } }
+@keyframes fl-parle { from { transform: translateY(0); } to { transform: translateY(-.6%); } }
+@keyframes fl-vibre { 50% { transform: translate(.25%, -.2%); } }
+@keyframes fl-touche { 0% { transform: translateX(6%) scale(1.1); filter: brightness(2.2) saturate(0); } 100% { transform: none; } }
+@keyframes fl-glisse { from { transform: translateX(-8%); opacity: 0; } 15% { opacity: 1; } to { transform: translateX(4%); } }
+@keyframes fl-renoue { from { opacity: 0; filter: brightness(3) drop-shadow(0 0 3cqw #fff4d6); } to { opacity: 1; } }
+@keyframes fl-defait { 0% { opacity: 1; -webkit-mask-image: linear-gradient(transparent 0, #000 0); mask-image: linear-gradient(transparent 0, #000 0); }
+  100% { opacity: .1; transform: translateY(-4%); -webkit-mask-image: linear-gradient(transparent 90%, #000 100%); mask-image: linear-gradient(transparent 90%, #000 100%); } }
+
+/* Les personnages en pied */
+.fl-pied { position: absolute; bottom: 2%; height: 86%; aspect-ratio: 4 / 5; }
+.fl-pied svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.fl-pied.x-miroir svg { transform: scaleX(-1); }
+.fl-pied.x-centre { left: 50%; translate: -50% 0; }
+.fl-pied.x-gauche { left: 12%; } .fl-pied.x-droite { right: 12%; }
+.fl-pied.x-file { animation: fl-file 1.1s cubic-bezier(.2, .8, .2, 1) both; }
+.fl-pied.x-choc-g { animation: fl-choc-g .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+.fl-pied.x-choc-d { animation: fl-choc-d .5s cubic-bezier(.3, 1.4, .5, 1) both; }
+.fl-pied.x-rang0 { left: 46%; } .fl-pied.x-rang1 { left: 22%; height: 78%; } .fl-pied.x-rang2 { left: 64%; height: 72%; }
+.fl-cam.defile .fl-pied { animation: fl-course .3s ease-in-out infinite alternate; }
+.fl-pied.x-marche { animation: fl-marche 30s linear both; height: 60%; }
+.fl-pied.x-esquive { animation: fl-esquive 1.3s ease-out both; }
+.fl-pied.x-esquive::after { content: ''; }
+.fl-pied.x-coupe-haut { clip-path: polygon(0 0, 100% 0, 100% 38%, 0 58%); animation: fl-coupe-h 1.4s .15s ease-in both; }
+.fl-pied.x-coupe-bas { clip-path: polygon(0 58%, 100% 38%, 100% 100%, 0 100%); animation: fl-coupe-b 1.4s .15s ease-in both; }
+.fl-pied.x-tombe { animation: fl-tombe 1.5s ease-in both; }
+.fl-pied.x-fuit { animation: fl-fuit 2.4s ease-in both; }
+@keyframes fl-file { from { left: -45%; } to { left: 110%; } }
+@keyframes fl-choc-g { from { left: -30%; } to { left: 14%; } }
+@keyframes fl-choc-d { from { left: 110%; } to { left: 50%; } }
+@keyframes fl-course { from { transform: translateY(0); } to { transform: translateY(-2%); } }
+@keyframes fl-marche { from { left: -20%; } to { left: 60%; } }
+@keyframes fl-esquive { 0% { transform: translateX(0); filter: none; } 30% { transform: translate(-30%, -20%); filter: blur(2px); } 100% { transform: translate(-26%, -6%); filter: none; } }
+@keyframes fl-coupe-h { to { transform: translate(-6%, -6%) rotate(-6deg); opacity: .2; } }
+@keyframes fl-coupe-b { to { transform: translate(5%, 4%) rotate(3deg); opacity: .2; } }
+@keyframes fl-tombe { from { transform: translateY(-10%) rotate(-10deg); } to { transform: translateY(12%) rotate(6deg); } }
+@keyframes fl-fuit { 0% { transform: none; opacity: 1; } 100% { transform: translate(30%, -90%) scale(.5); opacity: 0; } }
+
+/* La lame qu'on dégaine */
+.fl-lame { position: absolute; left: -4%; right: -4%; top: 64%; height: 5%; display: flex; align-items: center; z-index: 2; }
+.fl-lame .poignee { width: 18%; height: 70%; background: repeating-linear-gradient(60deg, #3a2a1a 0 6px, #1a120a 6px 12px); border-radius: 4px; }
+.fl-lame .corde { width: 2.5%; height: 160%; background: #d62a3a; border-radius: 30%; box-shadow: 0 0 1cqw #ff5a6e; }
+.fl-lame .fer { flex: 1; height: 55%; background: linear-gradient(#ffffff, #b8c4d0 60%, #6a7888); clip-path: polygon(0 0, 97% 0, 100% 100%, 0 100%); transform-origin: left; animation: fl-degaine 1.3s cubic-bezier(.2, .9, .2, 1) both; box-shadow: 0 0 2cqw var(--lueur); }
+@keyframes fl-degaine { from { transform: scaleX(0); } 70% { filter: brightness(1); } 85% { filter: brightness(2.4); } to { transform: scaleX(1); filter: brightness(1.2); } }
+
+/* Les cartons, titres, noms de techniques */
+.fl-sur.carton div { font: 600 3.4cqw/1.4 Georgia, serif; letter-spacing: .06em; opacity: 0; animation: fl-apparait 1s ease-out both; }
+.fl-sur.titre div { font: 900 6cqw Georgia, serif; text-shadow: 0 0 2cqw #000, 0 .3cqw 0 #000; animation: fl-apparait 1s ease-out both; }
+.fl-sur.nom { background: #000; }
+.fl-sur.nom .bande { position: absolute; left: -10%; right: -10%; top: 32%; height: 36%; background: linear-gradient(100deg, var(--c1), var(--c2)); transform: skewY(-6deg); animation: fl-bande .4s cubic-bezier(.2, .9, .2, 1) both; }
+.fl-sur.nom small { position: relative; font: 700 2.2cqw/1 'Segoe UI', sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #fff; text-shadow: 0 0 1cqw #000; animation: fl-claque .35s .1s both; }
+.fl-sur.nom b { position: relative; font: 900 9cqw/1.05 Georgia, serif; color: #fff; -webkit-text-stroke: .35cqw #000; paint-order: stroke; text-shadow: .6cqw .6cqw 0 rgba(0, 0, 0, .7); transform: skewX(-8deg); animation: fl-claque .4s .15s cubic-bezier(.2, 1.4, .4, 1) both; }
+.fl-sur.titre-ep small { font: 700 2cqw 'Segoe UI', sans-serif; letter-spacing: .4em; color: #e8b52a; animation: fl-apparait .8s both; }
+.fl-sur.titre-ep b { font: 900 6.4cqw/1.1 Georgia, serif; max-width: 80%; margin: 1.2cqw 0; animation: fl-apparait 1.2s .3s both; }
+.fl-sur.titre-ep i { width: 40%; height: 1.2cqw; background: #e8b52a; border-radius: 50%; transform: skewX(-30deg); animation: fl-trait 1s .6s ease-out both; transform-origin: left; }
+.fl-sur.gen .fl-logo { font: 900 11cqw/1 Georgia, serif; color: #fff; -webkit-text-stroke: .4cqw #0d0d12; paint-order: stroke; text-shadow: 0 0 3cqw #e8b52a; animation: fl-claque 1.2s cubic-bezier(.2, 1.3, .4, 1) both; }
+.fl-sur.gen .fl-logo small { display: block; font: 600 2.4cqw 'Segoe UI', sans-serif; letter-spacing: .5em; -webkit-text-stroke: 0; text-shadow: 0 0 1cqw #000; margin-top: 1.5cqw; }
+.fl-sur.gen .credit { position: absolute; left: 5%; bottom: 9%; font: 600 2.4cqw Georgia, serif; text-align: left; text-shadow: 0 0 1cqw #000, 0 0 .3cqw #000; animation: fl-apparait .8s both; }
+.fl-sur.gfin { justify-content: flex-start; align-items: flex-end; }
+.fl-sur.gfin .defile { width: 42%; margin-right: 4%; text-align: right; animation: fl-generique 32s linear both; }
+.fl-sur.gfin p { margin: 0 0 4cqh; font: 600 2.4cqw Georgia, serif; text-shadow: 0 0 1cqw #000; }
+.fl-sur.gfin small { display: block; font: 500 1.5cqw 'Segoe UI', sans-serif; letter-spacing: .2em; color: #e8b52a; text-transform: uppercase; }
+.fl-sur.gfin .fl-apercu { margin-top: 20cqh; font-size: 3cqw; }
+@keyframes fl-apparait { from { opacity: 0; transform: translateY(1.5cqw); } to { opacity: 1; transform: none; } }
+@keyframes fl-claque { from { opacity: 0; transform: scale(2.2) skewX(-8deg); } to { opacity: 1; transform: scale(1) skewX(-8deg); } }
+@keyframes fl-bande { from { transform: skewY(-6deg) scaleX(0); } to { transform: skewY(-6deg) scaleX(1); } }
+@keyframes fl-trait { from { transform: skewX(-30deg) scaleX(0); } to { transform: skewX(-30deg) scaleX(1); } }
+@keyframes fl-generique { from { transform: translateY(100cqh); } to { transform: translateY(-110%); } }
+
+/* La coupure du milieu */
+.fl-sur.eyecatch .ec-fond { position: absolute; inset: 0; background: repeating-linear-gradient(-30deg, #e8b52a 0 4cqw, #f4cd5a 4cqw 8cqw); animation: fl-ec 3.5s linear both; }
+.fl-sur.eyecatch.e1 .ec-fond { background: repeating-linear-gradient(30deg, #0d0d12 0 4cqw, #1d1a2a 4cqw 8cqw); }
+.fl-sur.eyecatch .ec-perso { position: absolute; bottom: 0; right: 8%; height: 92%; aspect-ratio: 300 / 360; animation: fl-glisse 3.5s ease-out both; }
+.fl-sur.eyecatch .ec-perso svg { width: 100%; height: 100%; }
+.fl-sur.eyecatch b { position: absolute; left: 6%; top: 40%; font: 900 8cqw Georgia, serif; color: #fff; -webkit-text-stroke: .3cqw #0d0d12; paint-order: stroke; transform: rotate(-6deg); animation: fl-claque .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+@keyframes fl-ec { from { background-position: 0 0; } to { background-position: 40cqw 0; } }
+
+/* La météo */
+.fl-meteo { z-index: 4; pointer-events: none; }
+.fl-meteo.pluie { background: repeating-linear-gradient(105deg, transparent 0 14px, rgba(200, 220, 255, .35) 14px 15px, transparent 15px 31px); background-size: 200% 200%; animation: fl-pluie .35s linear infinite; }
+.fl-meteo.neige { background-image: radial-gradient(circle, #fff 0 2px, transparent 3px), radial-gradient(circle, #fff 0 1.5px, transparent 2.5px); background-size: 90px 90px, 60px 60px; animation: fl-neige 6s linear infinite; opacity: .8; }
+.fl-meteo.brume { background: linear-gradient(transparent 30%, rgba(230, 236, 244, .55) 70%, rgba(230, 236, 244, .75)); animation: fl-brume 9s ease-in-out infinite alternate; }
+.fl-meteo.braises { background-image: radial-gradient(circle, #ffb05a 0 2px, transparent 3px), radial-gradient(circle, #ff7a2a 0 1.5px, transparent 2.5px); background-size: 120px 120px, 80px 80px; animation: fl-braises 5s linear infinite; }
+@keyframes fl-pluie { from { background-position: 0 0; } to { background-position: -40px 120px; } }
+@keyframes fl-neige { from { background-position: 0 0, 0 0; } to { background-position: 40px 360px, -30px 240px; } }
+@keyframes fl-brume { from { transform: translateX(-3%); } to { transform: translateX(3%); } }
+@keyframes fl-braises { from { background-position: 0 0, 0 0; } to { background-position: 30px -480px, -20px -320px; } }
+
+/* Le nom du lieu, les sous-titres */
+.fl-lieu { position: absolute; left: 4%; top: 6%; z-index: 5; color: #fff; font: 700 2.2cqw Georgia, serif; padding: .4cqw 1.4cqw .6cqw; border-left: .5cqw solid #e8b52a; background: linear-gradient(90deg, rgba(0, 0, 0, .55), transparent); opacity: 0; pointer-events: none; }
+.fl-lieu.on { animation: fl-lieu 3.2s ease-out both; }
+@keyframes fl-lieu { 0% { opacity: 0; transform: translateX(-2cqw); } 15%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+.fl-sous { position: absolute; left: 6%; right: 6%; bottom: 5%; z-index: 7; text-align: center; pointer-events: none; color: #fff; text-shadow: 0 0 .5cqw #000, 0 0 .2cqw #000, .15cqw .15cqw 0 #000, -.15cqw -.15cqw 0 #000; }
+.fl-sous.muet { display: none; }
+.fl-sous b { display: block; font: 800 1.6cqw 'Segoe UI', sans-serif; letter-spacing: .14em; text-transform: uppercase; margin-bottom: .3cqw; }
+.fl-sous p { margin: 0; font: 600 2.6cqw/1.35 'Segoe UI', sans-serif; min-height: 1.35em; }
+.fl-sous.narr p { font: italic 500 2.5cqw/1.4 Georgia, serif; color: #f4ecd8; }
+.fl-sous.pensee p { font-style: italic; color: #dfeaff; }
+.fl-sous.pensee b::before { content: '( '; } .fl-sous.pensee b::after { content: ' )'; }
+.fl-sous.cri p { font-size: 3.4cqw; font-weight: 900; letter-spacing: .02em; }
+
+/* La barre du bas */
+.fl-nav { width: min(100vw, calc((100vh - 52px) * 16 / 9)); height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 10px; box-sizing: border-box; color: #ddd; font: 13px 'Segoe UI', sans-serif; }
+.fl-b { background: #1a1a22; color: #fff; border: 1px solid #333; border-radius: 8px; width: 38px; height: 34px; font-size: 15px; cursor: pointer; }
+.fl-b:hover { background: #2a2a36; }
+.fl-prog { flex: 1; height: 8px; background: #222; border-radius: 4px; cursor: pointer; position: relative; overflow: hidden; }
+.fl-prog s { position: absolute; left: 0; top: 0; bottom: 0; background: #e8b52a; text-decoration: none; }
+.fl-temps { min-width: 92px; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ===================== La salle de la série ===================== */
+.fl-salle-aff { position: relative; border-radius: 18px; overflow: hidden; min-height: 240px; display: flex; flex-direction: column; justify-content: flex-end; padding: 22px; color: #fff; background: #0d0d12; margin-bottom: 14px; }
+.fl-salle-aff .fl-aff-fond { position: absolute; inset: 0; opacity: .7; }
+.fl-salle-aff .fl-aff-fond svg { width: 100%; height: 100%; }
+.fl-salle-aff .fl-aff-heros { position: absolute; right: 2%; bottom: 0; height: 100%; aspect-ratio: 300 / 360; }
+.fl-salle-aff .fl-aff-heros svg { width: 100%; height: 100%; }
+.fl-salle-aff > :not(.fl-aff-fond):not(.fl-aff-heros) { position: relative; max-width: 62%; }
+.fl-salle-aff small { color: #e8b52a; letter-spacing: .14em; font-weight: 700; }
+.fl-salle-aff b { font: 900 40px Georgia, serif; text-shadow: 0 0 14px #000; }
+.fl-salle-aff p { margin: 6px 0 0; text-shadow: 0 0 6px #000; line-height: 1.45; }
+.fl-onglets { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 10px; }
+.fl-onglet { background: #1a1a24; color: #ddd; border: 1px solid #333; border-radius: 999px; padding: 7px 14px; cursor: pointer; font-weight: 600; }
+.fl-onglet.actif { background: #e8b52a; color: #111; border-color: #e8b52a; }
+.fl-resume { color: #bbb; margin: 0 0 12px; }
+.fl-eps { display: grid; gap: 8px; }
+.fl-ep { display: flex; gap: 12px; align-items: center; text-align: left; background: #14141c; border: 1px solid #2a2a36; border-radius: 12px; padding: 10px; color: #eee; cursor: pointer; }
+.fl-ep:hover { border-color: #e8b52a; }
+.fl-ep .num { font: 900 22px Georgia, serif; color: #e8b52a; min-width: 38px; text-align: center; }
+.fl-ep b { display: block; }
+.fl-ep small { color: #999; }
+.fl-ep .vu { margin-left: auto; color: #7fd67f; font-weight: 700; }
+.fl-ep .fl-barre { display: block; height: 3px; background: #2a2a36; margin-top: 6px; border-radius: 2px; overflow: hidden; }
+.fl-ep .fl-barre i { display: block; height: 100%; background: #e8b52a; }
+.fl-bientot { color: #888; font-style: italic; margin: 10px 0; }

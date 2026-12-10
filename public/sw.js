@@ -10,7 +10,7 @@
  * plus cher qu'une poignée de millisecondes de latence.
  */
 
-const VERSION = 'v284';
+const VERSION = 'v285';
 const CACHE = `insert-coin-${VERSION}`;
 
 /** Coquille de l'application : tout ce qu'il faut pour jouer hors connexion. */
@@ -239,6 +239,22 @@ const SHELL = [
   '/games/grand-ecran/css/grand-ecran.css',
   '/games/grand-ecran/js/main.js',
   '/games/grand-ecran/css/vestiaire.css',
+  '/games/grand-ecran/css/fildelame.css',
+  '/games/grand-ecran/fildelame/salle.js',
+  '/games/grand-ecran/fildelame/lecteur.js',
+  '/games/grand-ecran/fildelame/visage.js',
+  '/games/grand-ecran/fildelame/decor.js',
+  '/games/grand-ecran/fildelame/effets.js',
+  '/games/grand-ecran/fildelame/silhouette.js',
+  '/games/grand-ecran/fildelame/sons.js',
+  '/shared/fildelame/monde.js',
+  '/shared/fildelame/montage.js',
+  '/shared/fildelame/serie.js',
+  '/shared/fildelame/saison1.js',
+  '/shared/fildelame/film1.js',
+  '/shared/fildelame/saison2.js',
+  '/shared/fildelame/saison3.js',
+  '/shared/fildelame/film2.js',
   '/games/grand-ecran/vestiaire/lecteur.js',
   '/games/grand-ecran/vestiaire/salle.js',
   '/games/grand-ecran/vestiaire/visage.js',
