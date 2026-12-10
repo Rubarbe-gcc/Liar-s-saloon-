@@ -10,13 +10,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /* ---------------- Le style (le même pour tout, c'est ce qui rend l'ensemble cohérent) ---------------- */
-export const STYLE_IMAGE = 'modern Japanese sports anime key visual, sharp cel shading, bold clean ink outlines, overexposed bright highlights, deep crisp shadows, dramatic rim light, dynamic perspective, speed lines where there is motion, highly detailed background, cinematic composition';
+export const STYLE_IMAGE = 'modern Japanese sports anime key visual, sharp cel shading, bold clean ink outlines, overexposed bright highlights, deep crisp shadows, dramatic rim light, dynamic perspective, speed lines where there is motion, highly detailed background, cinematic composition, original unbranded kits and clothing with plain fabric, only player numbers on jerseys';
 export const FIN_IMAGE = '--ar 16:9 --niji 6';
 export const STYLE_SORA = '2D Japanese sports anime, cel-shaded, bold ink outlines, overexposed bright light, deep shadows, limited animation at 24 fps with smears and impact frames, dynamic anime camera, no text, no logos, no watermark.';
 
 /* ---------------- Les personnages (toujours décrits pareil : même tenue, même aura) ---------------- */
 export const PERSOS = {
-  noe: { nom: 'Noé Varenne', desc: 'Noé Varenne, a 16-year-old French striker, lean build, messy chestnut-brown hair with a long fringe over his right eye, small scar through his left eyebrow, intense dark-blue eyes, charcoal-grey training jersey with a blue number 9, black shorts', aura: 'dark seawater rising around his ankles with a deep-blue glow' },
+  noe: { nom: 'Noé Varenne', desc: 'Noé Varenne, a 16-year-old striker, lean build, messy chestnut-brown hair with a long fringe over his right eye, small scar through his left eyebrow, intense dark-blue eyes, charcoal-grey training jersey with a blue number 9, black shorts', aura: 'dark seawater rising around his ankles with a deep-blue glow' },
   raphael: { nom: 'Raphaël Desmarais', desc: 'Raphaël Desmarais "the Prince", a 17-year-old striker, short pale platinum-blond hair, narrow golden eyes, arrogant half-smile, fair skin, white jersey with a gold vertical stripe and number 10, white boots', aura: 'a thin floating crown of golden light' },
   elio: { nom: 'Elio Marchand', desc: 'Elio Marchand "the Stowaway", a 16-year-old street footballer, dark brown skin, short tight black curls, round bright eyes, mischievous grin, barefoot, oversized charcoal-grey jersey with number 7', aura: 'pale cyan electric sparks' },
   octave: { nom: 'Octave Delaunay', desc: 'Octave Delaunay "the Geometer", a 17-year-old playmaker, tall and slim, short neat black hair, narrow calm eyes, black jersey with ice-blue trim and number 6', aura: 'glowing ice-blue geometric lines and arrows drawn across the pitch' },
@@ -197,5 +197,11 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const sortie = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'docs', 'vestiaire-prompts.md');
   fs.mkdirSync(path.dirname(sortie), { recursive: true });
   fs.writeFileSync(sortie, prompts());
-  console.log(`Prompts : docs/vestiaire-prompts.md (${PLANS.length} plans, ${Object.keys(PERSOS).length} personnages).`);
+  // La version gratuite (Leonardo pour les images, Kling pour les vidéos) : sans les réglages propres à Midjourney.
+  const gratuit = prompts()
+    .replace('# VESTIAIRE — les prompts des vraies images et des vidéos', '# VESTIAIRE — les prompts, version gratuite (Leonardo.ai pour les images, Kling AI pour les vidéos)\n\nLe format se choisit dans les réglages du site : 16:9 pour les fiches, les décors et les plans, 3:4 pour les portraits. Dans Leonardo, la fiche du personnage se donne en « Character Reference ». Dans Kling, « Image to Video » avec l’image du plan.')
+    .replaceAll(' --ar 16:9 --niji 6', '').replaceAll(' --ar 3:4 --niji 6', '')
+    .replaceAll('- Vidéo Sora :', '- Vidéo (Kling, image vers vidéo) :').replaceAll('(Sora, 5 à 8 s', '(Kling ou Sora, 5 à 10 s');
+  fs.writeFileSync(sortie.replace('.md', '-gratuit.md'), gratuit);
+  console.log(`Prompts : docs/vestiaire-prompts.md et docs/vestiaire-prompts-gratuit.md (${PLANS.length} plans, ${Object.keys(PERSOS).length} personnages).`);
 }
