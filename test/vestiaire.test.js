@@ -230,3 +230,70 @@ test('vestiaire : les face-à-face et les gestes se jouent, sans jamais marquer'
     }
   }
 });
+
+test('vestiaire : les voix (une clé par personnage et par texte, la liste ne parle que de répliques de la série)', async () => {
+  const { repliques, cleVoix } = await import('../public/shared/vestiaire/voix.js');
+  const fs = await import('node:fs');
+  const r = repliques(EPISODES);
+  assert.ok(r.length > 500);
+  assert.equal(new Set(r.map((x) => x.cle)).size, r.length);
+  for (const x of r) assert.ok(x.texte && !/^\(|\)$/.test(x.texte), 'une pensée se dit sans parenthèses');
+  assert.equal(cleVoix('', 'a'), cleVoix('recit', 'a'));
+  const f = new URL('../public/games/grand-ecran/vestiaire/voix/liste.json', import.meta.url);
+  if (fs.existsSync(f)) { const cles = new Set(r.map((x) => x.cle)); for (const c of JSON.parse(fs.readFileSync(f, 'utf8'))) assert.ok(cles.has(c)); }
+});
+
+test('vestiaire : les matchs s’enchaînent (pas de but hors scénario, pas d’occasion coupée, le ballon à la bonne équipe)', async () => {
+  const { creerMatch, pas } = await import('../public/shared/foot/match.js');
+  const { jeuFini, raccorder, DEPASSE } = await import('../public/shared/vestiaire/raccord.js');
+  preterClubs(EQUIPE);
+  let jeux = 0, bonneEquipe = 0, attendus = 0, coupes = 0;
+  for (const e of EPISODES.filter((x) => x.id % 3 === 1)) for (const sc of e.scenes) {
+    if (!sc.match || sc.plans.some((p) => p && p.seuls)) continue;
+    const cles = equipesDuMatch(sc), ids = cles.map((k) => CLUBS[k].id), avant = ids.map((id) => EQUIPE[id]);
+    ids.forEach((id, q) => { const c = CLUBS[cles[q]]; EQUIPE[id] = { ...c, joueurs: sc.effectifs[q].map((k) => [...c.joueurs, ...c.banc].find((j) => j.cle === k)) }; });
+    const m = creerMatch({ equipes: ids, graine: e.id, minutes: 90, controles: ['ia', 'ia'], niveaux: [2, 2], ...(sc.opposition ? { entrainement: { nous: 5, eux: 5, gardiens: [true, true], immobiles: false } } : {}) });
+    ids.forEach((id, q) => { EQUIPE[id] = avant[q]; });
+    m.sansBut = true;
+    const equipeDe = (k) => sc.effectifs.findIndex((l) => l.includes(k));
+    sc.plans.forEach((p, ip) => {
+      if (p && p.jeu) {
+        const suiv = p.a ? p : sc.plans.slice(ip + 1).find((x) => x && (x.a || x.jeu));
+        const eq = suiv?.a ? equipeDe(suiv.qui) : -1;
+        let t = 0;
+        for (let k = 0; k < 600 && m.phase !== 'jeu'; k++) pas(m);
+        while (!jeuFini(m, t, p.jeu, eq)) {
+          for (const ev of pas(m)) assert.notEqual(ev.type, 'but', `épisode ${e.id} : un but hors scénario`);
+          assert.equal(m.phase, 'jeu', `épisode ${e.id} : le jeu s'est arrêté`);
+          t += 1 / 60;
+        }
+        jeux++;
+        if (t >= p.jeu + DEPASSE - 1e-6) coupes++;
+        if (eq >= 0) { attendus++; if (m.ballon.porteur >= 0 && m.joueurs[m.ballon.porteur].e === eq) bonneEquipe++; }
+      }
+      if (p && p.a) {
+        const ch = choregraphie(p, sc.effectifs);
+        assert.ok(ch.suite && (ch.suite.porteur >= 0 || ch.suite.engagement >= 0), `épisode ${e.id} : on ne sait pas qui a le ballon après l'action`);
+        raccorder(m, ch.etat(ch.duree), ch.suite);
+      }
+    });
+  }
+  assert.ok(jeux > 50);
+  assert.ok(bonneEquipe / attendus > 0.85, `le ballon à la bonne équipe : ${bonneEquipe}/${attendus}`);
+  assert.ok(coupes / jeux < 0.15, `trop d'attentes trop longues : ${coupes}/${jeux}`);
+});
+
+test('vestiaire : aucun personnage principal sur le terrain avant sa première apparition', async () => {
+  const { clesDe } = await import('../public/shared/vestiaire/etoffer.js');
+  const { estPrincipal } = await import('../public/shared/vestiaire/clubs.js');
+  const connus = new Set();
+  for (const e of EPISODES) {
+    let ib = 0;
+    for (const sc of e.scenes) {
+      if (!sc.opposition) for (const k of clesDe(e.base[ib++].plans)) connus.add(k);
+      if (!sc.effectifs) continue;
+      for (const k of sc.effectifs.flat()) if (estPrincipal(k)) assert.ok(connus.has(k), `épisode ${e.id} : un personnage joue avant d'être apparu`);
+    }
+    assert.equal(ib, e.base.length);
+  }
+});

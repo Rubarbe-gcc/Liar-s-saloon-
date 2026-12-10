@@ -10,9 +10,11 @@
 import { PERSOS, CLUBS, preterClubs } from '../../../shared/vestiaire/clubs.js';
 import { equipesDuMatch, LIEUX, connusJusqua } from '../../../shared/vestiaire/serie.js';
 import { choregraphie } from '../../../shared/vestiaire/chore.js';
+import { jeuFini, raccorder } from '../../../shared/vestiaire/raccord.js';
 import { visage } from './visage.js';
 import { preparerImages, imagePerso, imageDecor, detourer, prevoirImages } from './images.js';
 import { creerJoueurAnime } from './joueur-anime.js';
+import * as voix from './voix.js';
 import { jouerGenerique, jouerTheme } from './generique.js';
 import { EQUIPE } from '../../../shared/foot/equipes.js';
 import { creerMatch, pas } from '../../../shared/foot/match.js';
@@ -171,6 +173,8 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   let R = null, boucle = 0, vueCourante = null, image = null, dernier = performance.now();
   function anim() {
     if (fini) return;
+    // La pause coupe aussi les voix (le son reprend où il s'était arrêté).
+    if (ctx) { if (enPause && ctx.state === 'running') ctx.suspend(); else if (!enPause && ctx.state === 'suspended' && !son.estMuet()) ctx.resume(); }
     const t = performance.now(), dt = Math.min(0.05, (t - dernier) / 1000);
     dernier = t;
     if (R) {
@@ -223,9 +227,10 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     ids.forEach((id, e) => { EQUIPE[id] = eqs[e]; });
     const kits = tenues(eqs[0], eqs[1]);
     R = creerRendu($('.vs-3d'), { stade: sc.stade || 'halle', equipes: eqs, kits, qualite, joueur: creerJoueurAnime });
-    const m = R ? creerMatch({ equipes: ids, graine: (episode.n * 977 + sceneCourante * 131) >>> 0, minutes: 4, controles: ['ia', 'ia'], niveaux: [2, 2], ...(entr ? { entrainement: { nous: 5, eux: 5, gardiens: [true, true], immobiles: false } } : {}) }) : null;
+    const m = R ? creerMatch({ equipes: ids, graine: (episode.n * 977 + sceneCourante * 131) >>> 0, minutes: 90, controles: ['ia', 'ia'], niveaux: [2, 2], ...(entr ? { entrainement: { nous: 5, eux: 5, gardiens: [true, true], immobiles: false } } : {}) }) : null;
     ids.forEach((id, e) => { EQUIPE[id] = avant[e]; });
     if (!R) return null;
+    m.sansBut = true;
     for (let k = 0; k < 400; k++) pas(m);
     vueCourante = { ...m, actifs: [-1, -1], humeurs: null, heros: -1, tab: false };
     R.camera('tele', true);
@@ -288,6 +293,8 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     avant = p && !surMatch ? { qui, ex, lieu } : null;
     planche.appendChild(k);
     if (o.has('choc') || o.has('sfx')) BRUITS.choc(); else BRUITS.case();
+    // La voix (si elle est enregistrée) : on attend qu'elle ait fini avant la case suivante.
+    const t0 = performance.now(), dv = o.has('sfx') ? 0 : await voix.dire(audio(), qui, texte);
     requestAnimationFrame(() => k.classList.add('la'));
     // Le texte s'écrit, puis on laisse le temps de le lire.
     const span = k.querySelector('.vs-texte span');
@@ -308,7 +315,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       });
       k.classList.remove('parle');
     }
-    await attendre(o.has('sfx') ? 1100 : 1100 + txt.length * 42);
+    await attendre(Math.max(o.has('sfx') ? 1100 : 1100 + txt.length * 42, dv * 1000 + 350 - (performance.now() - t0)));
   }
 
   /* ---- Un match ---- */
@@ -320,7 +327,9 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     if (duel) { S.fige = true; S.duel = true; vueCourante = choregraphie(duel, S.effectifs).etat(0); }
     let score = [0, 0], min = 0;
     if (!sc.plans.some((p) => p.score)) tableau.classList.add('cache');
-    for (const p of sc.plans) {
+    // L'équipe qui attaque dans la prochaine action : le vrai jeu attend qu'elle ait le ballon.
+    const equipeDe = (cle) => S.effectifs.findIndex((l) => l.includes(cle));
+    for (const [ip, p] of sc.plans.entries()) {
       if (coupe()) return;
       iPlan++; progres();
       if (Array.isArray(p)) { ambiance(S, 0.3, p[0]); await jouerCase(p, 'match', true); image = null; planche.innerHTML = ''; nCases = 0; continue; }
@@ -332,15 +341,24 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
         titre.textContent = p.titre; titre.classList.remove('cache'); BRUITS.choc();
         await attendre(1800); titre.classList.add('cache'); continue;
       }
-      if (p.jeu && !S.duel) { await jouerJeu(S, p.jeu); S.fige = false; }
-      if (p.a) { await jouerAction(S, p); S.fige = true; }
+      if (p.jeu && !S.duel) {
+        const suiv = p.a ? p : sc.plans.slice(ip + 1).find((x) => x && (x.a || x.jeu));
+        await jouerJeu(S, p.jeu, suiv?.a ? equipeDe(suiv.qui) : -1);
+        S.fige = false;
+      }
+      if (p.a) {
+        const ch = await jouerAction(S, p);
+        // Le vrai jeu repartira d'où l'action s'est arrêtée (le gardien relance, le défenseur repart…).
+        if (ch && !S.duel) raccorder(S.m, ch.etat(ch.duree), ch.suite);
+        S.fige = true;
+      }
     }
     await attendre(300);
     fermerStade();
   }
 
   /** Du vrai jeu : l'ordinateur des deux côtés, la caméra télé. On coupe avant un but (le scénario décide des buts). */
-  async function jouerJeu(S, secondes) {
+  async function jouerJeu(S, secondes, equipe = -1) {
     const m = S.m;
     if (m.phase !== 'jeu') { for (let k = 0; k < 600 && m.phase !== 'jeu'; k++) pas(m); }
     R.camera('tele', true);
@@ -350,13 +368,11 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       while (acc >= 1 / 60) {
         acc -= 1 / 60;
         av = instant(m);
-        if (m.phase !== 'jeu') { stop = true; break; }
-        const b = m.ballon;
-        // Pas de but « hors scénario » : si le ballon file au but, on coupe.
-        if (Math.abs(b.x) > 17.5 && b.tir) { stop = true; break; }
+        if (m.phase !== 'jeu' && m.phase !== 'engagement') { stop = true; break; }
+        // Pas de but « hors scénario » : le moteur joue sans but (m.sansBut), le gardien ou le poteau s'interpose.
         const evs = pas(m);
         R.evenements(evs.filter((e) => e.type !== 'but'), m);
-        for (const ev of evs) if (ev.type === 'tir') son.frappe(0.6); else if (ev.type === 'tacle') son.tacle();
+        for (const ev of evs) if (ev.type === 'tir') son.frappe(0.6); else if (ev.type === 'tacle') son.tacle(); else if (ev.type === 'arret') { son.arret(); son.occasion(); } else if (ev.type === 'poteau') son.poteau();
       }
       const v = lisser(m, av, Math.min(1, acc * 60));
       // La caméra change de place toutes les 4 à 5 s : la vue télé, puis au ras du ballon, derrière celui qui attaque.
@@ -369,15 +385,18 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       }
       return { vue: v };
     };
-    while (t < secondes && !stop && !coupe()) await attendre(100, { passable: false });
-    if (stop) for (let k = 0; k < 400; k++) pas(m);
+    // Pas de coupure au milieu d'une occasion : on attend un moment calme, et que l'équipe de l'action suivante ait le ballon.
+    while (!jeuFini(m, t, secondes, equipe) && !stop && !coupe()) await attendre(100, { passable: false });
     image = null;
+    S.apresJeu = true;
   }
 
   /** Une action mise en scène (avec l'arrêt sur image avant la frappe décisive). */
   async function jouerAction(S, a) {
     const ch = choregraphie(a, S.effectifs);
     const cleTireur = joueurCle(ch);
+    // Du vrai jeu à l'action : une coupure franche (un éclair blanc), comme un changement de plan.
+    if (S.apresJeu) { S.apresJeu = false; coupure(); }
     if (a.vision || cleTireur === auraFlow?.cle) aura = auraDe(cleTireur) || aura;
     let t = 0, camPrec = '', vision = a.vision ? ch.marques.find((x) => x.type === 'vision') : null;
     let face = a.repliques?.length ? ch.marques.find((x) => x.type === 'face') : null;
@@ -420,6 +439,12 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     await attendre(250, { passable: false });
     image = null;
     aura = auraFlow;
+    return ch;
+  }
+  function coupure() {
+    const d = $('.vs-3d');
+    d.classList.remove('coupe'); void d.offsetWidth; d.classList.add('coupe');
+    BRUITS.page();
   }
 
   /** L'arrêt sur image : noir et blanc, la Ligne qui s'allume, le monologue. */
@@ -454,7 +479,8 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       zone.appendChild(ligne);
       requestAnimationFrame(() => ligne.classList.add('la'));
       if (k === phrases.length - 1) { lignes.classList.add('allumee'); BRUITS.ligne(); }
-      await attendre(900 + phrases[k].length * 45);
+      const t0 = performance.now(), dv = await voix.dire(audio(), cle, phrases[k]);
+      await attendre(Math.max(900 + phrases[k].length * 45, dv * 1000 + 250 - (performance.now() - t0)));
     }
     if (!lignes.classList.contains('allumee')) { lignes.classList.add('allumee'); BRUITS.ligne(); await attendre(700); }
     await attendre(400);
@@ -643,6 +669,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
 
   /** Tout remettre à zéro entre deux scènes (et quand on saute). */
   function nettoyer() {
+    voix.couper();
     fermerStade();
     planche.innerHTML = ''; planche.className = 'vs-planche'; nCases = 0; pageLieu = '';
     $('.vs-classement').classList.add('cache'); visionEl.classList.add('cache');
@@ -663,11 +690,13 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   /* ---- Le déroulé ---- */
   async function derouler() {
     let i = depart;
-    await Promise.race([preparerImages(), new Promise((r) => setTimeout(r, 1500))]);
+    await Promise.race([Promise.all([preparerImages(), voix.preparer()]), new Promise((r) => setTimeout(r, 1500))]);
     prevoirImages(episode.scenes.flatMap((sc) => sc.plans.filter(Array.isArray).map((c) => [c[0], c[1]])));
     while (i < total && !fini) {
       sceneCourante = i; iPlan = 0; debutScene = performance.now(); progres();
       const sc = episode.scenes[i];
+      // Les voix de la scène se chargent d'avance.
+      voix.prevoir(audio(), sc.plans.flatMap((p) => (Array.isArray(p) ? [[p[0], p[2]]] : [...(p.repliques || []).map((c) => [c[0], c[2]]), ...(p.vision || []).map((t) => [p.qui, t])])));
       nousCourant = sc.nous || 'moineaux';
       effectifsCourants = sc.effectifs || (sc.match || sc.lieu === 'terrain' ? equipesDuMatch(sc.match ? sc : { ...sc, match: 'entrainement' }).map((k) => CLUBS[k].joueurs.map((j) => j.cle)) : null);
       if (sc.match) {
@@ -695,7 +724,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   function arreter(complet) {
     if (fini) return;
     fini = true;
-    gen?.arreter(); musique?.stop(1);
+    gen?.arreter(); musique?.stop(1); voix.couper(); if (ctx?.state === 'suspended' && !son.estMuet()) ctx.resume();
     cancelAnimationFrame(boucle);
     removeEventListener('keydown', clavier);
     fermerStade();

@@ -2,7 +2,7 @@
  * VESTIAIRE — étoffer les épisodes (déterministe : chaque épisode a sa graine).
  *
  * 1. Qui est sur le terrain : dans un match ou un entraînement, un personnage principal qu'on n'a pas encore rencontré
- *    (ni dans cet épisode ni avant), éliminé plus tôt dans la saison, ou cité dans `absents` de la scène, ne joue pas :
+ *    (ni avant cette scène, ni dans elle), éliminé plus tôt dans la saison, ou cité dans `absents` de la scène, ne joue pas :
  *    un remplaçant du banc (BANC de clubs.js) prend sa place, ravi (c'est sa chance de monter au classement).
  *    La scène reçoit `effectifs` ([clés de l'équipe 0, clés de l'équipe 1]) et `entrants`.
  * 2. Plus de terrain : chaque épisode reçoit une opposition à l'entraînement (après sa première scène au terrain, sinon au début),
@@ -57,16 +57,14 @@ export function etoffer(episodes) {
     const tirer = (liste) => { let sac = sacs.get(liste); if (!sac || !sac.length) { sac = [...liste]; sacs.set(liste, sac); } return sac.splice(Math.floor(r() * sac.length), 1)[0]; };
     const dire = (cle, ex, liste, autre) => [cle, ex, tirer(liste).replace('{autre}', nomCourt(autre))];
 
-    for (const sc of e.scenes) for (const k of clesDe(sc.plans)) vus.add(k);
-
     /** Qui joue : les absents laissent leur place à un remplaçant. */
-    const composer = (sc) => {
+    const composer = (sc, connus = vus, sortis = out) => {
       const dans = clesDe(sc.plans);
       const entrants = [];
       sc.effectifs = clubsDe(sc).map((k) => {
         const banc = CLUBS[k].banc.map((j) => j.cle).filter((c) => !dans.has(c));
         return CLUBS[k].joueurs.map((j) => {
-          const absent = !dans.has(j.cle) && ((sc.absents || []).includes(j.cle) || (estPrincipal(j.cle) && (!vus.has(j.cle) || out.has(j.cle))));
+          const absent = !dans.has(j.cle) && ((sc.absents || []).includes(j.cle) || (estPrincipal(j.cle) && (!connus.has(j.cle) || sortis.has(j.cle))));
           if (!absent || !banc.length) return j.cle;
           const b = banc.shift();
           entrants.push(b);
@@ -79,8 +77,12 @@ export function etoffer(episodes) {
     const base = e.scenes;
     const scenes = [];
     let opposition = null;
+    // Ce qu'on sait au moment de l'opposition (elle se joue tôt dans l'épisode) : copie prise en passant.
+    let avantOpp = [new Set(vus), new Set(out)];
     base.forEach((sc0) => {
       const sc = { ...sc0, plans: [...sc0.plans] };
+      // On ne connaît un personnage qu'à partir de la scène où il apparaît.
+      for (const k of clesDe(sc0.plans)) vus.add(k);
       if (auTerrain(sc)) {
         composer(sc);
         // Dans un vrai match, le remplaçant qui entre le dit (pas à l'entraînement ni dans un exercice).
@@ -91,8 +93,8 @@ export function etoffer(episodes) {
         }
       }
       scenes.push(sc);
-      if (!opposition && sc0.lieu === 'terrain' && !sc0.match) { opposition = { apres: sc, contre: sc0.contre }; }
       for (const p of sc0.plans) if (p && p.classement) for (const l of p.classement) if (l[3]) out.add(l[1]);
+      if (!opposition && sc0.lieu === 'terrain' && !sc0.match) { opposition = { apres: sc, contre: sc0.contre }; avantOpp = [new Set(vus), new Set(out)]; }
     });
 
     // L'opposition à l'entraînement : cinq contre cinq, dans la halle.
@@ -100,7 +102,7 @@ export function etoffer(episodes) {
       nous: base[0].nous, match: 'entrainement', contre: opposition?.contre || 'quairouge', stade: 'halle', opposition: true,
       plans: [['', 'neutre', opposition ? 'Puis, opposition à cinq contre cinq.' : 'À l’entraînement. Opposition à cinq contre cinq.']],
     };
-    composer(opp);
+    composer(opp, ...avantOpp);
     if (opposition) scenes.splice(scenes.indexOf(opposition.apres) + 1, 0, opp); else scenes.unshift(opp);
     e.base = base;
     e.scenes = scenes;
@@ -180,7 +182,7 @@ export function etoffer(episodes) {
     };
 
     const lieux = scenes.filter((sc) => sc.match && !sc.plans.some((p) => p && p.seuls)).map((sc) => ({ sc, coupes: coupes(sc.plans), ajouts: new Map(), n: 0 }));
-    const cible = DUREE_MIN + 90 + r() * 120;
+    const cible = DUREE_MIN + 60 + r() * 120;
     let reste = cible - dureeEpisode(e), k = 0;
     while (reste > 0 && k < 60) {
       // L'opposition en premier, puis chaque match à son tour.

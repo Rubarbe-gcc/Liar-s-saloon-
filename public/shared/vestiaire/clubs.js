@@ -177,11 +177,11 @@ export const PERSOS = {
 };
 
 /**
- * Le banc : trois remplaçants par club. Quand un joueur n'est pas là (pas encore arrivé dans l'histoire, éliminé, ou cité dans `absents`
+ * Le banc : trois remplaçants par club (cinq aux Moineaux : au tout début, presque personne n'est encore arrivé). Quand un joueur n'est pas là (pas encore arrivé dans l'histoire, éliminé, ou cité dans `absents`
  * d'une scène), c'est un remplaçant qui joue à sa place : il est ravi, c'est sa chance de compter et de grimper au classement (etoffer.js).
  */
 export const BANC = {
-  moineaux: [['loris', 'Loris Danjou', 12], ['nael', 'Naël Ferrier', 14], ['malo', 'Malo Treguer', 17]],
+  moineaux: [['loris', 'Loris Danjou', 12], ['nael', 'Naël Ferrier', 14], ['malo', 'Malo Treguer', 17], ['baptiste', 'Baptiste Cordier', 21], ['adrien', 'Adrien Lemaire', 23]],
   quairouge: [['dorian', 'Dorian Mallet', 12], ['sekou', 'Sékou Bah', 15], ['yanis', 'Yanis Roche', 19]],
   cometes: [['elias', 'Elias Vidal', 13], ['rayan', 'Rayan Achour', 16], ['tom', 'Tom Leclerc', 18]],
   hautmont: [['aurele', 'Aurèle Dupin', 12], ['ismael', 'Ismaël Tazi', 14], ['basile', 'Basile Royer', 21]],

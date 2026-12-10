@@ -123,7 +123,7 @@ function garer(m) {
   for (const p of m.joueurs) if (p.absent) Object.assign(p, { x: -20 + p.id * 4.5, y: -(DEMI_W + 50), vx: 0, vy: 0 });
 }
 
-function placerEngagement(m) {
+export function placerEngagement(m) {
   for (const p of m.joueurs) {
     const s = m.equipes[p.e].sens;
     let [X, Y] = PLACES[p.i];
@@ -673,6 +673,8 @@ function physiqueBallon(m, evs) {
       } else b.vz = 0;
     }
     murs(m, evs);
+    // Sans but (option m.sansBut, la série VESTIAIRE : c'est son scénario qui décide des buts) : le gardien ou le poteau s'interpose.
+    if (m.sansBut && m.phase === 'jeu' && b.porteur < 0 && !b.dansBut && Math.abs(b.x) > DEMI_L - 0.35 && Math.sign(b.vx) === Math.sign(b.x) && Math.abs(b.y) < DEMI_BUT + 0.15 && b.z < BUT_H + 0.1) sauver(m, evs);
     if (!b.dansBut && Math.abs(b.x) > DEMI_L + BALLON_R && Math.abs(b.y) < DEMI_BUT && b.z < BUT_H) {
       b.dansBut = true;
       if (m.phase === 'jeu') marquer(m, b.x > 0 ? 1 : -1, evs);
@@ -731,6 +733,26 @@ function murs(m, evs) {
       if (b.z > BUT_H - R) { b.z = BUT_H - R; b.vz = -Math.abs(b.vz) * 0.15; }
     }
   }
+}
+
+/** Sans but : le poteau renvoie le ballon s'il vise le coin, sinon le gardien plonge et le repousse. */
+function sauver(m, evs) {
+  const b = m.ballon, sx = Math.sign(b.x);
+  const eDef = m.equipes[0].sens === sx ? 1 : 0;
+  const g = m.joueurs.find((p) => p.e === eDef && p.i === 0);
+  b.tir = null; b.cible = -1;
+  if (Math.abs(b.y) > DEMI_BUT - 0.35 || !g || g.absent) {
+    b.x = sx * (DEMI_L - 0.36); b.vx = -sx * Math.abs(b.vx) * 0.55; b.vy = (b.y > 0 ? 1 : -1) * (2 + hasard(m) * 3); b.vz = Math.abs(b.vz) * 0.4 + 1;
+    evs.push({ type: 'poteau' });
+    return;
+  }
+  const vise = clamp(b.y, -DEMI_BUT + 0.3, DEMI_BUT - 0.3);
+  if (Math.abs(g.x - sx * (DEMI_L - 0.5)) > 3) { g.x = sx * (DEMI_L - 0.5); g.y = vise; }
+  if (Math.abs(vise - g.y) > 0.45) { g.etat = 'plonge'; g.t = 40; g.vy = Math.sign(vise - g.y) * 2; g.haut = b.z > 1.1; }
+  g.y = vise; g.verrou = 20;
+  b.x = sx * (DEMI_L - 0.4); b.vx = -sx * (3 + hasard(m) * 4); b.vy = (hasard(m) - 0.5) * 10 + (b.y >= 0 ? 2 : -2); b.vz = 2 + hasard(m) * 3; b.dernier = g.id;
+  m.arrets[g.id] += 1;
+  evs.push({ type: 'arret', joueur: g.id, capte: false });
 }
 
 function marquer(m, cote, evs) {

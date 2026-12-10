@@ -75,6 +75,8 @@ export function choregraphie(a, effectifs) {
   };
 
   const marques = [];
+  // Qui a le ballon à la fin (le vrai jeu repart de là) : { porteur } ou { engagement: équipe } après un but.
+  let suite = { porteur: qui };
   if (a.a === 'course') {
     // Un temps de jeu sans enjeu : le porteur avance, les autres suivent.
     const porteur = qui;
@@ -82,6 +84,7 @@ export function choregraphie(a, effectifs) {
     balle = { x: -3.6, y: s * 2, z: 0 };
     seg({ d: 1.6, mv: { [porteur]: [2, s * 3] }, ballon: { porte: porteur }, cam: 'tele' });
     seg({ d: 1.4, mv: { [porteur]: [7, s * 1.5] }, ballon: { porte: porteur }, cam: 'tele' });
+    suite = { porteur };
   } else if (a.a === 'perte') {
     // Le porteur file au but… et se fait prendre le ballon.
     const par = id(a.par);
@@ -92,6 +95,7 @@ export function choregraphie(a, effectifs) {
     seg({ d: 0.45, mv: { [qui]: [9.6, s * 1.3], [par]: [9.9, s * 1.1] }, ballon: { porte: qui }, etats: { [par]: { etat: 'tacle' } }, ev: [{ type: 'tacle', joueur: par, reussi: true }], cam: 'face' });
     seg({ d: 0.9, mv: { [qui]: [10.2, s * 0.8], [par]: [10.5, s * 0.6] }, ballon: { vol: [7.5, -s * 2.5, 0], h: 0 }, etats: { [qui]: { etat: 'sol' }, [par]: { etat: 'tacle' } }, cam: 'face', lisse: true });
     seg({ d: 1.2, ballon: { pose: [7.5, -s * 2.5, 0] }, etats: { [qui]: { etat: 'sol' } }, hum: { [qui]: 'decu' }, cam: 'reaction' });
+    suite = { porteur: par };
   } else if (a.a === 'duel') {
     // ---- Le face-à-face : l'attaquant (qui) et son défenseur (contre) s'arrêtent à deux mètres ; on se parle (marque « face »),
     // puis le geste technique de l'attaquant (son arme) : il passe… ou se fait prendre le ballon (issue 'perdu'). Jamais de but.
@@ -131,6 +135,7 @@ export function choregraphie(a, effectifs) {
       seg({ fige: true, d: 0.3, mv: { [qui]: [q[0] + 0.5, q[1] + s * 0.5] }, ballon: { porte: qui }, etats: { [qui]: { geste: geste === 'arc' ? 'arc' : 'amorti' } }, ev: [geste1], cam: 'duel' });
       seg({ fige: true, d: 0.45, mv: { [def]: [q[0] + 1, q[1] + s * 0.4] }, ballon: { vol: [q[0] - 1, q[1] + s * 4.5, 0], h: 0.3 }, etats: { [def]: { etat: 'tacle' } }, ev: [{ type: 'tacle', joueur: def, reussi: true }], cam: 'face' });
       seg({ fige: true, d: 1.3, ballon: { pose: [q[0] - 1, q[1] + s * 4.5, 0] }, etats: { [qui]: { etat: 'sol' } }, hum: { [qui]: 'decu', [def]: 'joie' }, cam: 'reaction', lisse: true });
+      suite = { porteur: def };
     } else {
       const [dx, dy] = D;
       if (geste === 'sombrero') {
@@ -177,6 +182,7 @@ export function choregraphie(a, effectifs) {
         roles.add(cop);
         seg({ fige: true, d: 0.55, mv: { [cop]: [dx + 3.4, -s * 2.4] }, ballon: { vol: [dx + 3.6, -s * 2.4, 0], h: 0, par: qui }, ev: [geste1, { type: 'passe' }], cam: 'duel' });
         seg({ fige: true, d: 0.9, mv: { [cop]: [dx + 6.4, -s * 1.6] }, ballon: { porte: cop }, cam: 'suivi', lisse: true });
+        suite = { porteur: cop };
       } else {
         // Le crochet.
         seg({ fige: true, d: 0.36, mv: { [qui]: [dx - 0.4, dy + s * 1.4], [def]: [dx - 0.4, dy - s * 0.2] }, ballon: { porte: qui }, etats: { [def]: { etat: 'tacle' } }, ev: [geste1], cam: 'duel' });
@@ -197,6 +203,7 @@ export function choregraphie(a, effectifs) {
           else if (a.tir === 'poteau') seg({ fige: true, d: 0.8, ballon: { vol: [15.5, cy * 4, 0], h: 1 }, etats: { [gardien]: { etat: 'sol' } }, ev: [{ type: 'poteau' }], cam: 'but', lisse: true });
           else seg({ fige: true, d: 0.7, ballon: { vol: [23.5, cy * 3, 0.4], h: 0.3 }, etats: { [gardien]: { etat: 'sol' } }, cam: 'but', lisse: true });
           seg({ fige: true, d: 0.9, hum: { [qui]: 'decu' }, cam: 'reaction' });
+          suite = { porteur: gardien };
         } else {
           seg({ fige: true, d: 1.0, mv: { [qui]: [Math.min(16.5, fin[qui][0] + 3.6), clamp(fin[qui][1] * 0.5, -5, 5)] }, ballon: { porte: qui }, hum: { [def]: 'decu' }, cam: 'suivi', lisse: true });
         }
@@ -259,10 +266,13 @@ export function choregraphie(a, effectifs) {
       roles.add(bloc);
       seg({ d: 0.18, mv: { [bloc]: [q[0] + 1.3, q[1]] }, ballon: { vol: [q[0] + 1.1, q[1], 0.6], h: 0, par: qui }, ev, cam: 'derriere' });
       seg({ d: 0.8, ballon: { vol: [q[0] - 3, q[1] + s * 4, 0], h: 1.6 }, etats: { [bloc]: { etat: 'sol' } }, ev: [{ type: 'arret' }], cam: 'reaction', lisse: true });
+      suite = { porteur: bloc };
     } else {
       const vise = [20.15, ty, tz];
       seg({ d: dTir, mv: { [gardien]: [19.25, clamp(gy, -1.4, 1.4)] }, ballon: { vol: vise, h: a.frappe === 'lob' ? 3.6 : a.frappe === 'loin' ? 0.8 : 0.15, courbe: a.frappe === 'enroulee' ? -cy * 1.6 : 0, par: qui }, etats: { [gardien]: plonge }, ev, cam: 'derriere' });
+      suite = { porteur: gardien };
       if (issue === 'but') {
+        suite = { engagement: eDef };
         seg({ d: 0.35, ballon: { vol: [20.95, ty * 0.92, tz * 0.7], h: 0 }, etats: { [gardien]: { ...plonge, etat: plonge.etat === 'plonge' ? 'sol' : 'normal' } }, ev: [{ type: 'but', equipe: eAtt }, { type: 'filet' }], cam: 'but', fige: true });
         const coin = [15.5, s * 7.5];
         const mv = { [qui]: coin };
@@ -348,5 +358,5 @@ export function choregraphie(a, effectifs) {
     };
   }
 
-  return { duree, segs, marques, etat, sens, qui, eAtt, contre: a.a === 'duel' ? id(a.contre) : -1, camA: (tt) => segA(clamp(tt, 0, duree)).cam || 'tele' };
+  return { duree, segs, marques, etat, sens, qui, eAtt, suite, contre: a.a === 'duel' ? id(a.contre) : -1, camA: (tt) => segA(clamp(tt, 0, duree)).cam || 'tele' };
 }
