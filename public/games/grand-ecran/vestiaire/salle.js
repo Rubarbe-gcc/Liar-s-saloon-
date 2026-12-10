@@ -1,6 +1,6 @@
 /**
  * VESTIAIRE — la salle de la série dans GRAND ÉCRAN : l'affiche, les épisodes (qui arrivent à leur date ; `?jour=` pour essayer),
- * ce qu'on a vu et où on s'est arrêté (clé `vestiaire.vus`).
+ * ce qu'on a vu et où on s'est arrêté (clé `vestiaire.ressac`).
  */
 
 import { EPISODES, SAISONS, episodeDispo, saisonVisible, baSaisonDispo, bandeAnnonce, debutSaison, classementVivant, dateFr } from '../../../shared/vestiaire/serie.js';
@@ -8,7 +8,7 @@ import { PERSOS, CLUBS } from '../../../shared/vestiaire/clubs.js';
 import { visage } from './visage.js';
 import { jouerEpisode } from './lecteur.js';
 
-const CLE = 'vestiaire.vus';
+const CLE = 'vestiaire.ressac';   // la nouvelle histoire (le Fort du Ressac) repart de zéro
 const lire = () => { try { const s = JSON.parse(localStorage.getItem(CLE)); return { vus: s?.vus || {}, reprise: s?.reprise || {} }; } catch { return { vus: {}, reprise: {} }; } };
 const ecrire = (s) => { try { localStorage.setItem(CLE, JSON.stringify(s)); } catch { /* stockage plein */ } };
 
@@ -40,7 +40,7 @@ export function etatVestiaire() {
 export function initVestiaire({ aller, conf, sonner }) {
   const $ = (id) => document.getElementById(id);
   $('vs-retour').addEventListener('click', () => aller('accueil'));
-  $('vs-aff-visage').innerHTML = visage(PERSOS.isaac, 'ego', { tenue: '#1b2a5c', id: 'aff', cadre: 'gros' });
+  $('vs-aff-visage').innerHTML = visage(PERSOS.noe, 'ego', { tenue: '#1b2a5c', id: 'aff', cadre: 'gros' });
 
   let saison = 0;
   function rendre() {
@@ -52,10 +52,10 @@ export function initVestiaire({ aller, conf, sonner }) {
     }
     $('vs-saisons').innerHTML = visibles.map((S) => {
       const sortie = debutSaison(S.n) <= j;
-      return `<button class="vs-saison${S.n === saison ? ' actif' : ''}${sortie ? '' : ' bientot'}" data-saison="${S.n}">Saison ${S.n}<small>${sortie ? S.titre : 'Bientôt'}</small></button>`;
+      return `<button class="vs-saison${S.n === saison ? ' actif' : ''}${sortie ? '' : ' bientot'}" data-saison="${S.n}">${S.film ? 'Le film' : `Saison ${S.n}`}<small>${sortie ? S.titre : 'Bientôt'}</small></button>`;
     }).join('');
     const S = SAISONS[saison - 1], sortie = debutSaison(saison) <= j;
-    $('vs-saison-resume').textContent = sortie ? S.resume : `La saison ${saison} arrive le ${dateFr(debutSaison(saison))}. En attendant, la bande-annonce.`;
+    $('vs-saison-resume').textContent = sortie ? S.resume : `${SAISONS[saison - 1].film ? 'Le film' : `La saison ${saison}`} arrive le ${dateFr(debutSaison(saison))}. En attendant, la bande-annonce.`;
     const cartes = [];
     if (baSaisonDispo(saison, j)) {
       cartes.push(`<button class="vs-ep-carte ba${s.vus[`ba${saison}`] ? ' vu' : ''}" data-ba="${saison}"><span class="vs-n">▶</span><span><b>Bande-annonce</b><small>Saison ${saison}${sortie ? '' : ` · le ${dateFr(debutSaison(saison))}`}</small><em>${s.vus[`ba${saison}`] ? '✓ vue' : 'Nouveau'}</em></span><span class="vs-go">▶</span></button>`);
@@ -78,7 +78,7 @@ export function initVestiaire({ aller, conf, sonner }) {
     const c = classementVivant(s.vus), box = $('vs-classement-vivant');
     if (!c) { box.innerHTML = '<p class="vs-cv-vide">Le Classement apparaîtra ici quand tu l’auras vu dans un épisode.</p>'; return; }
     const fl = (x) => (x.nouveau ? '<em class="nouveau">NOUVEAU</em>' : x.monte > 0 ? `<em class="monte">▲ ${x.monte}</em>` : x.monte < 0 ? `<em class="baisse">▼ ${-x.monte}</em>` : '<em>–</em>');
-    box.innerHTML = `<p class="vs-cv-titre">${c.titre} <small>· après « ${c.ep.titre} » (saison ${c.ep.s}, épisode ${c.ep.n})</small></p>` + c.lignes.map((x) => `<div class="vs-cv${x.out ? ' out' : ''}${x.cle === 'isaac' ? ' moi' : ''}"><b>${x.rang}</b><span class="vs-cv-v">${PERSOS[x.cle] ? visage(PERSOS[x.cle], x.out ? 'triste' : 'neutre', { cadre: 'gros', id: `cv${x.cle}` }) : ''}</span><span class="vs-cv-nom">${JOUEURS[x.cle]?.nom || x.cle}<small>${JOUEURS[x.cle]?.club || ''}${x.out ? ' · éliminé' : ''}</small></span>${fl(x)}<i>${x.pts} ${c.unite}</i></div>`).join('');
+    box.innerHTML = `<p class="vs-cv-titre">${c.titre} <small>· après « ${c.ep.titre} » (saison ${c.ep.s}, épisode ${c.ep.n})</small></p>` + c.lignes.map((x) => `<div class="vs-cv${x.out ? ' out' : ''}${x.cle === 'noe' ? ' moi' : ''}"><b>${x.rang}</b><span class="vs-cv-v">${PERSOS[x.cle] ? visage(PERSOS[x.cle], x.out ? 'triste' : 'neutre', { cadre: 'gros', id: `cv${x.cle}` }) : ''}</span><span class="vs-cv-nom">${JOUEURS[x.cle]?.nom || x.cle}<small>${JOUEURS[x.cle]?.club || ''}${x.out ? ' · éliminé' : ''}</small></span>${fl(x)}<i>${x.pts} ${c.unite}</i></div>`).join('');
   }
 
   // Tout revoir depuis le début : on oublie les épisodes vus et où on s'était arrêté (le Classement repart de zéro).

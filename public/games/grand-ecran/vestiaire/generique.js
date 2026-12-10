@@ -13,14 +13,14 @@ import { estMuet } from '../../plein-stade/commun/son.js';
 
 /* ---------------- Les génériques de chaque saison ---------------- */
 export const GENERIQUES = {
-  1: { couleur: '#ffd400', fond: '#1b2a5c', chanson: 'Ligne de feu', fin: 'Casier 4', equipe: 'moineaux',
-    persos: ['isaac', 'kenzo', 'valcour', 'adem', 'bilal', 'jonas', 'ferret', 'tarnier'], duel: ['isaac', 'kenzo'], rang: ['bilal', 'jonas', 'adem', 'kenzo', 'isaac'],
+  1: { couleur: '#2f6bff', fond: '#10151f', chanson: 'Onze numéros', fin: 'Cire rouge', equipe: 'grise',
+    persos: ['noe', 'raphael', 'elio', 'octave', 'malik', 'bastien', 'kassim', 'lhermitte'], duel: ['noe', 'raphael'], rang: ['bastien', 'malik', 'elio', 'raphael', 'noe'],
     op: { bpm: 152, racine: 50, prog: [9, 5, 0, 7], graine: 11 }, ed: { bpm: 80, racine: 55, prog: [0, 9, 5, 7], graine: 3 } },
-  2: { couleur: '#2de2e6', fond: '#0b1e2a', chanson: 'Miroir, miroir', fin: 'Le quai', equipe: 'saintgravier',
-    persos: ['isaac', 'soren', 'kenzo', 'gaspard', 'valcour', 'adem', 'bilal', 'vasseur'], duel: ['isaac', 'soren'], rang: ['bilal', 'valcour', 'adem', 'kenzo', 'isaac'],
+  2: { couleur: '#d4af37', fond: '#0b1e2a', chanson: 'Le Duel des numéros', fin: 'Article vingt-quatre', equipe: 'houle',
+    persos: ['noe', 'raphael', 'octave', 'lestrade', 'malik', 'kassim', 'elio', 'lhermitte'], duel: ['noe', 'raphael'], rang: ['kassim', 'malik', 'octave', 'raphael', 'noe'],
     op: { bpm: 160, racine: 52, prog: [9, 7, 5, 7], graine: 29 }, ed: { bpm: 76, racine: 57, prog: [5, 7, 9, 0], graine: 8 } },
-  3: { couleur: '#ff4d1a', fond: '#1a1012', chanson: 'Cendre', fin: 'Personne n’est jamais fini', equipe: 'cendre',
-    persos: ['isaac', 'kenzo', 'ancel', 'timeo', 'gaspard', 'soren', 'valcour', 'lucien'], duel: ['isaac', 'kenzo'], rang: ['gaspard', 'timeo', 'valcour', 'isaac'],
+  3: { couleur: '#9ff3ff', fond: '#06121c', chanson: 'Marée haute', fin: 'Il n’y a que onze numéros', equipe: 'onze',
+    persos: ['noe', 'elio', 'raphael', 'octave', 'kerval', 'malik', 'kassim', 'lhermitte'], duel: ['noe', 'elio'], rang: ['kassim', 'malik', 'octave', 'raphael', 'noe'],
     op: { bpm: 166, racine: 45, prog: [9, 5, 7, 4], graine: 47 }, ed: { bpm: 72, racine: 53, prog: [0, 4, 9, 5], graine: 21 } },
 };
 
@@ -100,8 +100,8 @@ export function jouerTheme(saison, genre) {
 /* ---------------- Les images ---------------- */
 const echap = (s) => String(s).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
 const tenueDe = (cle, equipe) => {
-  if (cle === 'tarnier') return '#3a3340';
-  if (cle === 'lucien' || cle === 'vasseur') return '#5a4a3a';
+  if (cle === 'lhermitte') return '#2a2f3a';
+  if (cle === 'desmarais' || cle === 'lou') return '#5a4a3a';
   const c = (CLUBS[equipe]?.joueurs.some((j) => j.cle === cle) && CLUBS[equipe]) || Object.values(CLUBS).find((x) => x.joueurs.some((j) => j.cle === cle));
   return c ? c.maillot.fond : '#444';
 };
@@ -140,7 +140,7 @@ export function jouerGenerique(hote, { saison, genre = 'op', connus = null }) {
     plans.push([3, () => plan(`<div class="vs-gp-rang">${rang.map((c) => `<div>${portrait(c, 'serieux', G.equipe)}</div>`).join('')}</div><div class="vs-gp-titre"><b>VESTIAIRE</b><small>SAISON ${saison} · ${echap(S.titre.toUpperCase())}</small><em>♪ « ${echap(G.chanson)} »</em></div>`, 'final')]);
   } else {
     const credits = [
-      `<b>VESTIAIRE</b><small>Saison ${saison} · ${echap(S.titre)}</small>`,
+      `<b>VESTIAIRE</b><small>${S.film ? 'Le film' : `Saison ${saison}`} · ${echap(S.titre)}</small>`,
       ...persos.map((c) => `<span>${echap(PERSOS[c].nom)}</span><small>${echap(PERSOS[c].role)}</small>`),
       `<span>Musique de fin</span><small>« ${echap(G.fin)} »</small>`,
       '<span>Une série INSERT COIN</span><small>Histoire, personnages et clubs inventés</small>',

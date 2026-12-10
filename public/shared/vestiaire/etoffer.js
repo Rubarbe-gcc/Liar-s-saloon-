@@ -8,13 +8,14 @@
  * 2. Plus de terrain : chaque épisode reçoit une opposition à l'entraînement (après sa première scène au terrain, sinon au début),
  *    et ses matchs s'allongent de séquences de jeu : du vrai jeu, des face-à-face avec dialogue (action 'duel' de chore.js,
  *    le geste dépend de l'arme de l'attaquant), des armes mises en scène. Jamais de but : le scénario décide du score.
- *    On ajoute jusqu'à une durée entre 11 min 30 et 13 min 30 (DUREE_MIN–DUREE_MAX : 10 à 15 minutes).
+ *    On ajoute jusqu'à une durée entre 10 min 30 et 11 min 30 (DUREE_MIN–DUREE_MAX : 10 à 12 minutes) ; le film (`film: true`) : 65 min.
+ * 3. Les départs : `sortent` / `reviennent` sur une scène (un joueur quitte le Fort, ou y revient) ; `places: { entrant: sortant }` force un joueur dans l'équipe.
  */
 import { CLUBS, PERSOS, equipesDuMatch, estPrincipal } from './clubs.js';
 import { dureeEpisode, dureePlan } from './duree.js';
 import { PROVOC, REPONSE, REPONSE_COMMUNE, PENSEE, BATTU, GAGNE_DEF, PERDU_ATT, TIR_RATE, BANC } from './repliques.js';
 
-export const DUREE_MIN = 600, DUREE_MAX = 900;
+export const DUREE_MIN = 600, DUREE_MAX = 720, DUREE_FILM = 3900;
 
 const alea = (graine) => {
   let a = graine >>> 0;
@@ -71,16 +72,19 @@ export function etoffer(episodes) {
           return b;
         });
       });
+      for (const [ent, sort] of Object.entries(sc.places || {})) for (const l of sc.effectifs) { const i = l.indexOf(sort); if (i >= 0) l[i] = ent; }
       sc.entrants = entrants;
     };
 
     const base = e.scenes;
     const scenes = [];
-    let opposition = null;
+    let opposition = null, finTerrain = false;
+    const aOpp = base.some((sc) => sc.opposition);
     // Ce qu'on sait au moment de l'opposition (elle se joue tôt dans l'épisode) : copie prise en passant.
     let avantOpp = [new Set(vus), new Set(out)];
     base.forEach((sc0) => {
       const sc = { ...sc0, plans: [...sc0.plans] };
+      for (const k of sc0.reviennent || []) out.delete(k);
       // On ne connaît un personnage qu'à partir de la scène où il apparaît.
       for (const k of clesDe(sc0.plans)) vus.add(k);
       if (auTerrain(sc)) {
@@ -94,16 +98,24 @@ export function etoffer(episodes) {
       }
       scenes.push(sc);
       for (const p of sc0.plans) if (p && p.classement) for (const l of p.classement) if (l[3]) out.add(l[1]);
-      if (!opposition && sc0.lieu === 'terrain' && !sc0.match) { opposition = { apres: sc, contre: sc0.contre }; avantOpp = [new Set(vus), new Set(out)]; }
+      for (const k of sc0.sortent || []) out.add(k);
+      // L'opposition se joue après la première suite de scènes au terrain (ou après la première scène s'il n'y en a pas).
+      if (!finTerrain) {
+        if (auTerrain(sc0)) { opposition = { apres: sc, contre: sc0.match === 'entrainement' ? sc0.contre : null }; avantOpp = [new Set(vus), new Set(out)]; }
+        else if (opposition) finTerrain = true;
+        else if (scenes.length === 1 && !base.some(auTerrain)) { opposition = { apres: sc, contre: null }; avantOpp = [new Set(vus), new Set(out)]; finTerrain = true; }
+      }
     });
 
     // L'opposition à l'entraînement : cinq contre cinq, dans la halle.
     const opp = {
-      nous: base[0].nous, match: 'entrainement', contre: opposition?.contre || 'quairouge', stade: 'halle', opposition: true,
+      ajout: true, nous: base[0].nous, match: 'entrainement', contre: opposition?.contre || 'chasubles', stade: e.film ? 'continent' : 'cour', opposition: true,
       plans: [['', 'neutre', opposition ? 'Puis, opposition à cinq contre cinq.' : 'À l’entraînement. Opposition à cinq contre cinq.']],
     };
-    composer(opp, ...avantOpp);
-    if (opposition) scenes.splice(scenes.indexOf(opposition.apres) + 1, 0, opp); else scenes.unshift(opp);
+    if (!aOpp) {
+      composer(opp, ...avantOpp);
+      if (opposition) scenes.splice(scenes.indexOf(opposition.apres) + 1, 0, opp); else scenes.unshift(opp);
+    }
     e.base = base;
     e.scenes = scenes;
 
@@ -182,16 +194,18 @@ export function etoffer(episodes) {
     };
 
     const lieux = scenes.filter((sc) => sc.match && !sc.plans.some((p) => p && p.seuls)).map((sc) => ({ sc, coupes: coupes(sc.plans), ajouts: new Map(), n: 0 }));
-    const cible = DUREE_MIN + 60 + r() * 120;
+    const cible = e.film ? DUREE_FILM : DUREE_MIN + 30 + r() * 60;
     let reste = cible - dureeEpisode(e), k = 0;
-    while (reste > 0 && k < 60) {
+    while (reste > 0 && k < (e.film ? 600 : 60)) {
       // L'opposition en premier, puis chaque match à son tour.
       const L = lieux[k % lieux.length];
       const plans = sequence(L.sc);
+      const d = plans.reduce((t, p) => t + dureePlan(p, L.sc), 0);
+      if (!e.film && cible - reste + d > DUREE_MAX - 5) break;
       const coupe = L.coupes[L.n++ % L.coupes.length];
       if (!L.ajouts.has(coupe)) L.ajouts.set(coupe, []);
       L.ajouts.get(coupe).push(...plans);
-      reste -= plans.reduce((t, p) => t + dureePlan(p, L.sc), 0);
+      reste -= d;
       k++;
     }
     for (const L of lieux) {

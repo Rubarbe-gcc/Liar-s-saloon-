@@ -3,7 +3,7 @@
  * Même Piper et même modèle que SCEAU (scripts/voix-sceau/piper/, pas sur GitHub).
  *   node scripts/vestiaire-voix-piper.mjs              → toutes les répliques (remplace les fichiers)
  *   node scripts/vestiaire-voix-piper.mjs --manquantes → seulement celles qui n'ont pas de fichier
- *   node scripts/vestiaire-voix-piper.mjs --qui=isaac  → un seul personnage
+ *   node scripts/vestiaire-voix-piper.mjs --qui=noe  → un seul personnage
  * Sortie : public/games/grand-ecran/vestiaire/voix/<clé>.mp3 et liste.json (lu par le lecteur).
  * N'affiche que des nombres (rien de l'histoire).
  */
@@ -26,9 +26,8 @@ const val = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')
 
 /* Le casting : [voix du modèle (0-124), durée visée pour la phrase d'essai (4,5 = très vif, 8 = très lent)]. */
 const CASTING = {
-  recit: [80, 7], isaac: [90, 5.8], kenzo: [30, 5.3], adem: [13, 6.9], jonas: [63, 6.1], bilal: [105, 6.5],
-  tarnier: [56, 6.5], lucien: [5, 7.4], valcour: [36, 6], ferret: [0, 6.4], soren: [108, 6.2], gaspard: [65, 7.2],
-  vasseur: [27, 7], ancel: [64, 5.4], haddad: [28, 6.4], timeo: [7, 5.2], bensalem: [21, 5.3],
+  recit: [80, 7], noe: [90, 5.8], raphael: [108, 6.2], elio: [30, 5.3], octave: [36, 6.4], lhermitte: [27, 7],
+  malik: [63, 5.7], bastien: [105, 6.5], kassim: [64, 5.4], lestrade: [0, 6.4], kerval: [65, 7], desmarais: [5, 7.4], lou: [7, 5.2],
 };
 /* Les autres joueurs et les remplaçants : une voix tirée de leur clé, toujours la même. */
 const AUTRES = [6, 38, 84, 103, 116, 123, 10, 35];

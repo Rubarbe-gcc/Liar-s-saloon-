@@ -11,8 +11,9 @@ import { PERSOS, CLUBS, preterClubs } from '../../../shared/vestiaire/clubs.js';
 import { equipesDuMatch, LIEUX, connusJusqua } from '../../../shared/vestiaire/serie.js';
 import { choregraphie } from '../../../shared/vestiaire/chore.js';
 import { jeuFini, raccorder } from '../../../shared/vestiaire/raccord.js';
+import { crisDe } from '../../../shared/vestiaire/cris.js';
 import { visage } from './visage.js';
-import { preparerImages, imagePerso, imageDecor, detourer, prevoirImages } from './images.js';
+import { preparerImages, imagePerso, imageDecor, detourer, prevoirImages, insert } from './images.js';
 import { creerJoueurAnime } from './joueur-anime.js';
 import * as voix from './voix.js';
 import { jouerGenerique, jouerTheme } from './generique.js';
@@ -24,10 +25,13 @@ import * as son from '../../plein-stade/commun/son.js';
 
 preterClubs(EQUIPE);
 const JOUEURS = {};
+/** Les terrains de l'histoire → les stades 3D de PLEIN STADE (le Cercle de pierre, la cour du Fort, le grand stade du continent). */
+const STADE_3D = { cercle: 'toit', cour: 'halle', continent: 'chaudron' };
+const stade3d = (s) => STADE_3D[s] || s || 'halle';
 /** La tenue d'un personnage sur son portrait : le maillot de l'équipe de la saison s'il en est, sinon de son premier club. */
 function tenueDe(qui, nous) {
-  if (qui === 'tarnier') return '#3a3340';
-  if (qui === 'lucien' || qui === 'vasseur') return '#5a4a3a';
+  if (qui === 'lhermitte') return '#2a2f3a';
+  if (qui === 'desmarais' || qui === 'lou') return '#5a4a3a';
   const club = (CLUBS[nous]?.joueurs.some((j) => j.cle === qui) && CLUBS[nous]) || Object.values(CLUBS).find((c) => c.joueurs.some((j) => j.cle === qui));
   return club ? club.maillot.fond : '#5a4a3a';
 }
@@ -121,9 +125,10 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     <div class="vs-cine"></div>
     <div class="vs-classement cache"></div>
     <div class="vs-titre cache"></div>
+    <div class="vs-insert cache"></div>
     <div class="vs-lumiere"></div>
     <div class="vs-planche"></div>
-    <div class="vs-barre"><button class="vs-b" data-k="pause" aria-label="Pause">⏸</button><span class="vs-ep">${episode.bandeAnnonce ? echap(episode.titre) : `S${episode.s} · É${episode.n} · ${echap(episode.titre)}`}</span><button class="vs-b" data-k="prec" title="Scène précédente (←)">⏮</button><div class="vs-prog"><s></s><span class="vs-bulle cache"></span></div><button class="vs-b" data-k="suiv" title="Scène suivante (→)">⏭</button><span class="vs-num"></span><button class="vs-b" data-k="quitter" aria-label="Quitter">✕</button></div>
+    <div class="vs-barre"><button class="vs-b" data-k="pause" aria-label="Pause">⏸</button><span class="vs-ep">${episode.bandeAnnonce ? echap(episode.titre) : `S${episode.s} · É${episode.n} · ${echap(episode.titre)}`}</span><button class="vs-b" data-k="prec" title="Scène précédente (Maj + ←)">⏮</button><div class="vs-prog"><s></s><span class="vs-bulle cache"></span></div><button class="vs-b" data-k="suiv" title="Scène suivante (Maj + →)">⏭</button><span class="vs-num"></span><button class="vs-b" data-k="quitter" aria-label="Quitter">✕</button></div>
     <div class="vs-pause cache"><b>PAUSE</b><small>Touche pour reprendre</small></div>`;
   hote.appendChild(L);
   const $ = (c) => L.querySelector(c);
@@ -133,13 +138,17 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   // saut : la scène où l'on veut aller (⏮ ⏭, la barre, ← →) ; tout ce qui se joue s'arrête dès qu'il est posé.
   let saut = null, iPlan = 0, debutScene = performance.now(), gen = null, scenesFinies = false, musique = null;
   const coupe = () => fini || saut !== null;
+  // ← → : de petits pas. avance : le moment en cours (une réplique, une action) s'arrête ; navJeu : ±5 s dans le vrai jeu ;
+  // departPlan : la scène reprend à ce moment-là (après un retour en arrière).
+  let avance = false, navJeu = null, departPlan = 0, debutPlan = performance.now();
+  const fuite = () => coupe() || avance;
   const total = episode.scenes.length;
 
   /* ---- Le temps : pause et « passer » ---- */
   const attendre = (ms, { passable = true } = {}) => new Promise((res) => {
     let reste = ms, prec = performance.now();
     const tic = () => {
-      if (coupe()) { passer = null; return res('fin'); }
+      if (fuite()) { passer = null; return res('fin'); }
       const t = performance.now();
       if (!enPause) reste -= t - prec;
       prec = t;
@@ -163,8 +172,8 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     if (e.key === 'Escape') { arreter(false); return; }
     if (gen) { if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); gen.arreter(); } return; }
     if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (enPause) { enPause = false; $('.vs-pause').classList.add('cache'); } else if (passer) passer(); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); allerA(sceneCourante + 1); }
-    else if (e.key === 'ArrowLeft') { e.preventDefault(); precedente(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); if (e.shiftKey) allerA(sceneCourante + 1); else avancer(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); if (e.shiftKey) precedente(); else reculer(); }
     else if (e.key === 'p') { enPause = !enPause; $('.vs-pause').classList.toggle('cache', !enPause); }
   };
   addEventListener('keydown', clavier);
@@ -226,7 +235,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     const avant = ids.map((id) => EQUIPE[id]);
     ids.forEach((id, e) => { EQUIPE[id] = eqs[e]; });
     const kits = tenues(eqs[0], eqs[1]);
-    R = creerRendu($('.vs-3d'), { stade: sc.stade || 'halle', equipes: eqs, kits, qualite, joueur: creerJoueurAnime });
+    R = creerRendu($('.vs-3d'), { stade: stade3d(sc.stade), equipes: eqs, kits, qualite, joueur: creerJoueurAnime });
     const m = R ? creerMatch({ equipes: ids, graine: (episode.n * 977 + sceneCourante * 131) >>> 0, minutes: 90, controles: ['ia', 'ia'], niveaux: [2, 2], ...(entr ? { entrainement: { nous: 5, eux: 5, gardiens: [true, true], immobiles: false } } : {}) }) : null;
     ids.forEach((id, e) => { EQUIPE[id] = avant[e]; });
     if (!R) return null;
@@ -256,13 +265,14 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   }
 
   /* ---- Les cases ---- */
-  let nCases = 0, pageLieu = '', nousCourant = 'moineaux', avant = null;   // avant : la case d'avant (pour l'écran partagé)
+  let nCases = 0, pageLieu = '', nousCourant = 'grise', avant = null;   // avant : la case d'avant (pour l'écran partagé)
   function nouvellePage(lieu, surMatch) {
     planche.innerHTML = '';
     planche.className = `vs-planche ${surMatch ? 'sur-match' : 'plan'}`;
     nCases = 0; pageLieu = lieu;
   }
   async function jouerCase(c, lieu, surMatch) {
+    if (fuite()) return;
     const [qui, ex, texte, opts = ''] = c;
     const o = new Set(opts.split(' ').filter(Boolean));
     if (nCases >= 1 || pageLieu !== lieu) nouvellePage(lieu, surMatch);
@@ -305,7 +315,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       passer = () => { vite = true; };
       await new Promise((res) => {
         const tic = () => {
-          if (coupe()) return res();
+          if (fuite()) return res();
           if (!enPause) i += vite ? txt.length : 1.4;
           span.textContent = txt.slice(0, Math.floor(i));
           if (i >= txt.length) return res();
@@ -331,7 +341,8 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     const equipeDe = (cle) => S.effectifs.findIndex((l) => l.includes(cle));
     for (const [ip, p] of sc.plans.entries()) {
       if (coupe()) return;
-      iPlan++; progres();
+      iPlan++; progres(); avance = false; debutPlan = performance.now();
+      if (ip < departPlan) { if (p && p.score) { score = p.score; if (p.min) min = p.min; majTableau(S, sc, score, min); } continue; }
       if (Array.isArray(p)) { ambiance(S, 0.3, p[0]); await jouerCase(p, 'match', true); image = null; planche.innerHTML = ''; nCases = 0; continue; }
       if (await special(p)) continue;
       if ('flow' in p) { await flow(p.flow); continue; }
@@ -359,12 +370,19 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
 
   /** Du vrai jeu : l'ordinateur des deux côtés, la caméra télé. On coupe avant un but (le scénario décide des buts). */
   async function jouerJeu(S, secondes, equipe = -1) {
-    const m = S.m;
+    let m = S.m;
     if (m.phase !== 'jeu') { for (let k = 0; k < 600 && m.phase !== 'jeu'; k++) pas(m); }
     R.camera('tele', true);
     let acc = 0, t = 0, stop = false, av = null, camT = 0, suivi = false;
+    let copies = [], copieT = 0, criEnCours = false, prochainCri = 1.2 + Math.random() * 1.5;
     image = (dt) => {
       acc += dt; t += dt; camT += dt;
+      if (t >= copieT) { copies.push({ t, m: structuredClone(m) }); if (copies.length > 45) copies.shift(); copieT = t + 1; }
+      // Ça parle pendant le jeu : toutes les 2 à 5 s, selon ce qui se passe.
+      if (!criEnCours && !enPause && t >= prochainCri && t < secondes - 1.5) {
+        criEnCours = true;
+        crier(m).finally(() => { criEnCours = false; prochainCri = t + 2 + Math.random() * 3; });
+      }
       while (acc >= 1 / 60) {
         acc -= 1 / 60;
         av = instant(m);
@@ -386,9 +404,55 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       return { vue: v };
     };
     // Pas de coupure au milieu d'une occasion : on attend un moment calme, et que l'équipe de l'action suivante ait le ballon.
-    while (!jeuFini(m, t, secondes, equipe) && !stop && !coupe()) await attendre(100, { passable: false });
+    navJeu = (d) => {
+      if (d > 0) {
+        if (t + d > secondes + 6) return false;
+        for (let k = 0; k < d * 60 && (m.phase === 'jeu' || m.phase === 'engagement'); k++) pas(m);
+        t += d; copieT = t; av = null; voix.couper();
+        return true;
+      }
+      const c = [...copies].reverse().find((x) => x.t <= t + d);
+      if (!c) return false;
+      m = structuredClone(c.m); S.m = m; t = c.t; copies = copies.filter((x) => x.t < c.t); copieT = t; av = null; voix.couper();
+      return true;
+    };
+    while (!jeuFini(m, t, secondes, equipe) && !stop && !fuite()) await attendre(100, { passable: false });
+    navJeu = null;
+    // La phrase en cours finit avant l'action suivante.
+    while (criEnCours && !coupe()) await attendre(50, { passable: false });
     image = null;
     S.apresJeu = true;
+  }
+
+  /** Ce qui se dit pendant le vrai jeu : le défenseur collé au porteur le provoque et le porteur répond (ou pense),
+   *  un coéquipier démarqué demande le ballon, ou un défenseur donne une consigne. Les phrases : crisDe (cris.js). */
+  async function crier(m) {
+    const vivants = m.joueurs.filter((p) => !p.absent);
+    const b = m.ballon, por = b.porteur >= 0 ? m.joueurs[b.porteur] : null;
+    const ecart = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+    const hasard = (l) => l[Math.floor(Math.random() * l.length)];
+    const EX = { defi: 'serieux', reponse: 'sourire', appel: 'neutre', consigne: 'serieux', pensee: 'serieux' };
+    const dire = async (p, genre) => {
+      const k = cleDe(p.id), l = k && crisDe(k)[genre];
+      if (!l?.length || fuite()) return false;
+      await jouerCase([k, EX[genre], hasard(l)], 'match', true);
+      planche.innerHTML = ''; nCases = 0;
+      return true;
+    };
+    if (por && por.i > 0) {
+      const d = vivants.filter((q) => q.e !== por.e && q.i > 0).sort((x, y) => ecart(x, por) - ecart(y, por))[0];
+      if (d && ecart(d, por) < 3.5 && Math.random() < 0.75) {
+        if (Math.random() < 0.3 && (await dire(por, 'pensee'))) return;
+        if ((await dire(d, 'defi')) && !fuite()) await dire(por, 'reponse');
+        return;
+      }
+      const adv = vivants.filter((q) => q.e !== por.e);
+      const libres = vivants.filter((q) => q.e === por.e && q.id !== por.id && q.i > 0 && adv.every((o) => ecart(o, q) > 3));
+      if (libres.length && Math.random() < 0.7) { await dire(hasard(libres), 'appel'); return; }
+      if (adv.length) await dire(hasard(adv), 'consigne');
+      return;
+    }
+    if (vivants.length) await dire(hasard(vivants), 'consigne');
   }
 
   /** Une action mise en scène (avec l'arrêt sur image avant la frappe décisive). */
@@ -423,7 +487,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       camPrec = cam;
       return { vue: v, vitesse: ralenti > 0 ? 0.35 : 1 };
     };
-    while (t < ch.duree && !coupe()) {
+    while (t < ch.duree && !fuite()) {
       if (vision && t >= vision.t) {
         gel = true;
         await jouerVision(ch, vision, a.vision);
@@ -479,7 +543,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       zone.appendChild(ligne);
       requestAnimationFrame(() => ligne.classList.add('la'));
       if (k === phrases.length - 1) { lignes.classList.add('allumee'); BRUITS.ligne(); }
-      const t0 = performance.now(), dv = await voix.dire(audio(), cle, phrases[k]);
+      const t0 = performance.now(), dv = fuite() ? 0 : await voix.dire(audio(), cle, phrases[k]);
       await attendre(Math.max(900 + phrases[k].length * 45, dv * 1000 + 250 - (performance.now() - t0)));
     }
     if (!lignes.classList.contains('allumee')) { lignes.classList.add('allumee'); BRUITS.ligne(); await attendre(700); }
@@ -542,7 +606,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     let prec = 0;
     for (const [rang, cle, pts, out] of c.classement) {
       if (rang > prec + 1) lignes.push('<li class="vs-cl-saut">⋮</li>');
-      const j = JOUEURS[cle], moi = cle === 'isaac';
+      const j = JOUEURS[cle], moi = cle === 'noe';
       lignes.push(`<li class="${out ? 'out' : ''}${moi ? ' moi' : ''}"><b>${rang}</b><span>${echap(j?.nom || cle)}</span><small>${j?.club || ''}</small><i>${pts} ${echap(c.unite || 'pts')}</i>${out ? '<em>ÉLIMINÉ</em>' : ''}</li>`);
       prec = rang;
     }
@@ -595,7 +659,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   /** Une scène sur le terrain d'entraînement : on voit l'équipe s'entraîner en 3D, les dialogues se disent par-dessus. */
   async function jouerTerrain(sc) {
     L.classList.add('en-match');
-    const S = ouvrirStade({ ...sc, match: 'entrainement', stade: sc.stade || 'halle' }, true);
+    const S = ouvrirStade({ ...sc, match: 'entrainement', stade: sc.stade }, true);
     if (!S) { L.classList.remove('en-match'); for (const c of sc.plans) { if (coupe()) break; if (!(await special(c))) await jouerCase(c, 'terrain', false); } return; }
     // Pas de match qui sort de nulle part : seuls ceux qui parlent dans la scène sont sur le terrain, en cercle, le ballon posé à côté.
     const presents = [...new Set(sc.plans.filter(Array.isArray).map((p) => indexDe(p[0])).filter((i) => i >= 0))];
@@ -613,10 +677,11 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     };
     S.fige = true;
     ambiance(S, 1, null);
-    await attendre(1800);
+    if (!departPlan) await attendre(1800);
     for (const p of sc.plans) {
       if (coupe()) break;
-      iPlan++; progres();
+      iPlan++; progres(); avance = false; debutPlan = performance.now();
+      if (iPlan - 1 < departPlan) continue;
       if (await special(p)) continue;
       if (Array.isArray(p)) { ambiance(S, 0.45, p[0]); await jouerCase(p, 'terrain', true); planche.innerHTML = ''; nCases = 0; ambiance(S, 1, null); }
     }
@@ -626,6 +691,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   /** Les plans qui ne sont pas des cases : le Classement, un carton (bandes-annonces). */
   async function special(p) {
     if (p.classement) { await montrerClassement(p); return true; }
+    if ('plan' in p) { await jouerInsert(p); return true; }
     if (p.carton) {
       titre.innerHTML = `<small>${echap(p.carton[0])}</small>${echap(p.carton[1])}`;
       titre.classList.remove('cache'); BRUITS.choc();
@@ -634,6 +700,28 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       return true;
     }
     return false;
+  }
+
+  /** Un plan d'insert : la vidéo Sora ou l'image Midjourney du moment (si l'utilisateur l'a mise), plein cadre. Sinon, rien. */
+  async function jouerInsert(p) {
+    const f = insert(p.plan);
+    if (!f) return;
+    const box = $('.vs-insert');
+    box.classList.remove('cache');
+    if (f.video) {
+      box.innerHTML = `<video src="${f.video}" playsinline autoplay${son.estMuet() ? ' muted' : ''}></video>`;
+      const v = box.firstChild;
+      v.volume = 0.55;
+      let fin = false;
+      const t = setInterval(() => { if (enPause && !v.paused) v.pause(); else if (!enPause && v.paused && !fin) v.play().catch(() => {}); }, 120);
+      await Promise.race([new Promise((ok) => { v.onended = ok; v.onerror = ok; }), attendre(15000)]);
+      fin = true; clearInterval(t); v.pause();
+    } else {
+      box.innerHTML = `<img src="${f.image}" alt="">`;
+      await attendre((p.duree || 3.6) * 1000);
+    }
+    box.classList.add('cache');
+    box.innerHTML = '';
   }
 
   /* ---- Naviguer dans l'épisode (comme au Cinéma de SCEAU) : ⏮ ⏭, un clic sur la barre, ← → ---- */
@@ -656,6 +744,30 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     if (enPause) { enPause = false; $('.vs-pause').classList.add('cache'); }
     BRUITS.case();
   }
+  function allerPlan(n, p) {
+    if (fini || gen) return;
+    saut = { s: Math.max(0, Math.min(total, n)), p: Math.max(0, p) };
+    if (enPause) { enPause = false; $('.vs-pause').classList.add('cache'); }
+    BRUITS.case();
+  }
+  // → : 5 s plus loin dans le vrai jeu, sinon le moment suivant (la réplique, l'action d'après).
+  function avancer() {
+    if (fini || gen) return;
+    if (navJeu && navJeu(5)) { BRUITS.case(); return; }
+    avance = true;
+    voix.couper();
+    if (enPause) { enPause = false; $('.vs-pause').classList.add('cache'); }
+  }
+  // ← : 5 s en arrière dans le vrai jeu ; sinon au début du moment en cours (s'il a commencé depuis plus de 2,5 s), ou le moment d'avant.
+  function reculer() {
+    if (fini || gen) return;
+    if (navJeu && navJeu(-5)) { BRUITS.case(); return; }
+    const ici = Math.max(0, iPlan - 1);
+    if (performance.now() - debutPlan > 2500) allerPlan(sceneCourante, ici);
+    else if (ici > 0) allerPlan(sceneCourante, ici - 1);
+    else if (sceneCourante > 0) allerPlan(sceneCourante - 1, episode.scenes[sceneCourante - 1].plans.length - 1);
+    else allerPlan(0, 0);
+  }
   // ⏮ : au début de la scène si elle a commencé depuis plus de 3 s, sinon la scène d'avant.
   const precedente = () => allerA(performance.now() - debutScene > 3000 ? sceneCourante : sceneCourante - 1);
   const bulleNav = $('.vs-bulle');
@@ -670,6 +782,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   /** Tout remettre à zéro entre deux scènes (et quand on saute). */
   function nettoyer() {
     voix.couper();
+    avance = false; navJeu = null;
     fermerStade();
     planche.innerHTML = ''; planche.className = 'vs-planche'; nCases = 0; pageLieu = '';
     $('.vs-classement').classList.add('cache'); visionEl.classList.add('cache');
@@ -696,8 +809,9 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       sceneCourante = i; iPlan = 0; debutScene = performance.now(); progres();
       const sc = episode.scenes[i];
       // Les voix de la scène se chargent d'avance.
+      if (sc.effectifs && sc.plans.some((p) => p && p.jeu)) voix.prevoir(audio(), sc.effectifs.flat().flatMap((k) => Object.values(crisDe(k)).flat().map((t) => [k, t])));
       voix.prevoir(audio(), sc.plans.flatMap((p) => (Array.isArray(p) ? [[p[0], p[2]]] : [...(p.repliques || []).map((c) => [c[0], c[2]]), ...(p.vision || []).map((t) => [p.qui, t])])));
-      nousCourant = sc.nous || 'moineaux';
+      nousCourant = sc.nous || 'grise';
       effectifsCourants = sc.effectifs || (sc.match || sc.lieu === 'terrain' ? equipesDuMatch(sc.match ? sc : { ...sc, match: 'entrainement' }).map((k) => CLUBS[k].joueurs.map((j) => j.cle)) : null);
       if (sc.match) {
         L.classList.add('en-match');
@@ -707,12 +821,13 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       } else {
         for (const c of sc.plans) {
           if (coupe()) break;
-          iPlan++; progres();
+          iPlan++; progres(); avance = false; debutPlan = performance.now();
+          if (iPlan - 1 < departPlan) continue;
           if (!(await special(c))) await jouerCase(c, sc.lieu, false);
         }
       }
       nettoyer();
-      if (saut !== null) { i = saut; saut = null; } else i++;
+      if (saut !== null) { if (typeof saut === 'object') { i = saut.s; departPlan = saut.p; } else { i = saut; departPlan = 0; } saut = null; } else { i++; departPlan = 0; }
     }
     if (fini) return;
     sceneCourante = total; progres();

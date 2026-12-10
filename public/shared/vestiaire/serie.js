@@ -1,9 +1,10 @@
 /**
- * VESTIAIRE — la série : 3 saisons de 12 épisodes (saison1.js, saison2.js, saison3.js). Histoire, clubs et personnages inventés.
- * Le principe : des attaquants rivaux, un classement, des éliminés à chaque match ; l'égoïsme du buteur fait gagner.
+ * VESTIAIRE — la série : 2 saisons de 12 épisodes (saison1.js, saison2.js) et le film final (saison3.js, `film: true`).
+ * Le Fort du Ressac : 99 attaquants sur un rocher coupé du monde par la marée, onze numéros par aile, le Tableau.
+ * Histoire, clubs et personnages inventés.
  *
  * Les sorties (comme les Carnets de Côme) : la saison 1 entière le 9 décembre 2026,
- * puis un épisode chaque vendredi à partir du 11 décembre 2026 (saison 2, puis saison 3).
+ * puis un épisode chaque vendredi à partir du 11 décembre 2026 (saison 2, puis le film).
  *
  * Un épisode = des scènes. Une scène est soit une planche de manga ({ lieu, plans }), soit un match ({ match, stade, plans }).
  * Une case : [qui, expression, texte, options]
@@ -27,7 +28,8 @@ import { equipesDuMatch } from './clubs.js';
 import { etoffer } from './etoffer.js';
 
 export const LIEUX = {
-  vestiaire: 'Le vestiaire', terrain: 'Le terrain', rue: 'La rue', tribune: 'Les tribunes', nuit: 'La nuit', gare: 'La gare', bureau: 'Le bureau',
+  chaussee: 'La chaussée', phare: 'Le Phare', cercle: 'Le Cercle', cour: 'La cour du Fort', tableau: 'Le Tableau', dortoir: 'Les casemates',
+  refectoire: 'Le réfectoire', vestiaire: 'Le vestiaire', nuit: 'La nuit', tribune: 'Le stade', bateau: 'Le bateau', hotel: 'L’hôtel', plage: 'La plage', terrain: 'Le terrain',
 };
 
 export const SORTIE_S1 = '2026-12-09';
@@ -80,10 +82,10 @@ export function bandeAnnonce(s) {
   const pris = [0, 2, 4, 6].map((k) => repliques[Math.min(repliques.length - 1, Math.floor((k / 8) * repliques.length))]).filter(Boolean);
   const scenes = [
     { lieu: 'nuit', nous: S.nous, plans: [{ carton: ['PROCHAINEMENT', 'VESTIAIRE'] }, ...pris.slice(0, 2)] },
-    ...actions.map((a) => ({ ...a, plans: [...a.plans, { carton: [`SAISON ${s}`, S.titre.toUpperCase()] }] })),
-    { lieu: 'vestiaire', nous: S.nous, plans: [...pris.slice(2), { carton: [`SAISON ${s} · ${S.titre.toUpperCase()}`, `Le ${dateFr(debutSaison(s))}`] }] },
+    ...actions.map((a) => ({ ...a, plans: [...a.plans, { carton: [S.film ? 'LE FILM' : `SAISON ${s}`, S.titre.toUpperCase()] }] })),
+    { lieu: 'vestiaire', nous: S.nous, plans: [...pris.slice(2), { carton: [`${S.film ? 'LE FILM' : `SAISON ${s}`} · ${S.titre.toUpperCase()}`, `Le ${dateFr(debutSaison(s))}`] }] },
   ];
-  return { s, n: 0, id: s * 100, titre: `Bande-annonce de la saison ${s}`, bandeAnnonce: true, date: plusJours(debutSaison(s), -7), scenes };
+  return { s, n: 0, id: s * 100, titre: S.film ? 'Bande-annonce du film' : `Bande-annonce de la saison ${s}`, bandeAnnonce: true, date: plusJours(debutSaison(s), -7), scenes };
 }
 
 /**

@@ -1,6 +1,6 @@
 /**
  * VESTIAIRE — la chorégraphie des actions de match (déterministe, sans le moteur du foot).
- * Une action du scénario ({ a: 'but', qui: 'isaac', passeur: 'adem', dribble: ['ferret'], frappe: 'lucarne', issue: 'but' })
+ * Une action du scénario ({ a: 'but', qui: 'noe', passeur: 'octave', dribble: ['toure'], frappe: 'lucarne', issue: 'but' })
  * devient une suite de segments : où va chaque joueur, ce que fait le ballon, ce qui se passe (tir, but, arrêt…)
  * et le plan de caméra conseillé. `etat(t)` donne la vue du match à l'instant t, dans le format du rendu 3D
  * de PLEIN STADE ({ joueurs, ballon, humeurs, heros }).

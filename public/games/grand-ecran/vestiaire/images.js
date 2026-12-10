@@ -1,13 +1,18 @@
 /**
  * VESTIAIRE — les images d'anime (faites par l'utilisateur avec une IA d'images), dans vestiaire/images/.
  * liste.json = la liste des fichiers (écrite par scripts/vestiaire-images.mjs).
- * Noms : <perso>-<expression>.png|jpg|webp (ex. isaac-ego.png) et decor-<lieu>.jpg (ex. decor-vestiaire.jpg).
+ * Noms : <perso>-<expression>.png|jpg|webp (ex. noe-ego.png) et decor-<lieu>.jpg (ex. decor-vestiaire.jpg).
  * Un personnage sur fond vert uni est détouré à la volée (fond vert → transparent).
  * Sans image, le lecteur garde les visages dessinés en SVG.
+ * Les plans d'insert ({ plan: 'e101-chaussee' } dans l'histoire) : la vidéo vestiaire/videos/e101-chaussee.mp4 (faite avec Sora),
+ * sinon l'image vestiaire/images/plan-e101-chaussee.jpg (Midjourney ou Flux), sinon rien (le plan est sauté).
+ * Les prompts : node scripts/vestiaire-prompts.mjs → docs/vestiaire-prompts.md.
  */
 
 const DOSSIER = new URL('./images/', import.meta.url);
+const DOSSIER_VIDEOS = new URL('./videos/', import.meta.url);
 let liste = null;            // nom sans extension → nom du fichier
+let videos = null;
 let lue = null;
 const detoures = new Map();  // url → Promise<string|null> (image détourée, en data URL)
 
@@ -18,6 +23,10 @@ export function preparerImages() {
     lue = fetch(new URL('liste.json', DOSSIER)).then((r) => (r.ok ? r.json() : [])).then((l) => {
       for (const f of l) liste.set(f.replace(/\.(png|jpe?g|webp)$/i, ''), f);
     }).catch(() => {});
+    videos = new Map();
+    lue = Promise.all([lue, fetch(new URL('liste.json', DOSSIER_VIDEOS)).then((r) => (r.ok ? r.json() : [])).then((l) => {
+      for (const f of l) videos.set(f.replace(/\.(mp4|webm)$/i, ''), f);
+    }).catch(() => {})]);
   }
   return lue;
 }
@@ -31,6 +40,13 @@ const PROCHE = { ego: ['serieux', 'crie'], crie: ['serieux', 'choc'], choc: ['cr
 export function imagePerso(cle, ex = 'neutre') {
   for (const e of [ex, ...(PROCHE[ex] || []), 'neutre']) { const u = url(`${cle}-${e}`); if (u) return u; }
   return null;
+}
+
+/** Un plan d'insert : { video } ou { image }, ou null s'il n'y a ni l'une ni l'autre. */
+export function insert(nom) {
+  if (videos?.has(nom)) return { video: new URL(videos.get(nom), DOSSIER_VIDEOS).href };
+  const i = url(`plan-${nom}`);
+  return i ? { image: i } : null;
 }
 
 /** L'image du décor d'un lieu, ou null. */

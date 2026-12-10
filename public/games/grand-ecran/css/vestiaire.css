@@ -471,3 +471,9 @@
 .vs-3d::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: #fff; opacity: 0; }
 .vs-3d.coupe::before { animation: vs-coupe .34s ease-out; }
 @keyframes vs-coupe { 0% { opacity: .95; } 100% { opacity: 0; } }
+
+/* Les plans d'insert (vidéos Sora, images Midjourney/Flux) : plein cadre, sous les sous-titres. */
+.vs-insert { position: absolute; inset: 0; z-index: 3; background: #000; overflow: hidden; }
+.vs-insert video, .vs-insert img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vs-insert img { animation: vs-zoom 4s ease-out both; }
+@keyframes vs-zoom { from { transform: scale(1.12) translate(1.5%, 1%); } to { transform: scale(1) translate(0, 0); } }

@@ -2,6 +2,7 @@
  * VESTIAIRE — les voix : une réplique = un MP3 (games/grand-ecran/vestiaire/voix/<clé>.mp3), fait par scripts/vestiaire-voix-piper.mjs.
  * La clé vient de celui qui parle et du texte : si le texte change, la voix sera refaite.
  */
+import { crisDe, joueursDuJeu } from './cris.js';
 
 /** La clé d'une réplique (qui : clé de PERSOS, '' pour le narrateur). */
 export function cleVoix(qui, texte) {
@@ -15,7 +16,7 @@ export function cleVoix(qui, texte) {
 /** Le texte tel qu'il se dit (une pensée perd ses parenthèses). */
 export const texteDit = (t) => t.replace(/^\((.*)\)$/s, '$1').trim();
 
-/** Toutes les répliques à enregistrer (sans doublon) : cases, face-à-face, monologues de la vision. */
+/** Toutes les répliques à enregistrer (sans doublon) : cases, face-à-face, monologues de la vision, cris pendant le jeu. */
 export function repliques(episodes) {
   const vu = new Map();
   const ajouter = (qui, texte) => {
@@ -29,5 +30,6 @@ export function repliques(episodes) {
     for (const c of p?.repliques || []) ajouter(c[0], c[2]);
     if (p?.vision) for (const ph of p.vision) ajouter(p.qui, ph);
   }
+  for (const k of joueursDuJeu(episodes)) for (const l of Object.values(crisDe(k))) for (const t of l) ajouter(k, t);
   return [...vu.values()];
 }

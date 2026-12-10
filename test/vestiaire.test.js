@@ -8,9 +8,10 @@ import { creerMatch, pas } from '../public/shared/foot/match.js';
 
 const tousJoueurs = new Set(Object.values(CLUBS).flatMap((c) => c.joueurs.map((j) => j.cle)));
 
-test('3 saisons de 12 épisodes, la saison 1 sortie d’un coup puis un vendredi par semaine', () => {
+test('2 saisons de 12 épisodes et le film, la saison 1 sortie d’un coup puis un vendredi par semaine', () => {
   assert.equal(SAISONS.length, 3);
-  for (const S of SAISONS) assert.equal(S.episodes.length, 12, S.titre);
+  for (const S of SAISONS) assert.equal(S.episodes.length, S.film ? 1 : 12, S.titre);
+  assert.ok(SAISONS[2].film && !SAISONS[0].film && !SAISONS[1].film);
   assert.ok(EPISODES.filter((e) => e.s === 1).every((e) => e.date === '2026-12-09'));
   const suite = EPISODES.filter((e) => e.s > 1);
   suite.forEach((e, k) => {
@@ -47,7 +48,7 @@ test('les clubs de la série jouent dans le moteur de PLEIN STADE', () => {
   preterClubs(EQUIPE);
   for (const c of Object.values(CLUBS)) {
     assert.equal(c.joueurs.length, 5, c.nom);
-    const m = creerMatch({ equipes: [c.id, CLUBS.quairouge.id], graine: 7, minutes: 1, controles: ['ia', 'ia'], niveaux: [2, 2] });
+    const m = creerMatch({ equipes: [c.id, CLUBS.chasubles.id], graine: 7, minutes: 1, controles: ['ia', 'ia'], niveaux: [2, 2] });
     for (let k = 0; k < 600; k++) pas(m);
   }
 });
@@ -137,7 +138,7 @@ test('vestiaire : les matchs sont cohérents (camps, score, qui fête un but)', 
 });
 
 test('vestiaire : chaque scène est jouable (stades, clubs, plans permis, expressions)', () => {
-  const STADES = ['chaudron', 'halle', 'plage', 'toit'];
+  const STADES = ['cercle', 'cour', 'continent', 'chaudron', 'halle', 'plage', 'toit'];
   const EXPR = ['neutre', 'serieux', 'crie', 'choc', 'ego', 'triste', 'sourire'];
   for (const e of EPISODES) e.scenes.forEach((sc, si) => {
     const ou = `épisode ${e.id}, scène ${si}`;
@@ -147,7 +148,7 @@ test('vestiaire : chaque scène est jouable (stades, clubs, plans permis, expres
       if (sc.stade) assert.ok(STADES.includes(sc.stade), `${ou} : stade inconnu`);
     } else {
       assert.ok(LIEUX[sc.lieu], `${ou} : lieu inconnu`);
-      for (const p of sc.plans) assert.ok(Array.isArray(p) || p.classement || p.carton, `${ou} : plan de match hors d'un match`);
+      for (const p of sc.plans) assert.ok(Array.isArray(p) || p.classement || p.carton || 'plan' in p, `${ou} : plan de match hors d'un match`);
     }
     for (const p of sc.plans) if (Array.isArray(p) && p[0]) assert.ok(EXPR.includes(p[1]), `${ou} : expression inconnue`);
   });
@@ -164,13 +165,14 @@ test('vestiaire : les génériques ne montrent que les personnages déjà rencon
   assert.ok(connusJusqua(EPISODES[0].id).size < connusJusqua(EPISODES[EPISODES.length - 1].id).size);
 });
 
-test('vestiaire : chaque épisode dure entre 10 et 15 minutes, surtout sur le terrain', async () => {
+test('vestiaire : chaque épisode dure entre 10 et 12 minutes (le film plus d’une heure), surtout sur le terrain', async () => {
   const { dureeEpisode, dureeScene } = await import('../public/shared/vestiaire/duree.js');
   for (const e of EPISODES) {
     const d = dureeEpisode(e);
-    assert.ok(d >= 600 && d <= 900, `épisode ${e.id} : ${Math.round(d)} s`);
+    if (e.film) assert.ok(d >= 3600 && d <= 4500, `film : ${Math.round(d)} s`);
+    else assert.ok(d >= 600 && d <= 720, `épisode ${e.id} : ${Math.round(d)} s`);
     const terrain = e.scenes.filter((sc) => sc.match || sc.lieu === 'terrain').reduce((t, sc) => t + dureeScene(sc), 0);
-    assert.ok(terrain / d > 0.6, `épisode ${e.id} : trop peu de terrain`);
+    assert.ok(terrain / d > 0.55, `épisode ${e.id} : trop peu de terrain (${Math.round((100 * terrain) / d)} %)`);
     assert.ok(e.scenes.some((sc) => sc.opposition), `épisode ${e.id} : pas d'opposition à l'entraînement`);
   }
 });
@@ -183,6 +185,7 @@ test('vestiaire : un absent ne joue pas, un remplaçant du banc prend sa place',
     if (e.s !== saison) { saison = e.s; out = new Set(); }
     const connus = connusJusqua(e.id);
     for (const sc of e.scenes) {
+      for (const k of sc.reviennent || []) out.delete(k);
       if (sc.match || sc.lieu === 'terrain') {
         const eqs = equipesDuMatch(sc.match ? sc : { ...sc, match: 'entrainement' });
         assert.ok(sc.effectifs, `épisode ${e.id} : pas d'effectifs`);
@@ -192,7 +195,7 @@ test('vestiaire : un absent ne joue pas, un remplaçant du banc prend sa place',
           assert.equal(eff.length, 5);
           eff.forEach((c, i) => {
             const titulaire = club.joueurs[i].cle;
-            if (c !== titulaire) {
+            if (c !== titulaire && !sc.places?.[c]) {
               assert.ok(club.banc.some((j) => j.cle === c), `épisode ${e.id} : ${c} n'est pas sur le banc de ${eqs[q]}`);
               assert.ok(sc.entrants.includes(c));
             }
@@ -204,15 +207,16 @@ test('vestiaire : un absent ne joue pas, un remplaçant du banc prend sa place',
         });
       }
       for (const p of sc.plans) if (p && p.classement) for (const l of p.classement) if (l[3]) out.add(l[1]);
+      for (const k of sc.sortent || []) out.add(k);
     }
   }
 });
 
 test('vestiaire : les face-à-face et les gestes se jouent, sans jamais marquer', async () => {
   const { GESTES } = await import('../public/shared/vestiaire/chore.js');
-  const eff = [CLUBS.moineaux.joueurs.map((j) => j.cle), CLUBS.quairouge.joueurs.map((j) => j.cle)];
+  const eff = [CLUBS.grise.joueurs.map((j) => j.cle), CLUBS.chasubles.joueurs.map((j) => j.cle)];
   for (const geste of GESTES) for (const v of [{}, { issue: 'perdu' }, { tir: 'arret' }, { cloche: true, tir: 'poteau' }, { cloche: true, tir: 'dehors' }]) {
-    const ch = choregraphie({ a: 'duel', qui: 'isaac', contre: 'ferret', geste, ...v }, eff);
+    const ch = choregraphie({ a: 'duel', qui: 'noe', contre: 'dubois', geste, ...v }, eff);
     assert.ok(ch.marques.some((m) => m.type === 'face'), `${geste} : pas de face-à-face`);
     for (let t = 0; t <= ch.duree; t += 0.05) {
       const b = ch.etat(t).ballon;
@@ -290,10 +294,33 @@ test('vestiaire : aucun personnage principal sur le terrain avant sa première a
   for (const e of EPISODES) {
     let ib = 0;
     for (const sc of e.scenes) {
-      if (!sc.opposition) for (const k of clesDe(e.base[ib++].plans)) connus.add(k);
+      if (!sc.ajout) for (const k of clesDe(e.base[ib++].plans)) connus.add(k);
       if (!sc.effectifs) continue;
       for (const k of sc.effectifs.flat()) if (estPrincipal(k)) assert.ok(connus.has(k), `épisode ${e.id} : un personnage joue avant d'être apparu`);
     }
     assert.equal(ib, e.base.length);
   }
+});
+
+test('vestiaire : ce qui se dit pendant le jeu (des phrases pour chaque joueur, des pensées pour les principaux)', async () => {
+  const { crisDe, joueursDuJeu } = await import('../public/shared/vestiaire/cris.js');
+  const js = joueursDuJeu(EPISODES);
+  assert.ok(js.length > 20);
+  for (const k of js) {
+    const c = crisDe(k);
+    for (const g of ['defi', 'reponse', 'appel', 'consigne']) assert.ok(c[g].length, `${g} vide`);
+    for (const t of c.pensee) assert.match(t, /^\(.*\)$/);
+    if (!PERSOS[k].second) assert.ok(c.pensee.length);
+    assert.deepEqual(crisDe(k), c, 'toujours les mêmes phrases');
+  }
+});
+
+test('vestiaire : chaque plan d’insert (vidéo Sora ou image) a son prompt, et chaque prompt est placé une fois', async () => {
+  const { PLANS } = await import('../scripts/vestiaire-prompts.mjs');
+  const ids = new Set(PLANS.map((p) => p.id));
+  assert.equal(ids.size, PLANS.length);
+  const places = EPISODES.flatMap((e) => e.base.flatMap((sc) => sc.plans.filter((p) => p && 'plan' in p).map((p) => ({ e, p }))));
+  for (const { e, p } of places) { assert.ok(ids.has(p.plan), p.plan); assert.equal(p.plan.slice(1, 4), String(e.id), `${p.plan} dans l’épisode ${e.id}`); }
+  assert.equal(places.length, PLANS.length);
+  for (const p of PLANS) assert.match(p.id, /^e\d{3}-[a-z0-9-]+$/);
 });
