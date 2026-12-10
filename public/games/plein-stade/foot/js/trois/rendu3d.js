@@ -104,6 +104,8 @@ export function creerRendu(hote, o) {
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.5, 700);
+  /** La focale : 34° d'habitude ; plus large pour les plans d'anime collés aux joueurs (VESTIAIRE). */
+  const focale = (f) => { if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); } };
   const stade = creerStade(scene, o.stade, { qualite: q, equipes: o.equipes, kits: o.kits });
 
   // Les joueurs.
@@ -438,9 +440,10 @@ export function creerRendu(hote, o) {
     },
     /** Secoue la caméra (les impacts des cinématiques). */
     secouer(f = 0.25) { cam.secousse = Math.max(cam.secousse, f); },
-    camera(mode, saut = false) { if (cam.mode !== mode) { cam.mode = mode; cam.saut = saut; } },
+    camera(mode, saut = false) { focale(34); if (cam.mode !== mode) { cam.mode = mode; cam.saut = saut; } },
     /** Une cinématique : la caméra en (x, y, z) du moteur, qui regarde (x, y, z) ; saut : sans glisser. */
-    cadrer(pos, vise, saut = false) {
+    cadrer(pos, vise, saut = false, fov = 34) {
+      focale(fov);
       cam.libre = { pos: new THREE.Vector3(pos[0], pos[2], -pos[1]), vise: new THREE.Vector3(vise[0], vise[2], -vise[1]) };
       if (cam.mode !== 'libre' || saut) cam.saut = saut;
       cam.mode = 'libre';

@@ -454,3 +454,11 @@
   background: radial-gradient(ellipse 70% 65% at 50% 45%, transparent 50%, rgba(255, 255, 255, .5) 100%), linear-gradient(rgba(255, 255, 255, .18), transparent 30%, transparent 72%, rgba(255, 255, 255, .42)); }
 .vs-lecteur.en-match canvas { filter: saturate(1.18) contrast(1.06) brightness(1.04); }
 .vs-lecteur.en-match.vision .vs-lumiere, .vs-lecteur.en-match.flow .vs-lumiere { opacity: .35; }
+
+/* Le face-à-face en plein match : le temps s'arrête, le bord de l'image s'assombrit, les couleurs se tendent. */
+.vs-lecteur.face .vs-3d canvas { filter: contrast(1.12) saturate(1.25); }
+.vs-lecteur.face .vs-3d::after { content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, transparent 42%, rgba(0, 0, 0, .55) 100%),
+    repeating-linear-gradient(115deg, transparent 0 46px, rgba(255, 255, 255, .05) 46px 48px);
+  animation: vs-face-in .3s ease-out; }
+@keyframes vs-face-in { from { opacity: 0; transform: scale(1.08); } to { opacity: 1; transform: none; } }

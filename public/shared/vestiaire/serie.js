@@ -23,6 +23,8 @@
 import { SAISON1 } from './saison1.js';
 import { SAISON2 } from './saison2.js';
 import { SAISON3 } from './saison3.js';
+import { equipesDuMatch } from './clubs.js';
+import { etoffer } from './etoffer.js';
 
 export const LIEUX = {
   vestiaire: 'Le vestiaire', terrain: 'Le terrain', rue: 'La rue', tribune: 'Les tribunes', nuit: 'La nuit', gare: 'La gare', bureau: 'Le bureau',
@@ -44,9 +46,11 @@ for (const S of SAISONS) {
     EPISODES.push({ ...e, s: S.n, n: k + 1, id: S.n * 100 + k + 1, date, scenes: e.scenes.map((sc) => ({ nous: S.nous, ...sc })) });
   });
 }
+// Les remplaçants, l'opposition, les face-à-face : 10 à 15 minutes par épisode (etoffer.js ; l'histoire écrite reste dans e.base).
+etoffer(EPISODES);
 
 /** Les deux clubs d'un match (clés de CLUBS). */
-export const equipesDuMatch = (sc) => sc.equipes || [sc.nous || 'moineaux', sc.match === 'entrainement' ? (sc.contre || 'quairouge') : sc.match];
+export { equipesDuMatch };
 
 /** L'épisode est-il sorti à cette date (AAAA-MM-JJ) ? */
 export const episodeDispo = (e, jour) => e.date <= jour;
@@ -69,7 +73,7 @@ export function bandeAnnonce(s) {
   const S = SAISONS[s - 1];
   const eps = EPISODES.filter((e) => e.s === s && e.n <= 3);
   const repliques = [], actions = [];
-  for (const e of eps) for (const sc of e.scenes) for (const p of sc.plans) {
+  for (const e of eps) for (const sc of e.base) for (const p of sc.plans) {
     if (Array.isArray(p) && e.n <= 2 && !/^\(/.test(p[2]) && p[2].length <= 70 && !(p[3] || '').includes('sfx')) repliques.push(p);
     else if (p && p.a && sc.match && !actions.length) actions.push({ ...sc, plans: [{ ...p, vision: undefined }] });
   }
@@ -102,7 +106,7 @@ export function classementVivant(vus) {
 export function connusJusqua(id) {
   const connus = new Set();
   for (const e of EPISODES) {
-    for (const sc of e.scenes) for (const p of sc.plans) {
+    for (const sc of e.base) for (const p of sc.plans) {
       if (Array.isArray(p) && p[0]) connus.add(p[0]);
       else if (p && p.a) for (const c of [p.qui, p.passeur, p.par, p.gardien, ...(p.dribble || [])]) if (c) connus.add(c);
     }

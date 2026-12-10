@@ -30,8 +30,8 @@ test('chaque case, chaque classement et chaque action ne parle que de personnage
     assert.ok(sc.match, `${ou} : action hors match`);
     const eqs = equipesDuMatch(sc);
     for (const k of eqs) assert.ok(CLUBS[k], `${ou} : club ${k}`);
-    const eff = eqs.map((k) => CLUBS[k].joueurs.map((j) => j.cle));
-    for (const cle of [p.qui, p.passeur, p.par, p.gardien, ...(p.dribble || []), ...(p.seuls || [])].filter(Boolean)) {
+    const eff = sc.effectifs || eqs.map((k) => CLUBS[k].joueurs.map((j) => j.cle));
+    for (const cle of [p.qui, p.passeur, p.par, p.gardien, p.contre, ...(p.dribble || []), ...(p.seuls || [])].filter(Boolean)) {
       assert.ok(eff[0].includes(cle) || eff[1].includes(cle), `${ou} : ${cle} n’est pas dans ${eqs}`);
     }
     if (p.frappe) assert.ok(FRAPPES.includes(p.frappe), `${ou} : frappe ${p.frappe}`);
@@ -98,7 +98,7 @@ test('vestiaire : les matchs sont cohérents (camps, score, qui fête un but)', 
   preterClubs(EQUIPE);
   for (const e of EPISODES) e.scenes.forEach((sc, si) => {
     if (!sc.match) return;
-    const eff = equipesDuMatch(sc).map((k) => CLUBS[k].joueurs.map((j) => j.cle));
+    const eff = sc.effectifs || equipesDuMatch(sc).map((k) => CLUBS[k].joueurs.map((j) => j.cle));
     const eq = (c) => (eff[0].includes(c) ? 0 : eff[1].includes(c) ? 1 : -1);
     let score = [0, 0], but = null;
     sc.plans.forEach((p, pi) => {
@@ -158,8 +158,75 @@ test('vestiaire : les génériques ne montrent que les personnages déjà rencon
   for (const e of EPISODES) {
     const c = connusJusqua(e.id);
     for (const k of avant) assert.ok(c.has(k), 'on n’oublie personne');
-    for (const sc of e.scenes) for (const p of sc.plans) if (Array.isArray(p) && p[0]) assert.ok(c.has(p[0]));
+    for (const sc of e.base) for (const p of sc.plans) if (Array.isArray(p) && p[0]) assert.ok(c.has(p[0]));
     avant = c;
   }
   assert.ok(connusJusqua(EPISODES[0].id).size < connusJusqua(EPISODES[EPISODES.length - 1].id).size);
+});
+
+test('vestiaire : chaque épisode dure entre 10 et 15 minutes, surtout sur le terrain', async () => {
+  const { dureeEpisode, dureeScene } = await import('../public/shared/vestiaire/duree.js');
+  for (const e of EPISODES) {
+    const d = dureeEpisode(e);
+    assert.ok(d >= 600 && d <= 900, `épisode ${e.id} : ${Math.round(d)} s`);
+    const terrain = e.scenes.filter((sc) => sc.match || sc.lieu === 'terrain').reduce((t, sc) => t + dureeScene(sc), 0);
+    assert.ok(terrain / d > 0.6, `épisode ${e.id} : trop peu de terrain`);
+    assert.ok(e.scenes.some((sc) => sc.opposition), `épisode ${e.id} : pas d'opposition à l'entraînement`);
+  }
+});
+
+test('vestiaire : un absent ne joue pas, un remplaçant du banc prend sa place', async () => {
+  const { estPrincipal } = await import('../public/shared/vestiaire/clubs.js');
+  const { clesDe } = await import('../public/shared/vestiaire/etoffer.js');
+  let saison = 0, out = new Set();
+  for (const e of EPISODES) {
+    if (e.s !== saison) { saison = e.s; out = new Set(); }
+    const connus = connusJusqua(e.id);
+    for (const sc of e.scenes) {
+      if (sc.match || sc.lieu === 'terrain') {
+        const eqs = equipesDuMatch(sc.match ? sc : { ...sc, match: 'entrainement' });
+        assert.ok(sc.effectifs, `épisode ${e.id} : pas d'effectifs`);
+        const dans = clesDe((e.base.find((b) => b.plans === sc.plans || b.plans.every((p) => sc.plans.includes(p))) || { plans: [] }).plans);
+        sc.effectifs.forEach((eff, q) => {
+          const club = CLUBS[eqs[q]];
+          assert.equal(eff.length, 5);
+          eff.forEach((c, i) => {
+            const titulaire = club.joueurs[i].cle;
+            if (c !== titulaire) {
+              assert.ok(club.banc.some((j) => j.cle === c), `épisode ${e.id} : ${c} n'est pas sur le banc de ${eqs[q]}`);
+              assert.ok(sc.entrants.includes(c));
+            }
+            if (estPrincipal(c) && !dans.has(c)) {
+              assert.ok(connus.has(c), `épisode ${e.id} : un personnage joue avant d'arriver dans l'histoire`);
+              assert.ok(!out.has(c), `épisode ${e.id} : un éliminé joue encore`);
+            }
+          });
+        });
+      }
+      for (const p of sc.plans) if (p && p.classement) for (const l of p.classement) if (l[3]) out.add(l[1]);
+    }
+  }
+});
+
+test('vestiaire : les face-à-face et les gestes se jouent, sans jamais marquer', async () => {
+  const { GESTES } = await import('../public/shared/vestiaire/chore.js');
+  const eff = [CLUBS.moineaux.joueurs.map((j) => j.cle), CLUBS.quairouge.joueurs.map((j) => j.cle)];
+  for (const geste of GESTES) for (const v of [{}, { issue: 'perdu' }, { tir: 'arret' }, { cloche: true, tir: 'poteau' }, { cloche: true, tir: 'dehors' }]) {
+    const ch = choregraphie({ a: 'duel', qui: 'isaac', contre: 'ferret', geste, ...v }, eff);
+    assert.ok(ch.marques.some((m) => m.type === 'face'), `${geste} : pas de face-à-face`);
+    for (let t = 0; t <= ch.duree; t += 0.05) {
+      const b = ch.etat(t).ballon;
+      assert.ok(Number.isFinite(b.x + b.y + b.z), `${geste} : ballon`);
+      assert.ok(!(Math.abs(b.x) > 20.2 && Math.abs(b.y) < 1.5 && b.z < 2), `${geste} ${JSON.stringify(v)} : le ballon entre dans le but`);
+    }
+  }
+  // Ce qu'on ajoute ne change jamais le score : autant de buts qu'écrits dans l'histoire.
+  const buts = (scenes) => scenes.flatMap((sc) => sc.plans).filter((p) => p && p.a && p.issue === 'but').length;
+  for (const e of EPISODES) {
+    assert.equal(buts(e.scenes), buts(e.base), `épisode ${e.id} : un but ajouté`);
+    for (const sc of e.scenes) for (const p of sc.plans) if (p && p.a === 'duel') {
+      assert.ok(GESTES.includes(p.geste), `épisode ${e.id} : geste ${p.geste}`);
+      for (const c of p.repliques || []) assert.ok([p.qui, p.contre].includes(c[0]), `épisode ${e.id} : un troisième parle dans un face-à-face`);
+    }
+  }
 });

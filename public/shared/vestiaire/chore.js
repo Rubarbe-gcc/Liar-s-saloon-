@@ -9,9 +9,11 @@
  * quand c'est l'équipe 1 qui attaque. Terrain : x de −20 à 20, y de −10 à 10, buts de 3 m sur 2 m.
  */
 
-export const ACTIONS = ['but', 'perte', 'course'];
+export const ACTIONS = ['but', 'perte', 'course', 'duel'];
+/** Les gestes du face-à-face (action 'duel'). */
+export const GESTES = ['crochet', 'sombrero', 'petitpont', 'roulette', 'elastico', 'arc', 'talonnade', 'passement', 'grandpont', 'feinte', 'aveugle'];
 export const FRAPPES = ['puissante', 'lucarne', 'enroulee', 'pointe', 'lob', 'volee', 'loin'];
-export const ISSUES = ['but', 'arret', 'poteau', 'dehors', 'contre'];
+export const ISSUES = ['but', 'arret', 'poteau', 'dehors', 'contre', 'perdu'];
 
 const lerp = (a, b, u) => a + (b - a) * u;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
@@ -90,6 +92,116 @@ export function choregraphie(a, effectifs) {
     seg({ d: 0.45, mv: { [qui]: [9.6, s * 1.3], [par]: [9.9, s * 1.1] }, ballon: { porte: qui }, etats: { [par]: { etat: 'tacle' } }, ev: [{ type: 'tacle', joueur: par, reussi: true }], cam: 'face' });
     seg({ d: 0.9, mv: { [qui]: [10.2, s * 0.8], [par]: [10.5, s * 0.6] }, ballon: { vol: [7.5, -s * 2.5, 0], h: 0 }, etats: { [qui]: { etat: 'sol' }, [par]: { etat: 'tacle' } }, cam: 'face', lisse: true });
     seg({ d: 1.2, ballon: { pose: [7.5, -s * 2.5, 0] }, etats: { [qui]: { etat: 'sol' } }, hum: { [qui]: 'decu' }, cam: 'reaction' });
+  } else if (a.a === 'duel') {
+    // ---- Le face-à-face : l'attaquant (qui) et son défenseur (contre) s'arrêtent à deux mètres ; on se parle (marque « face »),
+    // puis le geste technique de l'attaquant (son arme) : il passe… ou se fait prendre le ballon (issue 'perdu'). Jamais de but.
+    const def = id(a.contre);
+    roles.add(def);
+    const geste = a.geste || 'crochet';
+    const perdu = a.issue === 'perdu';
+    let q = [7.4, s * 2];
+    fin[def] = [14, s * 1.2];
+    // Les autres restent à l'écart du couloir du duel : ni dans le champ, ni devant la caméra.
+    const ECART = [[[-14, 0], [-1, -s * 5.5], [3, -s * 7.5], [-5, -s * 3], [-3, s * 6.5]], [[19.2, 0], [15.5, -s * 5], [12.5, -s * 7.5], [17, s * 6.8], [6, -s * 6.5]]];
+    for (let k = 0; k < 10; k++) if (!roles.has(k)) fin[k] = [...ECART[Math.floor(k / 5) === eAtt ? 0 : 1][k % 5]];
+    if (a.cloche) {
+      // Le ballon tombe du ciel (une passe en cloche) : l'amorti, le ballon meurt sur le pied.
+      const pas = a.passeur ? id(a.passeur) : eAtt * 5 + (qui % 5 === 2 ? 3 : 2);
+      roles.add(pas);
+      fin[pas] = [-7, -s * 3]; fin[qui] = [4.6, s * 2.8];
+      balle = { x: -6.55, y: -s * 3, z: 0 };
+      seg({ fige: true, d: 1.35, mv: { [qui]: q, [def]: [12.8, s * 1.4], [pas]: [-6, -s * 2.6] }, ballon: { vol: [q[0] + 0.4, q[1], 0.35], h: 4.4, par: pas }, ev: [{ type: 'passe' }], cam: 'cloche' });
+      seg({ fige: true, d: 0.5, mv: { [qui]: [q[0] + 0.25, q[1]] }, ballon: { pose: [q[0] + 0.62, q[1], 0] }, etats: { [qui]: { geste: 'amorti' } }, ev: [{ type: 'geste', nom: 'amorti' }], cam: 'face', lisse: true });
+      q = [q[0] + 0.25, q[1]];
+    } else {
+      fin[qui] = [3.5, s * 2.5]; balle = { x: 3.95, y: s * 2.5, z: 0 };
+      seg({ fige: true, d: 1.15, mv: { [qui]: q, [def]: [12.8, s * 1.4] }, ballon: { porte: qui }, cam: 'suivi' });
+    }
+    // Ils marchent l'un vers l'autre, puis plus rien ne bouge.
+    const D = [11.4, s * 1.75];
+    seg({ fige: true, d: 0.9, mv: { [qui]: [9.3, s * 1.8], [def]: D }, ballon: { porte: qui }, cam: 'duel', lisse: true });
+    q = [9.3, s * 1.8];
+    marques.push({ t: segs.reduce((t, x) => t + x.d, 0), type: 'face', qui, contre: def });
+    seg({ fige: true, d: 0.5, mv: { [qui]: [9.45, s * 1.8] }, ballon: { porte: qui }, cam: 'duel' });
+    q = [9.45, s * 1.8];
+    const geste1 = { type: 'geste', nom: geste };
+    const loin = [D[0] + 4.6, s * 0.6];
+    if (perdu) {
+      // Il tente… le défenseur a tout lu : il glisse, le ballon file en touche.
+      seg({ fige: true, d: 0.3, mv: { [qui]: [q[0] + 0.5, q[1] + s * 0.5] }, ballon: { porte: qui }, etats: { [qui]: { geste: geste === 'arc' ? 'arc' : 'amorti' } }, ev: [geste1], cam: 'duel' });
+      seg({ fige: true, d: 0.45, mv: { [def]: [q[0] + 1, q[1] + s * 0.4] }, ballon: { vol: [q[0] - 1, q[1] + s * 4.5, 0], h: 0.3 }, etats: { [def]: { etat: 'tacle' } }, ev: [{ type: 'tacle', joueur: def, reussi: true }], cam: 'face' });
+      seg({ fige: true, d: 1.3, ballon: { pose: [q[0] - 1, q[1] + s * 4.5, 0] }, etats: { [qui]: { etat: 'sol' } }, hum: { [qui]: 'decu', [def]: 'joie' }, cam: 'reaction', lisse: true });
+    } else {
+      const [dx, dy] = D;
+      if (geste === 'sombrero') {
+        // Le ballon passe par-dessus sa tête, l'attaquant le contourne et le récupère derrière.
+        seg({ fige: true, d: 0.62, mv: { [qui]: [dx - 0.2, dy + s * 1.1] }, ballon: { vol: [dx + 1.6, dy - s * 0.1, 0], h: 2.1 }, etats: { [qui]: { geste: 'arc' } }, ev: [geste1], cam: 'duel' });
+        seg({ fige: true, d: 0.42, mv: { [qui]: [dx + 1.3, dy] }, ballon: { pose: [dx + 1.6, dy - s * 0.1, 0] }, cam: 'suivi' });
+      } else if (geste === 'petitpont') {
+        // Entre ses jambes.
+        seg({ fige: true, d: 0.36, mv: { [qui]: [dx - 0.1, dy + s * 1.1] }, ballon: { vol: [dx + 1.5, dy, 0], h: 0 }, ev: [geste1], cam: 'duel' });
+        seg({ fige: true, d: 0.42, mv: { [qui]: [dx + 1.2, dy] }, ballon: { pose: [dx + 1.5, dy, 0] }, cam: 'suivi' });
+      } else if (geste === 'roulette') {
+        // Un tour complet sur le ballon ; le défenseur plonge dans le vide.
+        seg({ fige: true, d: 0.6, mv: { [qui]: [dx, dy + s * 1.2], [def]: [dx - 0.5, dy - s * 0.2] }, ballon: { porte: qui }, etats: { [qui]: { spin: 1 }, [def]: { etat: 'tacle' } }, ev: [geste1], cam: 'duel' });
+        seg({ fige: true, d: 0.3, mv: { [qui]: [dx + 1.2, dy + s * 0.6] }, ballon: { porte: qui }, etats: { [def]: { etat: 'sol' } }, cam: 'suivi' });
+      } else if (geste === 'elastico') {
+        // Il montre l'extérieur, revient à l'intérieur d'un coup de fouet : le défenseur part du mauvais côté et tombe.
+        seg({ fige: true, d: 0.2, mv: { [qui]: [q[0] + 0.25, q[1] - s * 0.45], [def]: [dx, dy - s * 0.7] }, ballon: { porte: qui }, ev: [geste1], cam: 'duel' });
+        seg({ fige: true, d: 0.24, mv: { [qui]: [dx - 0.3, dy + s * 1.15] }, ballon: { porte: qui }, etats: { [def]: { etat: 'sol' } }, cam: 'duel' });
+        seg({ fige: true, d: 0.3, mv: { [qui]: [dx + 1.1, dy + s * 0.8] }, ballon: { porte: qui }, etats: { [def]: { etat: 'sol' } }, cam: 'suivi' });
+      } else if (geste === 'arc') {
+        // L'arc-en-ciel : le talon fouette le ballon dans son dos, par-dessus les deux têtes.
+        seg({ fige: true, d: 0.32, mv: { [qui]: [q[0] + 0.35, q[1]] }, ballon: { porte: qui }, etats: { [qui]: { geste: 'arc' } }, ev: [geste1], cam: 'duel' });
+        seg({ fige: true, d: 0.7, mv: { [qui]: [dx + 0.3, dy + s * 0.95] }, ballon: { vol: [dx + 2.2, dy, 0], h: 2.5 }, cam: 'duel' });
+        seg({ fige: true, d: 0.35, mv: { [qui]: [dx + 1.9, dy + s * 0.2] }, ballon: { pose: [dx + 2.2, dy, 0] }, cam: 'suivi' });
+      } else if (geste === 'talonnade') {
+        // Il tourne le dos, une talonnade dans la course du défenseur, et il file de l'autre côté.
+        seg({ fige: true, d: 0.34, mv: { [qui]: [q[0] + 0.6, q[1]] }, ballon: { vol: [dx + 1.2, dy - s * 1.4, 0], h: 0.25 }, etats: { [qui]: { spin: 0.5 } }, ev: [geste1], cam: 'duel' });
+        seg({ fige: true, d: 0.5, mv: { [qui]: [dx + 1, dy - s * 1.3] }, ballon: { pose: [dx + 1.2, dy - s * 1.4, 0] }, cam: 'suivi' });
+      } else if (geste === 'passement') {
+        // Les jambes passent au-dessus du ballon, trois fois ; le défenseur suit… de moins en moins.
+        for (let k = 0; k < 3; k++) seg({ fige: true, d: 0.2, mv: { [qui]: [q[0] + 0.15 * (k + 1), q[1] + s * (k % 2 ? 0.35 : -0.35)], [def]: [dx, dy + s * (k % 2 ? 0.25 : -0.25)] }, ballon: { porte: qui }, etats: { [qui]: { geste: 'amorti' } }, ev: k ? [] : [geste1], cam: 'duel' });
+        seg({ fige: true, d: 0.42, mv: { [qui]: [dx + 0.6, dy + s * 1.15] }, ballon: { porte: qui }, cam: 'suivi' });
+      } else if (geste === 'grandpont') {
+        // Il pousse le ballon d'un côté, passe de l'autre, et gagne la course.
+        seg({ fige: true, d: 0.34, mv: { [qui]: [dx - 0.2, dy + s * 1.8] }, ballon: { vol: [dx + 4, dy - s * 1.4, 0], h: 0.1 }, ev: [geste1], cam: 'duel' });
+        seg({ fige: true, d: 0.62, mv: { [qui]: [dx + 3.6, dy - s * 1.2], [def]: [dx + 1.6, dy - s * 0.6] }, ballon: { pose: [dx + 4, dy - s * 1.4, 0] }, cam: 'suivi' });
+      } else if (geste === 'feinte') {
+        // Il arme la frappe ; le défenseur se jette pour contrer… dans le vide.
+        seg({ fige: true, d: 0.32, mv: { [def]: [dx - 1.1, dy - s * 0.1] }, ballon: { porte: qui }, etats: { [qui]: { geste: 'arme' }, [def]: { etat: 'tacle' } }, ev: [geste1], cam: 'duel' });
+        seg({ fige: true, d: 0.34, mv: { [qui]: [dx - 0.5, dy + s * 1.3] }, ballon: { porte: qui }, etats: { [def]: { etat: 'sol' } }, cam: 'suivi' });
+      } else if (geste === 'aveugle') {
+        // La passe sans regarder : le ballon passe à côté du défenseur, droit dans la course d'un coéquipier.
+        const cop = eAtt * 5 + (qui % 5 === 4 ? 3 : 4);
+        roles.add(cop);
+        seg({ fige: true, d: 0.55, mv: { [cop]: [dx + 3.4, -s * 2.4] }, ballon: { vol: [dx + 3.6, -s * 2.4, 0], h: 0, par: qui }, ev: [geste1, { type: 'passe' }], cam: 'duel' });
+        seg({ fige: true, d: 0.9, mv: { [cop]: [dx + 6.4, -s * 1.6] }, ballon: { porte: cop }, cam: 'suivi', lisse: true });
+      } else {
+        // Le crochet.
+        seg({ fige: true, d: 0.36, mv: { [qui]: [dx - 0.4, dy + s * 1.4], [def]: [dx - 0.4, dy - s * 0.2] }, ballon: { porte: qui }, etats: { [def]: { etat: 'tacle' } }, ev: [geste1], cam: 'duel' });
+        seg({ fige: true, d: 0.3, mv: { [qui]: [dx + 0.8, dy + s * 0.9] }, ballon: { porte: qui }, etats: { [def]: { etat: 'sol' } }, cam: 'suivi' });
+      }
+      if (geste !== 'aveugle') {
+        const gardien = eDef * 5;
+        roles.add(gardien);
+        if (a.tir) {
+          // Il file au but et frappe : arrêt, poteau ou à côté (le scénario décide des buts, pas les face-à-face).
+          const p0 = fin[qui];
+          const pt = [Math.min(16, p0[0] + 2.4), clamp(p0[1] * 0.6, -4, 4)];
+          seg({ fige: true, d: 0.55, mv: { [qui]: pt }, ballon: { porte: qui }, cam: 'derriere' });
+          const cy = pt[1] > 0 ? -1 : 1;
+          const vise = a.tir === 'dehors' ? [20.3, cy * 2.3, 1.3] : a.tir === 'poteau' ? [20.1, cy * 1.5, 1] : [20.1, cy * 0.9, 1.1];
+          seg({ fige: true, d: 0.42, mv: { [gardien]: [19.25, cy * 0.85] }, ballon: { vol: vise, h: 0.2, par: qui }, etats: { [gardien]: { etat: 'plonge', vyPlonge: cy * 0.9, haut: true } }, ev: [{ type: 'tir', puissance: 0.9 }], cam: 'derriere' });
+          if (a.tir === 'arret') seg({ fige: true, d: 0.8, ballon: { vol: [16.5, cy * 5, 0], h: 1.3 }, etats: { [gardien]: { etat: 'sol' } }, ev: [{ type: 'arret' }], cam: 'but', lisse: true });
+          else if (a.tir === 'poteau') seg({ fige: true, d: 0.8, ballon: { vol: [15.5, cy * 4, 0], h: 1 }, etats: { [gardien]: { etat: 'sol' } }, ev: [{ type: 'poteau' }], cam: 'but', lisse: true });
+          else seg({ fige: true, d: 0.7, ballon: { vol: [23.5, cy * 3, 0.4], h: 0.3 }, etats: { [gardien]: { etat: 'sol' } }, cam: 'but', lisse: true });
+          seg({ fige: true, d: 0.9, hum: { [qui]: 'decu' }, cam: 'reaction' });
+        } else {
+          seg({ fige: true, d: 1.0, mv: { [qui]: [Math.min(16.5, fin[qui][0] + 3.6), clamp(fin[qui][1] * 0.5, -5, 5)] }, ballon: { porte: qui }, hum: { [def]: 'decu' }, cam: 'suivi', lisse: true });
+        }
+      }
+    }
   } else {
     // ---- Le but (ou l'occasion) ----
     const passeur = a.passeur ? id(a.passeur) : -1;
@@ -218,13 +330,13 @@ export function choregraphie(a, effectifs) {
       const v = Math.hypot(vx, vy);
       let dx = vx / (v || 1), dy = vy / (v || 1);
       if (v < 0.5) { const ex = b.x - p[0], ey = b.y - p[1], n = Math.hypot(ex, ey) || 1; dx = ex / n; dy = ey / n; }
-      const st = x.etats?.[k] || {};
+      const st = x.etats?.[k] || {}, u = clamp((tt - x.t0) / x.d, 0, 1);
       const frappe = x.ballon?.par === k ? Math.max(0, 12 - (tt - x.t0) * 60) : 0;
       joueurs.push({
         x: p[0] * sens, y: p[1], vx: vx * sens, vy, dx: dx * sens, dy,
         etat: st.etat || 'normal', vyPlonge: st.vyPlonge || 0, haut: !!st.haut, frappe,
-        spin: st.spin ? clamp((tt - x.t0) / x.d, 0, 1) * st.spin : 0, gesteType: st.spin ? 1 : 0, geste: st.spin ? 1 : 0, roul: 0,
-        charge: 0, volee: 0, absent: absents.has(k),
+        spin: st.spin ? u * st.spin : 0, gesteType: st.geste === 'arc' ? 2 : st.spin ? 1 : 0, geste: st.geste === 'arc' ? 22 - u * 12 : st.spin ? 1 : 0, roul: st.spin ? u : 0,
+        charge: st.geste === 'amorti' || st.geste === 'arme' ? Math.sin(u * Math.PI) : 0, volee: 0, absent: absents.has(k),
       });
     }
     const humeurs = new Array(10).fill(null);
@@ -236,5 +348,5 @@ export function choregraphie(a, effectifs) {
     };
   }
 
-  return { duree, segs, marques, etat, sens, qui, eAtt, camA: (tt) => segA(clamp(tt, 0, duree)).cam || 'tele' };
+  return { duree, segs, marques, etat, sens, qui, eAtt, contre: a.a === 'duel' ? id(a.contre) : -1, camA: (tt) => segA(clamp(tt, 0, duree)).cam || 'tele' };
 }

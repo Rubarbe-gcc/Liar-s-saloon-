@@ -68,16 +68,35 @@ const BRUITS = {
 };
 
 /* ---------------- Les caméras des actions ---------------- */
+/* Les plans d'anime : au ras du sol, collés aux joueurs, grand-angle, le ballon énorme au premier plan.
+   [position, visée, focale] dans le repère du moteur (x, y, hauteur). */
 function plan(cam, v, ch) {
   const s = ch.sens, b = v.ballon;
   const p = v.joueurs[ch.qui] || { x: b.x, y: b.y };
+  const cote = p.y > 0 ? 1 : -1;
+  const borne = (x) => Math.max(-19.5, Math.min(19.5, x));
   switch (cam) {
-    case 'suivi': return [[b.x - s * 7, b.y + 6.5, 3.6], [b.x + s * 3, b.y, 0.7]];
-    case 'face': return [[p.x + s * 5.5, p.y + 1.8, 1.7], [p.x, p.y, 1.1]];
-    case 'derriere': return [[p.x - s * 4, p.y + (p.y > 0 ? 1.2 : -1.2), 2], [s * 20, p.y * 0.2, 1]];
-    case 'but': return [[s * 25, b.y * 0.4 + 2.4, 2.3], [b.x - s * 2, b.y, 0.9]];
-    case 'celebration': return [[p.x - s * 6.5, p.y + (p.y > 0 ? -5 : 5), 3.4], [p.x, p.y, 1.2]];
-    case 'reaction': return [[p.x - s * 6.5, p.y - 5.5, 3.2], [p.x, p.y, 1.1]];
+    // La course : la caméra file devant le ballon, au ras de la pelouse, les joueurs arrivent sur nous.
+    case 'tele': case 'course': return [[borne(b.x + s * 6), b.y + cote * 1.6, 0.8], [b.x, b.y, 1.38], 52];
+    // Le suivi : de côté et un peu derrière, bas, le ballon au premier plan.
+    case 'suivi': return [[borne(b.x - s * 3.4), b.y + cote * 2.6, 0.9], [b.x + s * 2.5, b.y, 0.85], 50];
+    // Le duel de face : contre-plongée sur le joueur.
+    case 'face': return [[p.x + s * 3.3, p.y + cote * 1.2, 0.8], [p.x, p.y, 1.25], 46];
+    // La frappe : derrière le ballon, collé au sol, le but au fond.
+    case 'derriere': return [[p.x - s * 1.9, p.y + cote * 0.7, 0.45], [s * 20, p.y * 0.25, 1.3], 58];
+    case 'but': return [[s * 24.5, b.y * 0.4 + 2, 1.2], [b.x - s * 2, b.y, 0.9], 44];
+    case 'cloche': return [[p.x - s * 2.8, p.y + cote * 2.6, 0.5], [(b.x + p.x) / 2, (b.y + p.y) / 2, Math.max(1.3, b.z * 0.75)], 58];
+    case 'duel': {
+      // De côté, les deux joueurs face à face.
+      const o = v.joueurs[ch.contre] || p, mx = (p.x + o.x) / 2, my = (p.y + o.y) / 2;
+      let dx = o.x - p.x, dy = o.y - p.y;
+      const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
+      const sg = (my > 0 ? -1 : 1) * (Math.sign(dx) || 1);
+      const rec = Math.max(3.8, n * 0.95 + 1.6);
+      return [[mx - dy * rec * sg, my + dx * rec * sg, 1.05], [mx, my, 1.25], 44];
+    }
+    case 'celebration': return [[p.x - s * 3.6, p.y - cote * 2.6, 0.9], [p.x, p.y, 1.5], 46];
+    case 'reaction': return [[p.x - s * 3.4, p.y - cote * 2.8, 1.1], [p.x, p.y, 1.3], 44];
     default: return null;
   }
 }
@@ -196,17 +215,22 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
 
   function ouvrirStade(sc, entr = false) {
     fermerStade();
-    const ids = equipesDuMatch(sc).map((k) => CLUBS[k].id);
-    const eqs = ids.map((id) => EQUIPE[id]);
+    const cles = equipesDuMatch(sc), ids = cles.map((k) => CLUBS[k].id);
+    // Les absents laissent leur place aux remplaçants (sc.effectifs, etoffer.js) : le moteur et le rendu prennent l'équipe du jour.
+    const effectifs = sc.effectifs || cles.map((k) => CLUBS[k].joueurs.map((j) => j.cle));
+    const eqs = cles.map((k, e) => { const c = CLUBS[k]; return { ...c, joueurs: effectifs[e].map((cle) => [...c.joueurs, ...c.banc].find((j) => j.cle === cle)) }; });
+    const avant = ids.map((id) => EQUIPE[id]);
+    ids.forEach((id, e) => { EQUIPE[id] = eqs[e]; });
     const kits = tenues(eqs[0], eqs[1]);
     R = creerRendu($('.vs-3d'), { stade: sc.stade || 'halle', equipes: eqs, kits, qualite, joueur: creerJoueurAnime });
+    const m = R ? creerMatch({ equipes: ids, graine: (episode.n * 977 + sceneCourante * 131) >>> 0, minutes: 4, controles: ['ia', 'ia'], niveaux: [2, 2], ...(entr ? { entrainement: { nous: 5, eux: 5, gardiens: [true, true], immobiles: false } } : {}) }) : null;
+    ids.forEach((id, e) => { EQUIPE[id] = avant[e]; });
     if (!R) return null;
-    const m = creerMatch({ equipes: ids, graine: (episode.n * 977 + sceneCourante * 131) >>> 0, minutes: 4, controles: ['ia', 'ia'], niveaux: [2, 2], ...(entr ? { entrainement: { nous: 5, eux: 5, gardiens: [true, true], immobiles: false } } : {}) });
     for (let k = 0; k < 400; k++) pas(m);
     vueCourante = { ...m, actifs: [-1, -1], humeurs: null, heros: -1, tab: false };
     R.camera('tele', true);
     son.public_(entr ? 0.05 : 0.45);
-    return { ids, eqs, kits, m, fige: false, orbite: entr ? Math.random() * 6 : null, effectifs: equipesDuMatch(sc).map((k) => CLUBS[k].joueurs.map((j) => j.cle)) };
+    return { ids, eqs, kits, m, fige: false, orbite: entr ? Math.random() * 6 : null, effectifs };
   }
   function fermerStade() {
     clearInterval(coeur); coeur = 0; L.classList.remove('flow');
@@ -289,7 +313,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
 
   /* ---- Un match ---- */
   async function jouerMatch(sc) {
-    const S = ouvrirStade(sc);
+    const S = ouvrirStade(sc, !!sc.opposition);
     if (!S) { for (const p of sc.plans) if (Array.isArray(p)) await jouerCase(p, 'terrain', false); return; }
     // Un duel ou un exercice (actions avec `seuls`) : seuls ses joueurs sont sur le terrain, pas de vrai match autour.
     const duel = sc.plans.find((p) => p && p.a && p.seuls);
@@ -336,11 +360,12 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       }
       const v = lisser(m, av, Math.min(1, acc * 60));
       // La caméra change de place toutes les 4 à 5 s : la vue télé, puis au ras du ballon, derrière celui qui attaque.
-      if (camT > (suivi ? 3.8 : 5)) { camT = 0; suivi = !suivi; if (!suivi) R.camera('tele', true); }
+      if (camT > (suivi ? 4.5 : 2.8)) { camT = 0; suivi = !suivi; if (!suivi) R.camera('tele', true); }
       if (suivi) {
         const b = v.ballon, por = m.ballon.porteur;
         const sn = por >= 0 ? m.equipes[m.joueurs[por].e].sens : (m.ballon.vx >= 0 ? 1 : -1);
-        R.cadrer([Math.max(-26, Math.min(26, b.x - sn * 8)), b.y + 5.5, 3.2], [b.x + sn * 3, b.y * 0.8, 0.8], camT < 0.02);
+        const cote = b.y > 0 ? -1 : 1;
+        R.cadrer([Math.max(-25, Math.min(25, b.x - sn * 4)), b.y + cote * 3.2, 1], [b.x + sn * 3, b.y * 0.85, 0.9], camT < 0.02, 50);
       }
       return { vue: v };
     };
@@ -355,6 +380,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     const cleTireur = joueurCle(ch);
     if (a.vision || cleTireur === auraFlow?.cle) aura = auraDe(cleTireur) || aura;
     let t = 0, camPrec = '', vision = a.vision ? ch.marques.find((x) => x.type === 'vision') : null;
+    let face = a.repliques?.length ? ch.marques.find((x) => x.type === 'face') : null;
     const evs = ch.marques.filter((x) => x.type !== 'vision');
     let iev = 0, gel = false, ralenti = 0;
     image = (dt) => {
@@ -371,9 +397,10 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
         else if (ev.type === 'poteau') son.poteau();
         else if (ev.type === 'tacle') son.tacle();
       }
+      if (camForce) { R.cadrer(camForce[0], camForce[1], camForce[3], camForce[2]); camForce[3] = false; camPrec = ''; return { vue: v, vitesse: 1 }; }
       const cam = ch.camA(t);
-      if (cam === 'tele') { if (camPrec !== 'tele') R.camera('tele', true); }
-      else { const pl = plan(cam, v, ch); if (pl) R.cadrer(pl[0], pl[1], cam !== camPrec); }
+      const pl = plan(cam, v, ch);
+      if (pl) R.cadrer(pl[0], pl[1], cam !== camPrec, pl[2]); else if (camPrec !== cam) R.camera('tele', true);
       camPrec = cam;
       return { vue: v, vitesse: ralenti > 0 ? 0.35 : 1 };
     };
@@ -382,6 +409,11 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
         gel = true;
         await jouerVision(ch, vision, a.vision);
         vision = null; gel = false; ralenti = 0.9;
+      }
+      if (face && t >= face.t) {
+        gel = true;
+        await jouerFace(ch, face, a.repliques);
+        face = null; gel = false;
       }
       await attendre(50, { passable: false });
     }
@@ -431,8 +463,30 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     lignes.classList.remove('allumee');
     lignes.innerHTML = '';
   }
+  /** Le face-à-face : tout s'arrête, la caméra passe par-dessus l'épaule de l'un, puis de l'autre, à chaque réplique. */
+  let camForce = null;   // [position, visée, focale, coupe franche ?] : impose la caméra à jouerAction
+  async function jouerFace(ch, face, repliques) {
+    L.classList.add('face');
+    BRUITS.choc();
+    const v = ch.etat(face.t);
+    const qui = { [joueurCle(ch)]: ch.qui, [cleDe(ch.contre)]: ch.contre };
+    for (const c of repliques) {
+      if (coupe()) break;
+      const k = qui[c[0]] ?? ch.qui, o = k === ch.qui ? ch.contre : ch.qui;
+      const p = v.joueurs[k], q = v.joueurs[o];
+      let dx = q.x - p.x, dy = q.y - p.y;
+      const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n;
+      // Derrière l'épaule de celui qui écoute : on voit le visage de celui qui parle.
+      camForce = [[q.x + dx * 1.2 - dy * 0.75, q.y + dy * 1.2 + dx * 0.75, 1.85], [p.x, p.y, 1.65], 34, true];
+      await jouerCase(c, 'match', true);
+      planche.innerHTML = ''; nCases = 0;
+    }
+    camForce = null;
+    L.classList.remove('face');
+  }
   // Retrouver la clé du tireur (pour son visage).
   let effectifsCourants = null;
+  const cleDe = (i) => effectifsCourants?.[Math.floor(i / 5)]?.[i % 5];
   const joueurCle = (ch) => { const e = Math.floor(ch.qui / 5); return effectifsCourants?.[e]?.[ch.qui % 5]; };
 
   /* ---- Le Flow : le stade se tait, le cœur bat, l'image prend la couleur du joueur ---- */
@@ -502,7 +556,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
         const n = Math.hypot(dx, dy);
         if (n < 0.01) { dx = -Math.sign(p.x) || 1; dy = 0; } else { dx /= n; dy /= n; }
         const cote = 1.3 + Math.sin(tc * 0.35) * 0.5, rec = 4.8 - Math.min(0.8, tc * 0.1);
-        R.cadrer([p.x + dx * rec - dy * cote, p.y + dy * rec + dx * cote, 1.6], [p.x, p.y, 1.15], premier);
+        R.cadrer([p.x + dx * rec - dy * cote, p.y + dy * rec + dx * cote, 1.75], [p.x, p.y, 1.35], premier);
       } else if (S.orbite !== null) {
         const b = v.ballon, a = tc * 0.09 + S.orbite;
         R.cadrer([Math.cos(a) * 8.5, Math.sin(a) * 8.5, 3.4], [0, 0, 1], premier);
@@ -615,7 +669,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       sceneCourante = i; iPlan = 0; debutScene = performance.now(); progres();
       const sc = episode.scenes[i];
       nousCourant = sc.nous || 'moineaux';
-      effectifsCourants = sc.match || sc.lieu === 'terrain' ? equipesDuMatch(sc.match ? sc : { ...sc, match: 'entrainement' }).map((k) => CLUBS[k].joueurs.map((j) => j.cle)) : null;
+      effectifsCourants = sc.effectifs || (sc.match || sc.lieu === 'terrain' ? equipesDuMatch(sc.match ? sc : { ...sc, match: 'entrainement' }).map((k) => CLUBS[k].joueurs.map((j) => j.cle)) : null);
       if (sc.match) {
         L.classList.add('en-match');
         await jouerMatch(sc);

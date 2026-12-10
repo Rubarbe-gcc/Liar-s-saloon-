@@ -176,8 +176,66 @@ export const PERSOS = {
   bensalem: { nom: 'Ryad Bensalem', role: 'la flèche des Comètes', peau: '#c9946a', cheveux: '#1d1d1d', coiffure: 'court', yeux: 'vif', accent: '#18a7d9' },
 };
 
+/**
+ * Le banc : trois remplaçants par club. Quand un joueur n'est pas là (pas encore arrivé dans l'histoire, éliminé, ou cité dans `absents`
+ * d'une scène), c'est un remplaçant qui joue à sa place : il est ravi, c'est sa chance de compter et de grimper au classement (etoffer.js).
+ */
+export const BANC = {
+  moineaux: [['loris', 'Loris Danjou', 12], ['nael', 'Naël Ferrier', 14], ['malo', 'Malo Treguer', 17]],
+  quairouge: [['dorian', 'Dorian Mallet', 12], ['sekou', 'Sékou Bah', 15], ['yanis', 'Yanis Roche', 19]],
+  cometes: [['elias', 'Elias Vidal', 13], ['rayan', 'Rayan Achour', 16], ['tom', 'Tom Leclerc', 18]],
+  hautmont: [['aurele', 'Aurèle Dupin', 12], ['ismael', 'Ismaël Tazi', 14], ['basile', 'Basile Royer', 21]],
+  toursgrises: [['mathis', 'Mathis Grand', 13], ['kylian', 'Kylian Morin', 15], ['enzo', 'Enzo Faure', 20]],
+  saintgravier: [['amine', 'Amine Lahlou', 12], ['hugo', 'Hugo Marchal', 16], ['noe', 'Noé Bertrand', 22]],
+  montardent: [['cyprien', 'Cyprien Lacroix', 12], ['wassim', 'Wassim Haddi', 17], ['jules', 'Jules Pruvost', 19]],
+  rivehaute: [['marius', 'Marius Deloche', 13], ['ilan', 'Ilan Kessler', 15], ['sacha', 'Sacha Pereira', 18]],
+  portlumiere: [['gael', 'Gaël Le Bihan', 12], ['yann', 'Yann Cornec', 14], ['erwan', 'Erwan Guivarc’h', 20]],
+  abysse: [['lenny', 'Lenny Marchetti', 13], ['zakaria', 'Zakaria Ouali', 16], ['oscar', 'Oscar Vallet', 19]],
+  tonnerre: [['axel', 'Axel Brunel', 12], ['mehdi', 'Mehdi Saïdi', 15], ['victor', 'Victor Gaillot', 21]],
+  cendre: [['milo', 'Milo Arnaud', 12], ['samy', 'Samy Benhamou', 14], ['louka', 'Louka Fabre', 18]],
+  revenants: [['ange', 'Ange Moretti', 13], ['idriss', 'Idriss Camara', 16], ['paul', 'Paul Germain', 20]],
+};
+
+/** Les armes : le talent qui définit un joueur, celui qu'on voit dans ses actions (les dribbleurs font des gestes fous). */
+export const ARMES = {
+  dribble: 'le dribble', frappe: 'la frappe', vitesse: 'la vitesse', passe: 'la passe', vision: 'la Ligne',
+  volee: 'la volée', miroir: 'le miroir', defense: 'le mur', gardien: 'les réflexes',
+};
+const ARME_DE = { isaac: 'vision', kenzo: 'frappe', adem: 'passe', jonas: 'defense', bilal: 'gardien', valcour: 'dribble', ferret: 'defense', soren: 'miroir', gaspard: 'gardien', ancel: 'volee', haddad: 'passe', timeo: 'dribble', bensalem: 'vitesse' };
+for (const [k, a] of Object.entries(ARME_DE)) PERSOS[k].arme = a;
+
+/**
+ * Les autres joueurs (les coéquipiers sans visage dessiné et les remplaçants) : un visage tiré de leur nom, toujours le même,
+ * une arme, et `second` (ils ne sont pas dans les génériques). Ils peuvent parler pendant un face-à-face.
+ */
+const hache = (t) => { let h = 2166136261; for (const c of t) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const PEAUX = ['#f2d3b8', '#e9c29b', '#d9a77c', '#c98d62', '#a86b45', '#7a4a2e', '#5c3a24', '#f5e1d0'];
+const TEINTES = ['#151515', '#24150d', '#4a2c18', '#6b4a2b', '#a0522d', '#c9a227', '#1d1d1d', '#3b3b46'];
+const COIFFES = ['meche', 'pics', 'boucles', 'court', 'rase', 'queue', 'longs', 'court'];
+const YEUX = ['vif', 'fin', 'rond', 'fatigue'];
+const ACCENTS = ['#ff3b3b', '#ffd400', '#4cc9f0', '#9be15d', '#ff9f1c', '#c77dff', '#2de2e6', '#ff5ca8'];
+const ARMES_AUTRES = ['dribble', 'frappe', 'vitesse', 'passe', 'dribble', 'defense', 'vitesse', 'frappe'];
+function figurant(cle, nom, club, banc) {
+  const h = hache(cle + nom);
+  PERSOS[cle] = {
+    nom, role: banc ? `remplaçant, ${club.court}` : `joueur, ${club.court}`, second: true,
+    peau: PEAUX[h % 8], cheveux: TEINTES[(h >>> 3) % 8], coiffure: COIFFES[(h >>> 6) % 8], yeux: YEUX[(h >>> 9) % 4], accent: ACCENTS[(h >>> 11) % 8],
+    arme: (h >>> 14) % 9 === 0 ? 'gardien' : ARMES_AUTRES[(h >>> 15) % 8],
+  };
+}
+for (const [k, c] of Object.entries(CLUBS)) {
+  c.joueurs.forEach((jo, i) => { if (!PERSOS[jo.cle]) { figurant(jo.cle, jo.nom, c, false); if (i === 0) PERSOS[jo.cle].arme = 'gardien'; } });
+  c.banc = (BANC[k] || []).map(([cle, nom, numero]) => { figurant(cle, nom, c, true); return { cle, nom, numero }; });
+}
+
+/** Les personnages principaux (pas les autres joueurs ni les remplaçants). */
+export const estPrincipal = (cle) => !!PERSOS[cle] && !PERSOS[cle].second;
+
+/** Les deux clubs d'un match (clés de CLUBS). */
+export const equipesDuMatch = (sc) => sc.equipes || [sc.nous || 'moineaux', sc.match === 'entrainement' ? (sc.contre || 'quairouge') : sc.match];
+
 /** Les personnages de la série gardent leur tête en 3D (vestiaire/joueur-anime.js). */
-for (const c of Object.values(CLUBS)) for (const j of c.joueurs) if (PERSOS[j.cle]) j.look = PERSOS[j.cle];
+for (const c of Object.values(CLUBS)) for (const j of [...c.joueurs, ...c.banc]) j.look = PERSOS[j.cle];
 
 /** Les clubs dans le moteur du foot : leur id (préfixé « v- ») → l'objet. */
 export const CLUBS_MOTEUR = Object.fromEntries(Object.values(CLUBS).map((c) => [c.id, c]));
