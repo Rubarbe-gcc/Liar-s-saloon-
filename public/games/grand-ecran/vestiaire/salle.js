@@ -81,6 +81,13 @@ export function initVestiaire({ aller, conf, sonner }) {
     box.innerHTML = `<p class="vs-cv-titre">${c.titre} <small>· après « ${c.ep.titre} » (saison ${c.ep.s}, épisode ${c.ep.n})</small></p>` + c.lignes.map((x) => `<div class="vs-cv${x.out ? ' out' : ''}${x.cle === 'isaac' ? ' moi' : ''}"><b>${x.rang}</b><span class="vs-cv-v">${PERSOS[x.cle] ? visage(PERSOS[x.cle], x.out ? 'triste' : 'neutre', { cadre: 'gros', id: `cv${x.cle}` }) : ''}</span><span class="vs-cv-nom">${JOUEURS[x.cle]?.nom || x.cle}<small>${JOUEURS[x.cle]?.club || ''}${x.out ? ' · éliminé' : ''}</small></span>${fl(x)}<i>${x.pts} ${c.unite}</i></div>`).join('');
   }
 
+  // Tout revoir depuis le début : on oublie les épisodes vus et où on s'était arrêté (le Classement repart de zéro).
+  $('vs-zero').addEventListener('click', () => {
+    if (!confirm('Oublier tous les épisodes vus de Vestiaire et tout revoir depuis le début ?')) return;
+    ecrire({ vus: {}, reprise: {} });
+    saison = 0;
+    rendre();
+  });
   $('vs-saisons').addEventListener('click', (ev) => {
     const b = ev.target.closest('[data-saison]');
     if (b) { saison = +b.dataset.saison; rendre(); }
