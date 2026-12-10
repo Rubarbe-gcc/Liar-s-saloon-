@@ -350,7 +350,7 @@
 .vs-planche.plan .vs-case.anime.cadre-gros .vs-img img { animation-name: vs-anime-gros; }
 .vs-planche.plan .vs-case.anime.cadre-yeux .vs-img img { left: 50% !important; animation-name: vs-anime-yeux; }
 @keyframes vs-anime-gros { from { transform: scale(1.5) translateY(14%); } to { transform: scale(1.62) translateY(15%); } }
-@keyframes vs-anime-yeux { from { transform: scale(2.7) translateY(24%); } to { transform: scale(2.9) translateY(25%); } }
+@keyframes vs-anime-yeux { from { transform: scale(2.7) translateY(13%); } to { transform: scale(2.9) translateY(14%); } }
 /* Il parle : il bouge un peu (respiration). */
 .vs-planche.plan .vs-case.anime.parle .vs-img { animation: vs-anime-parle .5s ease-in-out infinite alternate; }
 @keyframes vs-anime-parle { to { transform: translateY(-.4%); } }
@@ -377,6 +377,8 @@
 }
 /* Le portrait rond des sous-titres sur la 3D, avec une image : le haut du visage. */
 .vs-case.anime .vs-visage.vs-img img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; }
+/* En plein cadre, l'image entière (en pied jusqu'à la taille), jamais étirée sur la largeur. */
+.vs-planche.plan .vs-case.anime .vs-visage.vs-img img { width: auto; object-fit: contain; object-position: bottom; }
 
 /* ===== Langage d'anime (d'après les références) : clair et lumineux, le noir seulement pour l'ego ===== */
 /* La lumière : bords surexposés (halo blanc), brume blanche en bas sur le terrain. */
