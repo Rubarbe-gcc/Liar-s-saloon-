@@ -350,7 +350,8 @@ test('vestiaire : le Tableau vivant bouge à chaque épisode et cache ceux qu’
     avant = s;
   }
   assert.ok(bouge >= 8, `le Tableau a bougé ${bouge} fois sur 11`);
-  assert.ok(bonusRang('a', new Map([['a', 1]])) >= 10 && bonusRang('a', new Map([['a', 99]])) <= -10);
+  assert.ok(bonusRang('a', new Map([['a', 1]])) >= 15 && bonusRang('a', new Map([['a', 99]])) <= -15);
+  assert.ok(Object.keys(EPISODES[0].rangs).length >= 5, 'le niveau compte dès l’épisode 1');
 });
 
 test('vestiaire : les actions s’enchaînent comme dans un vrai match (frappe de près, pas de téléportation, pas d’action sans rapport après un dribble)', async () => {

@@ -56,8 +56,9 @@ const moyenne = (c) => (c ? Object.values(c.notes).reduce((a, b) => a + b, 0) / 
  */
 export function forceDe(cle, rangs) {
   if (rangs?.has(cle)) return 100 - rangs.get(cle);
-  const m = moyenne(clubDe(cle));
-  return estPrincipal(cle) ? 100 + (m - 90) * 2 : m - 30;
+  const c = clubDe(cle), m = moyenne(c);
+  // Une vedette du dehors (pas du Fort) vaut plus que le haut du Tableau ; un joueur du Fort pas encore classé, le niveau de son aile.
+  return estPrincipal(cle) && c?.ville !== 'Fort du Ressac' ? 100 + (m - 90) * 2 : m - 30;
 }
 
 /**
@@ -65,8 +66,9 @@ export function forceDe(cle, rangs) {
  * le dernier perd autant, une star du dehors gagne un peu plus ; les autres gardent les notes de leur club.
  */
 export function bonusRang(cle, rangs) {
-  if (!rangs?.has(cle) && !estPrincipal(cle)) return 0;
-  return Math.round(Math.max(-14, Math.min(16, (forceDe(cle, rangs) - 50) / 4)));
+  if (!rangs?.has(cle) && !(estPrincipal(cle) && clubDe(cle)?.ville !== 'Fort du Ressac')) return 0;
+  // Un tiers de point par place : du 1er au 99e, 32 points d'écart sur la vitesse, la frappe, la passe, la défense.
+  return Math.round(Math.max(-16, Math.min(20, (forceDe(cle, rangs) - 50) / 3)));
 }
 
 /** La chance de l'attaquant de passer, selon l'écart de force : grand écart = le plus fort écrase, petit écart = c'est serré. */
@@ -78,7 +80,11 @@ export function etoffer(episodes) {
   let saison = 0, out = new Set();
   for (const e of episodes) {
     if (e.s !== saison) { saison = e.s; out = new Set(); }
-    e.rangs = Object.fromEntries(rangs);   // les places connues au début de l'épisode (le jeu libre s'en sert)
+    // Les places au début de l'épisode (le jeu libre s'en sert) ; le classement existe avant qu'on le montre :
+    // ceux qui n'ont pas encore de place prennent celle du premier Tableau de l'épisode.
+    const premier = e.scenes.flatMap((sc) => sc.plans).find((p) => p && p.classement && p.unite !== '');
+    e.rangs = Object.fromEntries(rangs);
+    if (premier) for (const [rang, cle] of premier.classement) if (!(cle in e.rangs)) e.rangs[cle] = rang;
     const r = alea(e.id * 7919 + 17);
     const choix = (l) => l[Math.floor(r() * l.length)];
     // Les répliques : pas deux fois la même dans un épisode (on vide un sac avant de le remplir).
