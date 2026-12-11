@@ -224,7 +224,7 @@ test('vestiaire : les face-à-face et les gestes se jouent, sans jamais marquer'
     }
   }
   // Ce qu'on ajoute ne change jamais le score d'un match : autant de buts qu'écrits dans l'histoire (l'entraînement, sans score, peut en avoir plus).
-  const buts = (scenes) => scenes.filter((sc) => !sc.opposition).flatMap((sc) => sc.plans).filter((p) => p && p.a && p.issue === 'but').length;
+  const buts = (scenes) => scenes.filter((sc) => !sc.opposition && !sc.exercice).flatMap((sc) => sc.plans).filter((p) => p && p.a && p.issue === 'but').length;
   for (const e of EPISODES) {
     assert.equal(buts(e.scenes), buts(e.base), `épisode ${e.id} : un but ajouté`);
     for (const sc of e.scenes) for (const p of sc.plans) if (p && p.a === 'duel') {

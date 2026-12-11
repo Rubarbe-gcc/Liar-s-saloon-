@@ -14,6 +14,7 @@
 import { CLUBS, PERSOS, equipesDuMatch, estPrincipal } from './clubs.js';
 import { dureeEpisode, dureePlan } from './duree.js';
 import { PROVOC, REPONSE, REPONSE_COMMUNE, PENSEE, BATTU, GAGNE_DEF, PERDU_ATT, TIR_RATE, BUT_ENTR, BANC } from './repliques.js';
+import { LIEUX_VIE, LIEUX_TOURNOI, ECHANGES, EXERCICES, FIN_EXERCICE } from './intermedes.js';
 
 export const DUREE_MIN = 600, DUREE_MAX = 720, DUREE_FILM = 3900;
 
@@ -77,6 +78,7 @@ export const chanceDuel = (fAtt, fDef) => Math.min(0.95, Math.max(0.05, 1 / (1 +
 export function etoffer(episodes) {
   const vus = new Set();
   const rangs = new Map();   // la dernière place connue de chacun au classement
+  const vieUsees = new Set();   // les échanges de la vie au Fort déjà joués (jamais deux fois le même dans la série)
   let saison = 0, out = new Set();
   for (const e of episodes) {
     if (e.s !== saison) { saison = e.s; out = new Set(); }
@@ -111,6 +113,7 @@ export function etoffer(episodes) {
     };
 
     const base = e.scenes;
+    const vus0 = new Set(vus), out0 = new Set(out);
     const scenes = [];
     let opposition = null, finTerrain = false;
     const aOpp = base.some((sc) => sc.opposition);
@@ -251,6 +254,101 @@ export function etoffer(episodes) {
       return plans;
     };
 
+    /* ---- Les intermèdes : la vie au Fort et les exercices ---- */
+    const melange = (l) => l.map((c) => [r(), c]).sort((a, b) => a[0] - b[0]).map((y) => y[1]);
+
+    /**
+     * Une scène de vie : l'ambiance d'un lieu, puis deux ou trois échanges entre joueurs qu'on connaît.
+     * Au Fort ; pendant le tournoi du film, à l'hôtel ou à la plage. Un échange ne sert qu'une fois dans toute la série.
+     */
+    const scVie = (nous, connus, sortis, eviter) => {
+      const lieux = e.film ? LIEUX_TOURNOI : LIEUX_VIE;
+      const dispo = (x, lieu) => !vieUsees.has(x) && !!x.tournoi === !!e.film && (!x.lieu || x.lieu === lieu);
+      const noms = melange(Object.keys(lieux)).sort((a, b) => eviter.has(a) - eviter.has(b));
+      // Un lieu qui a encore un échange à lui, sinon n'importe lequel.
+      const lieu = noms.find((l) => ECHANGES.some((x) => x.lieu === l && dispo(x, l))) || noms[0];
+      const club = CLUBS[nous];
+      const tous = club.joueurs.slice(1).map((j) => j.cle);
+      const princ = tous.filter((c) => estPrincipal(c) && connus.has(c) && !sortis.has(c));
+      const autres = [...tous.filter((c) => !estPrincipal(c)), ...(club.banc || []).map((j) => j.cle)];
+      const [A, B, C] = [...melange(princ), ...melange(autres)];
+      if (!princ.length || !B) return null;   // toujours au moins un personnage qu'on connaît
+      const role = { A, B, C };
+      const possibles = ECHANGES.filter((x) => dispo(x, lieu) && (C || !x.l.some((l) => l[0] === 'C')));
+      const choisis = [...melange(possibles.filter((x) => x.lieu)), ...melange(possibles.filter((x) => !x.lieu))].slice(0, 2);
+      if (!choisis.length) return null;
+      for (const x of choisis) vieUsees.add(x);
+      const texte = (t) => t.replace(/\{([ABC])\}/g, (_, k) => nomCourt(role[k]));
+      const plans = [['', '', choix(lieux[lieu])]];
+      choisis.forEach((x, n) => {
+        if (n) plans.push(['', '', choix(['Un silence.', 'Plus tard.', 'Un peu plus tard.', 'Le temps passe.'])]);
+        for (const [k, ex, t] of x.l) plans.push([k ? role[k] : '', k ? ex : '', texte(t)]);
+      });
+      return { ajout: true, vie: true, nous, lieu, plans };
+    };
+
+    /** Un exercice au terrain : un contre un en trois manches, concours de frappes, tirs au but, deux contre un, centres et volées. */
+    const exercice = (nous, connus, sortis, contre, genres) => {
+      const genre = choix(genres);
+      const sc = { ajout: true, exercice: genre, nous, match: 'entrainement', contre, stade: e.film ? 'continent' : choix(['cercle', 'cour']), plans: [] };
+      composer(sc, connus, sortis);
+      const E = sc.effectifs;
+      const A = tirerJoueur(sc, E[0].slice(1), true), B = tirerJoueur(sc, E[1].slice(1), true);
+      const P = sc.plans;
+      P.push(['', '', tirer(EXERCICES[genre])]);
+      const sco = [0, 0];
+      const marque = (eq) => { sco[eq]++; P.push({ score: [...sco] }); };
+      const reussite = (cle, base) => r() < Math.min(0.85, Math.max(0.15, base + (forceDe(cle, rangs) - 50) / 150));
+      let g = A, p = B;   // le gagnant, le perdant
+      if (genre === 'duel') {
+        P.push(dire(B, choix(['sourire', 'serieux']), PROVOC, A));
+        for (let m = 0; m < 3 && Math.max(...sco) < 2; m++) {
+          const att = m % 2 ? B : A, def = m % 2 ? A : B, arme = PERSOS[att]?.arme || 'dribble';
+          const passe = r() < Math.min(0.95, Math.max(0.05, chanceDuel(forceDe(att, rangs), forceDe(def, rangs)) + (['dribble', 'miroir'].includes(arme) ? 0.05 : 0)));
+          const rep = r() < 0.6 ? [dire(att, 'ego', PENSEE[arme] || PENSEE.dribble)] : [];
+          P.push({ a: 'duel', qui: att, contre: def, geste: choix(GESTES_ARME[arme] || GESTES_ARME.dribble), seuls: [A, B], ...(passe ? {} : { issue: 'perdu' }), repliques: rep });
+          marque(passe === (att === A) ? 0 : 1);
+        }
+      } else if (genre === 'frappes' || genre === 'penaltys') {
+        const gestes = genre === 'frappes' ? ['puissante', 'lucarne', 'enroulee', 'loin'] : ['pointe', 'lucarne', 'enroulee', 'puissante'];
+        const seuls = [A, B, E[0][0], E[1][0]];
+        for (let t = 0; t < 6; t++) {
+          const qui = t % 2 ? B : A;
+          const but = reussite(qui, genre === 'frappes' ? 0.4 : 0.6);
+          P.push({ a: 'but', qui, frappe: choix(gestes), issue: but ? 'but' : choix(['arret', 'arret', 'poteau', 'dehors']), seuls });
+          if (but) marque(t % 2); else if (r() < 0.3) P.push(dire(qui, 'crie', TIR_RATE));
+        }
+      } else if (genre === 'deux') {
+        const A2 = tirerJoueur(sc, E[0].slice(1), true, A);
+        const seuls = [A, A2, B, E[1][0]];
+        for (let t = 0; t < 3; t++) {
+          const [qui, passeur] = r() < 0.5 ? [A, A2] : [A2, A];
+          if (r() > chanceDuel(forceDe(qui, rangs), forceDe(B, rangs)) + 0.1) { P.push({ a: 'perte', qui, par: B, seuls }); marque(1); continue; }
+          const but = reussite(qui, 0.55);
+          P.push({ a: 'but', qui, passeur, dribble: [B], frappe: choix(['puissante', 'pointe', 'lucarne', 'enroulee']), issue: but ? 'but' : choix(['arret', 'poteau']), seuls });
+          if (but) marque(0);
+        }
+      } else {
+        // Centres et volées : deux rivaux du même club pour le même ballon, le score se dit à la fin.
+        const A2 = tirerJoueur(sc, E[0].slice(1), true, A);
+        const centreur = tirerJoueur(sc, E[0].slice(1).filter((c) => c !== A2), false, A);
+        const seuls = [A, A2, centreur, E[1][0]];
+        const n = { [A]: 0, [A2]: 0 };
+        for (let t = 0; t < 4; t++) {
+          const qui = r() < 0.5 ? A : A2;
+          const but = reussite(qui, 0.45);
+          P.push({ a: 'but', qui, passeur: centreur, frappe: 'volee', issue: but ? 'but' : choix(['arret', 'dehors', 'poteau']), seuls });
+          if (but) n[qui]++;
+        }
+        P.push(['', '', `${nomCourt(A)} : ${n[A]}. ${nomCourt(A2)} : ${n[A2]}.`]);
+        if (n[A] === n[A2]) sco[0] = sco[1] = 1; else { sco[0] = 1; [g, p] = n[A] > n[A2] ? [A, A2] : [A2, A]; }
+      }
+      if (genre !== 'volees' && sco[0] !== sco[1]) [g, p] = sco[0] > sco[1] ? [A, B] : [B, A];
+      if (sco[0] === sco[1]) P.push(dire(g, 'serieux', FIN_EXERCICE.nul));
+      else { P.push(dire(g, choix(['ego', 'sourire']), FIN_EXERCICE.gagne)); if (r() < 0.7) P.push(dire(p, choix(['triste', 'serieux']), FIN_EXERCICE.perd)); }
+      return sc;
+    };
+
     // Où couper : après un changement de score ou la mi-temps, avant une reprise du jeu, avant le coup de sifflet final.
     const coupes = (plans) => {
       const c = [];
@@ -264,26 +362,92 @@ export function etoffer(episodes) {
       return l.length ? l : [fin >= 0 ? fin : plans.length];
     };
 
-    const lieux = scenes.filter((sc) => sc.match && !sc.plans.some((p) => p && p.seuls)).map((sc) => ({ sc, coupes: coupes(sc.plans), ajouts: new Map(), n: 0 }));
+    // ---- Le remplissage, varié : un peu de séquences de match, l'opposition courte, une scène de vie, des exercices. ----
+    const lieux = scenes.filter((sc) => sc.match && !sc.plans.some((p) => p && p.seuls)).map((sc) => ({ sc, coupes: coupes(sc.plans), ajouts: new Map(), n: 0, ajoute: 0 }));
     const cible = e.film ? DUREE_FILM : DUREE_MIN + 30 + r() * 60;
-    let reste = cible - dureeEpisode(e), k = 0;
-    while (reste > 0 && k < (e.film ? 600 : 60)) {
-      // L'opposition en premier, puis chaque match à son tour.
-      const L = lieux[k % lieux.length];
+    let reste = cible - dureeEpisode(e);
+    const trop = (d) => !e.film && cible - reste + d > DUREE_MAX - 5;
+    const ajouterSequence = (L) => {
       const plans = sequence(L.sc);
       const d = plans.reduce((t, p) => t + dureePlan(p, L.sc), 0);
-      if (!e.film && cible - reste + d > DUREE_MAX - 5) break;
+      if (trop(d)) return false;
       const coupe = L.coupes[L.n++ % L.coupes.length];
       if (!L.ajouts.has(coupe)) L.ajouts.set(coupe, []);
       L.ajouts.get(coupe).push(...plans);
-      reste -= d;
-      k++;
+      reste -= d; L.ajoute += d;
+      return true;
+    };
+    const remplir = (liste, cap) => {
+      for (const L of liste) { let n = 0; while (reste > 0 && L.ajoute < cap && n++ < 40) if (!ajouterSequence(L)) break; }
+    };
+    const vrais = lieux.filter((L) => !L.sc.opposition);
+    const oppL = lieux.filter((L) => L.sc.opposition);
+    // 1. Un peu de jeu en plus : l'opposition ajoutée, deux minutes au plus ; chaque match de l'histoire, 75 s (4 min dans le film).
+    remplir(oppL, 110);
+    remplir(vrais, e.film ? 150 : 75);
+    // 2. Les intermèdes, entre deux scènes (jamais au milieu d'un match coupé en deux, jamais après la dernière scène) :
+    //    une scène de vie, puis des exercices de genres différents (pas à côté d'un vrai match ni d'un face-à-face).
+    const etats = [];   // ce qu'on sait après chaque scène
+    {
+      const v = new Set(vus0), o = new Set(out0);
+      for (const sc of scenes) {
+        for (const k of sc.reviennent || []) o.delete(k);
+        for (const k of clesDe(sc.plans)) v.add(k);
+        for (const p of sc.plans) if (p && p.classement) for (const l of p.classement) if (l[3]) o.add(l[1]);
+        for (const k of sc.sortent || []) o.add(k);
+        etats.push([new Set(v), new Set(o)]);
+      }
     }
+    const dur = (sc) => sc.plans.reduce((t, p) => t + dureePlan(p, sc), 0);
+    const points = [];
+    // Le point -1 : avant la première scène (pas au premier épisode : on ne connaît encore personne).
+    for (let i = e.n > 1 || e.film ? -1 : 0; i < scenes.length - 1; i++) {
+      const a = scenes[i] || {}, b = scenes[i + 1];
+      if (auTerrain(a) && auTerrain(b) && a.match === b.match && !a.ajout && !b.ajout) continue;
+      // Un exercice, pas à côté d'un vrai match (le face-à-face écrit, oui : la séance continue).
+      points.push({ i, calme: !(a.match && a.match !== 'entrainement') && !(b.match && b.match !== 'entrainement'), ajouts: [] });
+    }
+    const nous = base[0].nous;
+    const parPoint = Math.max(3, Math.ceil(9 / points.length));
+    const avant = (i) => (i < 0 ? [new Set(vus0), new Set(out0)] : etats[i]);
+    const essayer = (pt, sc) => { if (!sc) return false; const d = dur(sc); if (trop(d)) return false; pt.ajouts.push(sc); reste -= d; return true; };
+    // Les places libres, les moins remplies d'abord ; avant la première scène seulement en dernier recours.
+    const libres = () => melange(points.filter((p) => p.ajouts.length < parPoint)).sort((x, y) => (x.i < 0) - (y.i < 0) || x.ajouts.length - y.ajouts.length);
+    // Deux scènes de vie (trois dans le film).
+    for (let n = 0; n < (e.film ? 3 : 2) && reste > 25; n++) {
+      const pt = libres()[0];
+      if (!pt) break;
+      const eviter = new Set([scenes[pt.i]?.lieu, scenes[pt.i + 1].lieu, ...pt.ajouts.map((x) => x.lieu)]);
+      essayer(pt, scVie(nous, ...avant(pt.i), eviter));
+    }
+    // Des exercices de genres différents (deux au plus à la suite : une vraie séance).
+    const TOUS = ['duel', 'frappes', 'penaltys', 'deux', 'volees'];
+    let genres = [...TOUS], nExo = 0;
+    const exercices = (max) => {
+      for (let n = 0; n < max && reste > 25; n++) {
+        const pt = libres().filter((p) => p.calme && p.ajouts.filter((x) => x.exercice).length < 2)[0];
+        if (!pt) return;
+        const deja = pt.ajouts.filter((x) => x.exercice).map((x) => x.exercice);
+        const sc = exercice(nous, ...avant(pt.i), opp.contre, genres.filter((x) => !deja.includes(x)).length ? genres.filter((x) => !deja.includes(x)) : TOUS.filter((x) => !deja.includes(x)));
+        if (!essayer(pt, sc)) return;
+        nExo++;
+        genres = genres.filter((x) => x !== sc.exercice);
+        if (!genres.length) genres = [...TOUS];
+      }
+    };
+    exercices(3);
+    // 3. S'il manque encore du temps : les matchs de l'histoire ; à défaut, l'opposition (quatre minutes au plus), puis un dernier exercice.
+    remplir(vrais, Infinity);
+    remplir(oppL, 240);
+    exercices(1);
+    // En tout dernier recours (épisodes très courts, sans match) : juste ce qu'il faut pour passer les 10 minutes.
+    if (!e.film) { reste = Math.min(reste, DUREE_MIN + 8 - (cible - reste)); remplir(oppL, Infinity); }
     for (const L of lieux) {
       const p = [];
       for (let i = 0; i <= L.sc.plans.length; i++) { if (L.ajouts.has(i)) p.push(...L.ajouts.get(i)); if (i < L.sc.plans.length) p.push(L.sc.plans[i]); }
       L.sc.plans = p;
     }
+    for (const pt of [...points].sort((x, y) => y.i - x.i)) scenes.splice(pt.i + 1, 0, ...pt.ajouts);
     // Les places au classement vues dans cet épisode servent aux face-à-face des épisodes suivants.
     for (const sc of base) for (const p of sc.plans) if (p && p.classement && p.unite !== '') for (const [rang, cle] of p.classement) rangs.set(cle, rang);
   }
