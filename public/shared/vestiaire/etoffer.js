@@ -60,6 +60,15 @@ export function forceDe(cle, rangs) {
   return estPrincipal(cle) ? 100 + (m - 90) * 2 : m - 30;
 }
 
+/**
+ * Le bonus de notes d'un joueur dans le jeu libre, d'après sa force : le 1er du Tableau gagne environ +12 partout,
+ * le dernier perd autant, une star du dehors gagne un peu plus ; les autres gardent les notes de leur club.
+ */
+export function bonusRang(cle, rangs) {
+  if (!rangs?.has(cle) && !estPrincipal(cle)) return 0;
+  return Math.round(Math.max(-14, Math.min(16, (forceDe(cle, rangs) - 50) / 4)));
+}
+
 /** La chance de l'attaquant de passer, selon l'écart de force : grand écart = le plus fort écrase, petit écart = c'est serré. */
 export const chanceDuel = (fAtt, fDef) => Math.min(0.95, Math.max(0.05, 1 / (1 + Math.exp(-(fAtt - fDef) / 12))));
 
@@ -69,6 +78,7 @@ export function etoffer(episodes) {
   let saison = 0, out = new Set();
   for (const e of episodes) {
     if (e.s !== saison) { saison = e.s; out = new Set(); }
+    e.rangs = Object.fromEntries(rangs);   // les places connues au début de l'épisode (le jeu libre s'en sert)
     const r = alea(e.id * 7919 + 17);
     const choix = (l) => l[Math.floor(r() * l.length)];
     // Les répliques : pas deux fois la même dans un épisode (on vide un sac avant de le remplir).

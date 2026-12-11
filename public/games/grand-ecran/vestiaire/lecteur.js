@@ -8,6 +8,7 @@
  */
 
 import { PERSOS, CLUBS, preterClubs } from '../../../shared/vestiaire/clubs.js';
+import { bonusRang } from '../../../shared/vestiaire/etoffer.js';
 import { equipesDuMatch, LIEUX, connusJusqua } from '../../../shared/vestiaire/serie.js';
 import { choregraphie } from '../../../shared/vestiaire/chore.js';
 import { jeuFini, raccorder } from '../../../shared/vestiaire/raccord.js';
@@ -245,6 +246,12 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     if (!R) return null;
     // En match, pas de but hors scénario (le score est celui de l'histoire) ; à l'entraînement (pas de score), on marque pour de vrai.
     m.sansBut = !entr;
+    // Le classement compte aussi dans le jeu libre : un joueur bien classé court plus vite, dribble, passe et frappe mieux.
+    const rangs = new Map(Object.entries(episode.rangs || {}));
+    for (const p of m.joueurs) {
+      const b = bonusRang(effectifs[p.e]?.[p.i], rangs);
+      if (b) for (const k of Object.keys(p.n)) p.n[k] = Math.max(30, Math.min(99, p.n[k] + b));
+    }
     for (let k = 0; k < 400; k++) pas(m);
     vueCourante = { ...m, actifs: [-1, -1], humeurs: null, heros: -1, tab: false };
     R.camera('tele', true);

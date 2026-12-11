@@ -86,12 +86,10 @@ test('vestiaire : les bandes-annonces sont jouables (personnages et équipes con
 test('vestiaire : le Classement vivant ne montre que ce qui a été vu', () => {
   assert.equal(classementVivant({}), null);
   const vus = {};
-  let dernier = null;
   for (const e of EPISODES) {
     vus[e.id] = true;
     const c = classementVivant(vus);
-    if (e.scenes.some((sc) => sc.plans.some((p) => p && p.classement))) { assert.equal(c.ep.id, e.id); dernier = c; }
-    else assert.equal(c?.ep.id, dernier?.ep.id);
+    if (c) assert.equal(c.ep.id, e.id);   // le Tableau suit chaque épisode vu
     if (c) for (const l of c.lignes) assert.ok(Number.isFinite(l.monte));
   }
 });
@@ -335,4 +333,22 @@ test('vestiaire : le classement décide des face-à-face (grand écart : le mieu
   const serre = chanceDuel(forceDe('a', rangs), forceDe('b', rangs));
   assert.ok(serre > 0.5 && serre < 0.66, 'le 1er contre le 5e : serré');
   assert.ok(forceDe('saro') > forceDe('raphael', new Map([['raphael', 2]])), 'une star du tournoi vaut plus que le 2e du Tableau');
+});
+
+test('vestiaire : le Tableau vivant bouge à chaque épisode et cache ceux qu’on n’a pas rencontrés', async () => {
+  const { EPISODES, classementVivant } = await import('../public/shared/vestiaire/serie.js');
+  const { bonusRang } = await import('../public/shared/vestiaire/etoffer.js');
+  assert.equal(classementVivant({}), null);
+  const vus = {}; let avant = null, bouge = 0;
+  for (const e of EPISODES.filter((x) => x.s === 1)) {
+    vus[e.id] = true;
+    const c = classementVivant(vus);
+    assert.ok(c && c.lignes.length >= 5);
+    assert.ok(c.lignes.some((x) => !x.connu) || e.n > 3);
+    const s = JSON.stringify(c.lignes.map((x) => [x.cle, x.pts]));
+    if (avant && s !== avant) bouge++;
+    avant = s;
+  }
+  assert.ok(bouge >= 8, `le Tableau a bougé ${bouge} fois sur 11`);
+  assert.ok(bonusRang('a', new Map([['a', 1]])) >= 10 && bonusRang('a', new Map([['a', 99]])) <= -10);
 });

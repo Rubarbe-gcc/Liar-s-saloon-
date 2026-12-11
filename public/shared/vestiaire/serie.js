@@ -93,15 +93,49 @@ export function bandeAnnonce(s) {
  * Le Classement vivant : le dernier classement des épisodes vus (dans l'ordre de l'histoire),
  * avec les flèches depuis le précédent. Rien de ce qu'on n'a pas vu.
  */
+/**
+ * Le Tableau vivant, comme le classement de SCEAU : il bouge à chaque épisode vu.
+ * Les personnages du Tableau (ceux qui y apparaissent dans l'histoire) gagnent des points en marquant (+2, +1 à l'entraînement)
+ * et en gagnant leurs face-à-face (+1, −1 s'ils les perdent) ; quand l'histoire montre le Tableau, ses chiffres font foi.
+ * Ceux qu'on n'a pas encore rencontrés restent cachés (connu: false).
+ */
+function tableauApres(vus, jusqua = Infinity) {
+  const pts = new Map(), ordre = new Map(), out = new Set(), connus = new Set();
+  let dernier = null, n = 0;
+  const ajoute = (k, d) => { if (pts.has(k)) pts.set(k, Math.max(0, pts.get(k) + d)); };
+  for (const e of EPISODES) {
+    if (!vus[e.id]) continue;
+    if (n++ >= jusqua) break;
+    for (const sc of e.scenes) {
+      for (const k of sc.reviennent || []) out.delete(k);
+      const entr = !!sc.opposition || sc.match === 'entrainement';
+      for (const p of sc.plans) {
+        if (Array.isArray(p)) { if (p[0]) connus.add(p[0]); continue; }
+        if (!p) continue;
+        if (p.classement && p.unite !== '') for (const [rang, cle, v, o] of p.classement) { pts.set(cle, v); ordre.set(cle, rang); if (o) out.add(cle); }
+        if (p.a) for (const c of [p.qui, p.passeur, p.contre, ...(p.dribble || [])]) if (c) connus.add(c);
+        if (p.a === 'but' && (p.issue || 'but') === 'but') ajoute(p.qui, entr ? 1 : 2);
+        if (p.a === 'duel' && p.contre) { const perdu = p.issue === 'perdu'; ajoute(p.qui, perdu ? -1 : 1); ajoute(p.contre, perdu ? 1 : -1); }
+      }
+      for (const k of sc.sortent || []) out.add(k);
+    }
+    dernier = e;
+  }
+  if (!pts.size) return null;
+  const lignes = [...pts.keys()]
+    .sort((x, y) => (out.has(x) - out.has(y)) || pts.get(y) - pts.get(x) || ordre.get(x) - ordre.get(y))
+    .map((cle, i) => ({ rang: i + 1, cle, pts: pts.get(cle), out: out.has(cle), connu: connus.has(cle) }));
+  return { lignes, ep: dernier, n };
+}
+
 export function classementVivant(vus) {
-  const tous = [];
-  for (const e of EPISODES) if (vus[e.id]) for (const sc of e.scenes) for (const p of sc.plans) if (p && p.classement) tous.push({ ...p, ep: e });
-  if (!tous.length) return null;
-  const c = tous[tous.length - 1], prec = tous.length > 1 ? tous[tous.length - 2] : null;
-  const avant = prec && (prec.titre || '') === (c.titre || '') ? new Map(prec.classement.map(([r, k]) => [k, r])) : null;
+  const c = tableauApres(vus);
+  if (!c) return null;
+  const av = c.n > 1 ? tableauApres(vus, c.n - 1) : null;
+  const avant = av ? new Map(av.lignes.map((x) => [x.cle, x.rang])) : null;
   return {
-    titre: c.titre || 'LE CLASSEMENT', unite: c.unite || 'pts', ep: c.ep,
-    lignes: c.classement.map(([rang, cle, pts, out]) => ({ rang, cle, pts, out: !!out, monte: avant?.has(cle) ? avant.get(cle) - rang : 0, nouveau: !!avant && !avant.has(cle) })),
+    titre: 'LE TABLEAU', unite: 'pts', ep: c.ep,
+    lignes: c.lignes.map((x) => ({ ...x, monte: avant?.has(x.cle) ? avant.get(x.cle) - x.rang : 0, nouveau: !!avant && !avant.has(x.cle) })),
   };
 }
 
