@@ -178,6 +178,11 @@
 .vs-planche.plan .vs-visage { position: absolute; inset: 0; height: auto; min-height: 0; border: 0 !important; }
 .vs-planche.plan .vs-visage svg { position: absolute; left: 6%; right: 6%; top: 4%; bottom: 0; width: 88%; height: 96%; animation: vs-travelling 10s ease-out both; }
 .vs-planche.plan .vs-case.cadre-yeux .vs-visage svg { inset: 0; width: 100%; height: 100%; }
+/* Écran large : le dessin garde sa proportion (sinon il est rogné et on ne voit qu'un bout du torse), centré. */
+@media (min-aspect-ratio: 4/5) {
+  .vs-planche.plan .vs-case:not(.cadre-yeux) .vs-visage svg { left: 50%; right: auto; width: auto; max-width: 100%; aspect-ratio: 10 / 13; translate: -50% 0; }
+  .vs-planche.plan .vs-case.cadre-gros .vs-visage svg { aspect-ratio: 124 / 150; top: 0; height: 100%; }
+}
 .vs-planche.plan .vs-case.recit .vs-visage, .vs-planche.plan .vs-case.sfx .vs-visage { display: none; }
 .vs-planche.plan .vs-case.recit, .vs-planche.plan .vs-case.sfx { background: radial-gradient(circle at 50% 40%, #1d2340, #07080d); }
 .vs-planche.plan .vs-texte { position: absolute; left: 50%; bottom: 62px; transform: translateX(-50%); width: min(780px, 92vw); margin: 0; z-index: 2; background: rgba(5, 8, 18, .74); color: #fff; border: 0; border-radius: 12px; box-shadow: none; padding: 12px 18px; text-align: center; text-shadow: 0 2px 2px #000; font-style: normal; }
@@ -412,19 +417,20 @@
 .vs-planche.plan .vs-case.ego .vs-visage { animation: vs-ego-tremble 2.4s steps(8) infinite; }
 @keyframes vs-ego-tremble { 0%, 100% { filter: none; } 48% { filter: none; } 50% { filter: hue-rotate(10deg) contrast(1.3); translate: 2px 0; } 52% { translate: -2px 0; } 54% { translate: 0 0; filter: none; } }
 /* L'écran partagé : deux visages coupés en diagonale par un éclair. */
-.vs-planche.plan .vs-case.duo .vs-visage { clip-path: polygon(46% 0, 100% 0, 100% 100%, 30% 100%); }
-.vs-planche.plan .vs-case.duo .vs-avant { position: absolute; inset: 0; clip-path: polygon(0 0, 44% 0, 28% 100%, 0 100%); z-index: 0; }
-.vs-planche.plan .vs-case.duo .vs-avant svg { position: absolute; left: -16%; width: 72%; top: 4%; height: 96%; }
-.vs-planche.plan .vs-case.duo .vs-visage svg { left: 28% !important; width: 76% !important; right: auto !important; }
+/* Chaque visage dans sa moitié, à la proportion du dessin (10/13) pour qu'il ne soit ni coupé ni géant ; la coupure au milieu. */
+.vs-planche.plan .vs-case.duo .vs-visage { clip-path: polygon(54.5% 0, 100% 0, 100% 100%, 47% 100%); }
+.vs-planche.plan .vs-case.duo .vs-avant { position: absolute; inset: 0; clip-path: polygon(0 0, 53% 0, 45.5% 100%, 0 100%); z-index: 0; }
+.vs-planche.plan .vs-case.duo .vs-avant svg { position: absolute; top: 4%; height: 96%; width: auto; max-width: 50%; aspect-ratio: 10 / 13; left: 24%; translate: -50% 0; }
+.vs-planche.plan .vs-case.duo .vs-visage svg { top: 4% !important; height: 96% !important; width: auto !important; max-width: 50%; aspect-ratio: 10 / 13; left: 75% !important; right: auto !important; translate: -50% 0; }
 .vs-planche.plan .vs-case.duo .vs-coupure { position: absolute; inset: 0; z-index: 1; pointer-events: none; background:
-  linear-gradient(to right, transparent calc(50% - 3px), #fff calc(50% - 1px), #fff calc(50% + 1px), transparent calc(50% + 3px)); transform: skewX(-9deg) translateX(-12%);
+  linear-gradient(to right, transparent calc(50% - 3px), #fff calc(50% - 1px), #fff calc(50% + 1px), transparent calc(50% + 3px)); transform: skewX(-9deg);
   filter: drop-shadow(0 0 6px #6fd3ff) drop-shadow(0 0 14px #2aa8ff); animation: vs-eclair-coupe .5s ease-out both; }
-@keyframes vs-eclair-coupe { from { opacity: 0; transform: skewX(-9deg) translateX(-12%) scaleY(0); } to { opacity: 1; } }
+@keyframes vs-eclair-coupe { from { opacity: 0; transform: skewX(-9deg) scaleY(0); } to { opacity: 1; } }
 @media (max-aspect-ratio: 4/5) {
   .vs-planche.plan .vs-case.duo .vs-visage { clip-path: polygon(0 52%, 100% 40%, 100% 100%, 0 100%); }
   .vs-planche.plan .vs-case.duo .vs-avant { clip-path: polygon(0 0, 100% 0, 100% 38%, 0 50%); }
-  .vs-planche.plan .vs-case.duo .vs-avant svg { left: 0; width: 100%; top: -2%; height: 46%; }
-  .vs-planche.plan .vs-case.duo .vs-visage svg { left: 0 !important; width: 100% !important; top: 38% !important; height: 46% !important; }
+  .vs-planche.plan .vs-case.duo .vs-avant svg { left: 50%; width: auto; max-width: 100%; top: -2%; height: 46%; }
+  .vs-planche.plan .vs-case.duo .vs-visage svg { left: 50% !important; width: auto !important; max-width: 100%; top: 38% !important; height: 46% !important; }
   .vs-planche.plan .vs-case.duo .vs-coupure { background: linear-gradient(transparent calc(45% - 3px), #fff calc(45% - 1px), #fff calc(45% + 1px), transparent calc(45% + 3px)); transform: skewY(-7deg); }
 }
 /* La zone de tir en vision : un cercle de feu qui s'ouvre au sol. */

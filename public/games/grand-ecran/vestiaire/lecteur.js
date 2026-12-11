@@ -243,12 +243,13 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     const m = R ? creerMatch({ equipes: ids, graine: (episode.n * 977 + sceneCourante * 131) >>> 0, minutes: 90, controles: ['ia', 'ia'], niveaux: [2, 2], ...(entr ? { entrainement: { nous: 5, eux: 5, gardiens: [true, true], immobiles: false } } : {}) }) : null;
     ids.forEach((id, e) => { EQUIPE[id] = avant[e]; });
     if (!R) return null;
-    m.sansBut = true;
+    // En match, pas de but hors scénario (le score est celui de l'histoire) ; à l'entraînement (pas de score), on marque pour de vrai.
+    m.sansBut = !entr;
     for (let k = 0; k < 400; k++) pas(m);
     vueCourante = { ...m, actifs: [-1, -1], humeurs: null, heros: -1, tab: false };
     R.camera('tele', true);
     son.public_(entr ? 0.05 : 0.45);
-    return { ids, eqs, kits, m, fige: false, orbite: entr ? Math.random() * 6 : null, effectifs };
+    return { ids, eqs, kits, m, fige: false, orbite: entr ? Math.random() * 6 : null, effectifs, entr };
   }
   function fermerStade() {
     clearInterval(coeur); coeur = 0; L.classList.remove('flow');
@@ -340,7 +341,9 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     const duel = sc.plans.find((p) => p && p.a && p.seuls);
     if (duel) { S.fige = true; S.duel = true; vueCourante = choregraphie(duel, S.effectifs).etat(0); }
     let score = [0, 0], min = 0;
-    if (!sc.plans.some((p) => p.score)) tableau.classList.add('cache');
+    S.sc = sc;
+    if (S.entr) { S.score = [0, 0]; majTableau(S, sc, S.score, 0); }   // l'entraînement compte ses buts
+    else if (!sc.plans.some((p) => p.score)) tableau.classList.add('cache');
     // L'équipe qui attaque dans la prochaine action : le vrai jeu attend qu'elle ait le ballon.
     const equipeDe = (cle) => S.effectifs.findIndex((l) => l.includes(cle));
     for (const [ip, p] of sc.plans.entries()) {
@@ -363,6 +366,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       }
       if (p.a) {
         const ch = await jouerAction(S, p);
+        if (S.entr && p.a === 'but' && p.issue === 'but') { S.score[equipeDe(p.qui)]++; majTableau(S, sc, S.score, 0); }
         // Le vrai jeu repartira d'où l'action s'est arrêtée (le gardien relance, le défenseur repart…).
         if (ch && !S.duel) raccorder(S.m, ch.etat(ch.duree), ch.suite);
         S.fige = true;
@@ -390,10 +394,11 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
       while (acc >= 1 / 60) {
         acc -= 1 / 60;
         av = instant(m);
-        if (m.phase !== 'jeu' && m.phase !== 'engagement') { stop = true; break; }
-        // Pas de but « hors scénario » : le moteur joue sans but (m.sansBut), le gardien ou le poteau s'interpose.
+        if (m.phase !== 'jeu' && m.phase !== 'engagement' && !(S.entr && m.phase === 'but')) { stop = true; break; }
+        // En match, pas de but « hors scénario » : le moteur joue sans but (m.sansBut), le gardien ou le poteau s'interpose.
         const evs = pas(m);
-        R.evenements(evs.filter((e) => e.type !== 'but'), m);
+        R.evenements(S.entr ? evs : evs.filter((e) => e.type !== 'but'), m);
+        for (const ev of evs) if (S.entr && ev.type === 'but') { son.but(); S.score[ev.equipe]++; majTableau(S, S.sc, S.score, 0); }
         for (const ev of evs) if (ev.type === 'tir') son.frappe(0.6); else if (ev.type === 'tacle') son.tacle(); else if (ev.type === 'arret') { son.arret(); son.occasion(); } else if (ev.type === 'poteau') son.poteau();
       }
       const v = lisser(m, av, Math.min(1, acc * 60));
@@ -411,7 +416,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     navJeu = (d) => {
       if (d > 0) {
         if (t + d > secondes + 6) return false;
-        for (let k = 0; k < d * 60 && (m.phase === 'jeu' || m.phase === 'engagement'); k++) pas(m);
+        for (let k = 0; k < d * 60 && (m.phase === 'jeu' || m.phase === 'engagement' || (S.entr && m.phase === 'but')); k++) pas(m);
         t += d; copieT = t; av = null; voix.couper();
         return true;
       }

@@ -13,7 +13,7 @@
  */
 import { CLUBS, PERSOS, equipesDuMatch, estPrincipal } from './clubs.js';
 import { dureeEpisode, dureePlan } from './duree.js';
-import { PROVOC, REPONSE, REPONSE_COMMUNE, PENSEE, BATTU, GAGNE_DEF, PERDU_ATT, TIR_RATE, BANC } from './repliques.js';
+import { PROVOC, REPONSE, REPONSE_COMMUNE, PENSEE, BATTU, GAGNE_DEF, PERDU_ATT, TIR_RATE, BUT_ENTR, BANC } from './repliques.js';
 
 export const DUREE_MIN = 600, DUREE_MAX = 720, DUREE_FILM = 3900;
 
@@ -46,8 +46,26 @@ const GESTES_ARME = {
   passe: ['aveugle', 'aveugle', 'crochet'], defense: ['crochet', 'passement'], gardien: ['crochet'],
 };
 
+/** Le club d'un joueur (titulaire ou remplaçant). */
+const clubDe = (cle) => Object.values(CLUBS).find((c) => c.joueurs.some((j) => j.cle === cle) || (c.banc || []).some((j) => j.cle === cle));
+const moyenne = (c) => (c ? Object.values(c.notes).reduce((a, b) => a + b, 0) / Object.values(c.notes).length : 75);
+
+/**
+ * La force d'un joueur dans un face-à-face (sur 100 environ) : d'après sa place au classement (le 1er vaut 99, le 99e vaut 1) ;
+ * sans classement, d'après son club (une vedette d'une équipe du dehors vaut plus que le haut du Tableau : les stars sont plus fortes).
+ */
+export function forceDe(cle, rangs) {
+  if (rangs?.has(cle)) return 100 - rangs.get(cle);
+  const m = moyenne(clubDe(cle));
+  return estPrincipal(cle) ? 100 + (m - 90) * 2 : m - 30;
+}
+
+/** La chance de l'attaquant de passer, selon l'écart de force : grand écart = le plus fort écrase, petit écart = c'est serré. */
+export const chanceDuel = (fAtt, fDef) => Math.min(0.95, Math.max(0.05, 1 / (1 + Math.exp(-(fAtt - fDef) / 12))));
+
 export function etoffer(episodes) {
   const vus = new Set();
+  const rangs = new Map();   // la dernière place connue de chacun au classement
   let saison = 0, out = new Set();
   for (const e of episodes) {
     if (e.s !== saison) { saison = e.s; out = new Set(); }
@@ -82,8 +100,11 @@ export function etoffer(episodes) {
     const aOpp = base.some((sc) => sc.opposition);
     // Ce qu'on sait au moment de l'opposition (elle se joue tôt dans l'épisode) : copie prise en passant.
     let avantOpp = [new Set(vus), new Set(out)];
+    let planche = null, avantPlanche = null;   // la première scène hors terrain après la suite de scènes au terrain
+    let debutRun = null, avantRun = null;      // la première scène de cette suite (et ce qu'on savait juste avant)
     base.forEach((sc0) => {
       const sc = { ...sc0, plans: [...sc0.plans] };
+      if (!finTerrain && !opposition && auTerrain(sc0)) { debutRun = sc; avantRun = [new Set(vus), new Set(out)]; }
       for (const k of sc0.reviennent || []) out.delete(k);
       // On ne connaît un personnage qu'à partir de la scène où il apparaît.
       for (const k of clesDe(sc0.plans)) vus.add(k);
@@ -102,7 +123,7 @@ export function etoffer(episodes) {
       // L'opposition se joue après la première suite de scènes au terrain (ou après la première scène s'il n'y en a pas).
       if (!finTerrain) {
         if (auTerrain(sc0)) { opposition = { apres: sc, contre: sc0.match === 'entrainement' ? sc0.contre : null }; avantOpp = [new Set(vus), new Set(out)]; }
-        else if (opposition) finTerrain = true;
+        else if (opposition) { finTerrain = true; planche = sc; avantPlanche = [new Set(vus), new Set(out)]; }
         else if (scenes.length === 1 && !base.some(auTerrain)) { opposition = { apres: sc, contre: null }; avantOpp = [new Set(vus), new Set(out)]; finTerrain = true; }
       }
     });
@@ -113,8 +134,22 @@ export function etoffer(episodes) {
       plans: [['', 'neutre', opposition ? 'Puis, opposition à cinq contre cinq.' : 'À l’entraînement. Opposition à cinq contre cinq.']],
     };
     if (!aOpp) {
-      composer(opp, ...avantOpp);
-      if (opposition) scenes.splice(scenes.indexOf(opposition.apres) + 1, 0, opp); else scenes.unshift(opp);
+      // Pas d'opposition collée à un face-à-face (exercice à deux) ni à un vrai match : elle attend la scène suivante hors terrain.
+      const d = opposition?.apres;
+      const mal = d && (d.plans.some((p) => p && p.seuls) || (d.match && d.match !== 'entrainement'));
+      if (mal && planche) {
+        opp.plans = [['', 'neutre', 'Plus tard, à l’entraînement. Opposition à cinq contre cinq.']];
+        composer(opp, ...avantPlanche);
+        scenes.splice(scenes.indexOf(planche) + 1, 0, opp);
+      } else if (mal && debutRun) {
+        // L'épisode finit sur le terrain : l'opposition se joue avant, le matin.
+        opp.plans = [['', 'neutre', 'Le matin, à l’entraînement. Opposition à cinq contre cinq.']];
+        composer(opp, ...avantRun);
+        scenes.splice(scenes.indexOf(debutRun), 0, opp);
+      } else {
+        composer(opp, ...avantOpp);
+        if (opposition) scenes.splice(scenes.indexOf(opposition.apres) + 1, 0, opp); else scenes.unshift(opp);
+      }
     }
     e.base = base;
     e.scenes = scenes;
@@ -130,8 +165,9 @@ export function etoffer(episodes) {
     };
     let dernier = null;
 
-    /** Une arme mise en scène (sans but). */
+    /** Une arme mise en scène (sans but ; en match, rarement un tir manqué, pour ne pas enchaîner les occasions ratées). */
     const vitrine = (sc) => {
+      const entr = !!sc.opposition;
       const E = sc.effectifs;
       const tous = [0, 1].flatMap((eq) => E[eq].map((c, i) => ({ c, eq, i })));
       const vedettes = tous.filter((x) => estPrincipal(x.c) && PERSOS[x.c].arme);
@@ -143,7 +179,11 @@ export function etoffer(episodes) {
       if (arme === 'defense' || (arme === 'gardien')) return [pense, { a: 'perte', qui: choix(autres), par: v.i === 0 ? choix(amis) : v.c }];
       if (arme === 'vitesse') return [pense, { a: 'course', qui: v.c }];
       if (arme === 'passe') return [pense, { a: 'but', qui: choix(amis), passeur: v.c, frappe: choix(['puissante', 'enroulee', 'pointe']), issue: choix(['arret', 'poteau', 'dehors']) }];
-      if (['frappe', 'volee', 'vision'].includes(arme)) {
+      if (['frappe', 'volee', 'vision'].includes(arme) && entr) {
+        // À l'entraînement, la frappe va au fond (pas de score à respecter).
+        return [pense, { a: 'but', qui: v.c, passeur: choix(amis), frappe: arme === 'volee' ? 'volee' : choix(['puissante', 'loin', 'lucarne', 'enroulee']), issue: r() < 0.7 ? 'but' : 'arret' }];
+      }
+      if (['frappe', 'volee', 'vision'].includes(arme) && r() < 0.35) {
         const tir = { a: 'but', qui: v.c, passeur: choix(amis), frappe: arme === 'volee' ? 'volee' : arme === 'vision' ? 'enroulee' : choix(['puissante', 'loin', 'lucarne']), issue: choix(['arret', 'poteau', 'dehors', 'contre']) };
         return r() < 0.5 ? [pense, tir, dire(v.c, 'crie', TIR_RATE)] : [pense, tir];
       }
@@ -153,7 +193,7 @@ export function etoffer(episodes) {
 
     /** Une séquence : du jeu, un face-à-face, parfois une arme. */
     const sequence = (sc) => {
-      const E = sc.effectifs;
+      const E = sc.effectifs, entr = !!sc.opposition;
       const plans = [{ jeu: Math.round(16 + r() * 16) }];
       const eA = r() < 0.62 ? 0 : 1;
       const att = tirerJoueur(sc, E[eA].slice(1), true, dernier);
@@ -161,21 +201,33 @@ export function etoffer(episodes) {
       const def = tirerJoueur(sc, E[1 - eA].slice(1), false);
       const arme = PERSOS[att].arme || 'dribble';
       const dribbleur = arme === 'dribble' || arme === 'miroir';
-      const geste = choix(GESTES_ARME[arme] || GESTES_ARME.dribble);
+      let geste = choix(GESTES_ARME[arme] || GESTES_ARME.dribble);
       const mur = estPrincipal(def) && PERSOS[def].arme === 'defense';
-      const perdu = r() > (dribbleur ? 0.82 : 0.66) * (mur ? 0.7 : 1);
-      const tir = !perdu && geste !== 'aveugle' && r() < 0.45 ? choix(['arret', 'arret', 'poteau', 'dehors']) : null;
+      // Le classement décide : plus l'écart est grand, plus le mieux classé l'emporte ; s'ils sont proches, c'est presque pile ou face.
+      const ecart = forceDe(att, rangs) - forceDe(def, rangs);
+      const chance = Math.min(0.95, Math.max(0.05, chanceDuel(forceDe(att, rangs), forceDe(def, rangs)) + (dribbleur ? 0.05 : 0) - (mur ? 0.08 : 0)));
+      const perdu = r() > chance;
+      const ecrase = Math.abs(ecart) > 25, serre = Math.abs(ecart) < 8;
+      // En match, peu de tirs manqués (le score de l'histoire ne bouge pas) ; à l'entraînement, le duel gagné finit souvent au fond.
+      const tir = !entr && !perdu && geste !== 'aveugle' && r() < 0.12 ? choix(['arret', 'arret', 'poteau', 'dehors']) : null;
+      const marque = entr && !perdu && r() < 0.6;
       const cloche = r() < (dribbleur ? 0.55 : arme === 'volee' ? 0.6 : 0.15);
+      // Le plus fort qui passe en écrasant l'autre : un geste qui humilie.
+      if (!perdu && ecrase && ecart > 0) geste = choix(['petitpont', 'sombrero', 'grandpont', 'elastico', 'arc']);
       const repliques = [];
-      if (r() < (estPrincipal(att) || estPrincipal(def) ? 0.9 : 0.55)) {
+      if (serre || r() < (estPrincipal(att) || estPrincipal(def) ? 0.9 : 0.55)) {
         repliques.push(dire(def, choix(['sourire', 'serieux', 'crie']), PROVOC, att));
         repliques.push(dire(att, choix(['ego', 'serieux']), r() < 0.7 && REPONSE[arme] ? REPONSE[arme] : REPONSE_COMMUNE, def));
         if (r() < 0.45) repliques.push(dire(att, 'ego', PENSEE[arme] || PENSEE.dribble));
       } else if (r() < 0.5) repliques.push(dire(att, 'ego', PENSEE[arme] || PENSEE.dribble));
       plans.push({ a: 'duel', qui: att, contre: def, geste, cloche, ...(perdu ? { issue: 'perdu' } : {}), ...(tir ? { tir } : {}), repliques });
-      if (perdu) { if (r() < 0.6) plans.push(dire(def, 'sourire', GAGNE_DEF, att)); else if (r() < 0.6) plans.push(dire(att, 'triste', PERDU_ATT)); }
+      if (perdu) { if ((ecrase && ecart < 0) || r() < 0.6) plans.push(dire(def, 'sourire', GAGNE_DEF, att)); else if (r() < 0.6) plans.push(dire(att, 'triste', PERDU_ATT)); }
       else if (tir) { if (r() < 0.55) plans.push(dire(att, 'crie', TIR_RATE)); }
-      else if (r() < 0.5) plans.push(dire(def, 'choc', BATTU));
+      else if (marque) {
+        plans.push({ a: 'but', qui: att, frappe: choix(['puissante', 'lucarne', 'enroulee', 'pointe', 'lob']), issue: 'but' });
+        if (r() < 0.7) plans.push(dire(att, choix(['ego', 'sourire']), BUT_ENTR));
+      }
+      else if ((ecrase && ecart > 0) || r() < 0.5) plans.push(dire(def, 'choc', BATTU));
       if (r() < 0.35) plans.push(...vitrine(sc));
       return plans;
     };
@@ -213,6 +265,8 @@ export function etoffer(episodes) {
       for (let i = 0; i <= L.sc.plans.length; i++) { if (L.ajouts.has(i)) p.push(...L.ajouts.get(i)); if (i < L.sc.plans.length) p.push(L.sc.plans[i]); }
       L.sc.plans = p;
     }
+    // Les places au classement vues dans cet épisode servent aux face-à-face des épisodes suivants.
+    for (const sc of base) for (const p of sc.plans) if (p && p.classement && p.unite !== '') for (const [rang, cle] of p.classement) rangs.set(cle, rang);
   }
   return episodes;
 }

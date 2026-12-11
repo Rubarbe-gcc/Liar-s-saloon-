@@ -251,6 +251,11 @@ export const PERDU_ATT = [
 ];
 
 /** Un tir qui ne rentre pas, après un face-à-face gagné. */
+/** Un but à l'entraînement (l'opposition n'a pas de score : on peut marquer). */
+export const BUT_ENTR = [
+  'Dedans !', 'Et voilà. Suivant.', 'Tu l’as vu passer, celui-là ?', '(Encore un. Il m’en faut un autre.)', 'Comme ça. Exactement comme ça.',
+  'Je t’avais dit de reculer.', '(Celui-là, je le garde pour le match.)', 'Allez, on remet ça.',
+];
 export const TIR_RATE = [
   'Non !',
   '(Presque. Presque, ça compte pas.)',

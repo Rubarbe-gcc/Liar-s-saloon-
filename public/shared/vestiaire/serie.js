@@ -4,7 +4,7 @@
  * Histoire, clubs et personnages inventés.
  *
  * Les sorties (comme les Carnets de Côme) : la saison 1 entière le 9 décembre 2026,
- * puis un épisode chaque vendredi à partir du 11 décembre 2026 (saison 2, puis le film).
+ * puis un épisode chaque vendredi à partir du 11 décembre 2026 (la saison 2) ; le film sort tout de suite après la saison 1, le 11 décembre 2026 (voulu par l'utilisateur).
  *
  * Un épisode = des scènes. Une scène est soit une planche de manga ({ lieu, plans }), soit un match ({ match, stade, plans }).
  * Une case : [qui, expression, texte, options]
@@ -34,6 +34,7 @@ export const LIEUX = {
 
 export const SORTIE_S1 = '2026-12-09';
 export const PREMIER_VENDREDI = '2026-12-11';
+export const SORTIE_FILM = '2026-12-11';
 
 const plusJours = (d, n) => { const t = new Date(`${d}T12:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 
@@ -44,7 +45,7 @@ export const EPISODES = [];
 let vendredi = 0;
 for (const S of SAISONS) {
   S.episodes.forEach((e, k) => {
-    const date = S.n === 1 ? SORTIE_S1 : plusJours(PREMIER_VENDREDI, 7 * vendredi++);
+    const date = S.n === 1 ? SORTIE_S1 : S.film ? SORTIE_FILM : plusJours(PREMIER_VENDREDI, 7 * vendredi++);
     EPISODES.push({ ...e, s: S.n, n: k + 1, id: S.n * 100 + k + 1, date, scenes: e.scenes.map((sc) => ({ nous: S.nous, ...sc })) });
   });
 }

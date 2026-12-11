@@ -133,6 +133,29 @@ export const CLUBS = {
     notes: { vitesse: 92, tir: 92, passe: 92, defense: 92, gardien: 92 },
     joueurs: [j('royer', 'Mathis Royer', 1), j('diallo', 'Ousmane Diallo', 4, 'defense'), j('fontaine', 'Lucas Fontaine', 9), j('elio', 'Elio Marchand', 7, 'tir'), j('kerval', 'Adrien Kerval', 10, 'tir')],
   },
+  // Le film : les équipes de la Coupe de l'Estuaire, chacune avec ses stars.
+  hvide: {
+    id: 'v-hvide', nom: 'Académie de Hvide', court: 'Hvide', abr: 'HVI', ville: 'Hvide, le Grand Nord',
+    devise: 'Le froid ne pardonne rien.',
+    maillot: kit('#eef6ff', 'cerceaux', '#7cc4ff', '#eef6ff', '#7cc4ff', '#1d3c6e'),
+    exterieur: kit('#1d3c6e', 'uni', '#eef6ff', '#1d3c6e', '#1d3c6e', '#eef6ff'),
+    gardien: '#ffcf33',
+    ecusson: { forme: 'bouclier', fond: '#1d3c6e', fond2: '#eef6ff', motif: 'uni', symbole: 'etoile', symboleC: '#7cc4ff', bord: '#eef6ff' },
+    style: 'physique',
+    notes: { vitesse: 93, tir: 90, passe: 88, defense: 95, gardien: 90 },
+    joueurs: [j('nyland', 'Erik Nyland', 1), j('aldahl', 'Sven Aldahl', 5, 'defense'), j('berg', 'Mats Berg', 8, 'passe'), j('lund', 'Isko Lund', 11, 'vitesse'), j('holm', 'Viggo Holm', 9, 'tir')],
+  },
+  volcans: {
+    id: 'v-volcans', nom: 'Les Volcans de Kaïra', court: 'Volcans', abr: 'KAI', ville: 'Kaïra, l’île noire',
+    devise: 'Ce qui brûle ne s’éteint pas.',
+    maillot: kit('#151012', 'rayures', '#ff5a1f', '#151012', '#ff5a1f', '#ffb000'),
+    exterieur: kit('#ff5a1f', 'uni', '#151012', '#151012', '#ff5a1f', '#151012'),
+    gardien: '#36e0ff',
+    ecusson: { forme: 'rond', fond: '#151012', fond2: '#ff5a1f', motif: 'uni', symbole: 'flamme', symboleC: '#ff5a1f', bord: '#ffb000' },
+    style: 'direct',
+    notes: { vitesse: 92, tir: 97, passe: 90, defense: 88, gardien: 89 },
+    joueurs: [j('tanoa', 'Ilan Tanoa', 1), j('cabral', 'Davi Cabral', 4, 'defense'), j('amaru', 'Tiko Amaru', 8, 'passe'), j('bel', 'Joaquín Bel', 7, 'tir'), j('saro', 'Teodor Saro', 9, 'tir')],
+  },
 };
 
 /**
@@ -151,6 +174,10 @@ export const PERSOS = {
   lestrade: { nom: 'Hugo Lestrade', role: 'le capitaine des Cormorans', peau: '#f1d2b4', cheveux: '#3b3b46', coiffure: 'longs', yeux: 'fin', accent: '#e6e6e6' },
   kerval: { nom: 'Adrien Kerval', role: 'le capitaine de la Sélection', peau: '#e2b48f', cheveux: '#a0522d', coiffure: 'meche', yeux: 'vif', accent: '#c8102e' },
   lou: { nom: 'Lou Varenne', role: 'le petit frère de Noé', peau: '#ecc6a2', cheveux: '#4a2c18', coiffure: 'boucles', yeux: 'rond', accent: '#2f6bff' },
+  saro: { nom: 'Teodor Saro', role: 'l’Éruption, le 9 des Volcans de Kaïra', peau: '#8a5a3c', cheveux: '#1a0f0a', coiffure: 'pics', yeux: 'fin', accent: '#ff5a1f' },
+  bel: { nom: 'Joaquín Bel', role: 'le Funambule, le 7 des Volcans de Kaïra', peau: '#d9a77c', cheveux: '#2b1a10', coiffure: 'queue', yeux: 'rond', accent: '#ffb000' },
+  aldahl: { nom: 'Sven Aldahl', role: 'le Géant blanc, capitaine de Hvide', peau: '#f6e3d6', cheveux: '#f4f0e0', coiffure: 'rase', yeux: 'fatigue', accent: '#7cc4ff' },
+  lund: { nom: 'Isko Lund', role: 'l’Éclair, le 11 de Hvide', peau: '#f1d6c2', cheveux: '#e8c27a', coiffure: 'meche', yeux: 'vif', accent: '#c9f3ff' },
   desmarais: { nom: 'Jean Desmarais', role: 'l’ancien arbitre', peau: '#ead0b8', cheveux: '#dcdcdc', coiffure: 'court', yeux: 'lunettes', accent: '#d4af37', vieux: true },
 };
 
@@ -170,6 +197,8 @@ export const BANC = {
   cormorans: [['germain', 'Paul Germain', 7], ['danjou', 'Loris Danjou', 9], ['ferrier', 'Naël Ferrier', 14]],
   onze: [['gaillard', 'Titouan Gaillard', 16], ['kessel', 'Dimitri Kessel', 3], ['kassim', 'Kassim N’Diaye', 19]],
   selection: [['treguer', 'Malo Treguer', 12], ['cordier', 'Baptiste Cordier', 14], ['roche', 'Yanis Roche', 18]],
+  hvide: [['strand', 'Oskar Strand', 3], ['lindqvist', 'Aksel Lindqvist', 14], ['eide', 'Jonas Eide', 17]],
+  volcans: [['moana', 'Rafe Moana', 5], ['quispe', 'Leo Quispe', 10], ['nkosi', 'Sipho Nkosi', 15]],
 };
 
 /** Les armes : le talent qui définit un joueur, celui qu'on voit dans ses actions (les dribbleurs font des gestes fous). */
@@ -177,7 +206,7 @@ export const ARMES = {
   dribble: 'le dribble sauvage', frappe: 'la frappe totale', vitesse: 'la ligne droite', passe: 'la passe prédictive', vision: 'le Dernier Pas',
   volee: 'la volée', miroir: 'le miroir', defense: 'le Verrou', gardien: 'les réflexes',
 };
-const ARME_DE = { noe: 'vision', raphael: 'frappe', elio: 'dribble', octave: 'passe', malik: 'vitesse', bastien: 'defense', kassim: 'volee', lestrade: 'miroir', kerval: 'frappe' };
+const ARME_DE = { noe: 'vision', raphael: 'frappe', elio: 'dribble', octave: 'passe', malik: 'vitesse', bastien: 'defense', kassim: 'volee', lestrade: 'miroir', kerval: 'frappe', saro: 'frappe', bel: 'dribble', aldahl: 'defense', lund: 'vitesse' };
 for (const [k, a] of Object.entries(ARME_DE)) PERSOS[k].arme = a;
 
 /**

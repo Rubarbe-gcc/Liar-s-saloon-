@@ -8,12 +8,13 @@ import { creerMatch, pas } from '../public/shared/foot/match.js';
 
 const tousJoueurs = new Set(Object.values(CLUBS).flatMap((c) => c.joueurs.map((j) => j.cle)));
 
-test('2 saisons de 12 épisodes et le film, la saison 1 sortie d’un coup puis un vendredi par semaine', () => {
+test('2 saisons de 12 épisodes et le film, la saison 1 sortie d’un coup puis un vendredi par semaine, le film juste après la saison 1', () => {
   assert.equal(SAISONS.length, 3);
   for (const S of SAISONS) assert.equal(S.episodes.length, S.film ? 1 : 12, S.titre);
   assert.ok(SAISONS[2].film && !SAISONS[0].film && !SAISONS[1].film);
   assert.ok(EPISODES.filter((e) => e.s === 1).every((e) => e.date === '2026-12-09'));
-  const suite = EPISODES.filter((e) => e.s > 1);
+  assert.equal(EPISODES.find((e) => e.film).date, '2026-12-11');
+  const suite = EPISODES.filter((e) => e.s > 1 && !e.film);
   suite.forEach((e, k) => {
     assert.equal(new Date(`${e.date}T12:00:00Z`).getUTCDay(), 5, `${e.id} un vendredi`);
     if (k) assert.equal((new Date(e.date) - new Date(suite[k - 1].date)) / 864e5, 7);
@@ -224,8 +225,8 @@ test('vestiaire : les face-à-face et les gestes se jouent, sans jamais marquer'
       assert.ok(!(Math.abs(b.x) > 20.2 && Math.abs(b.y) < 1.5 && b.z < 2), `${geste} ${JSON.stringify(v)} : le ballon entre dans le but`);
     }
   }
-  // Ce qu'on ajoute ne change jamais le score : autant de buts qu'écrits dans l'histoire.
-  const buts = (scenes) => scenes.flatMap((sc) => sc.plans).filter((p) => p && p.a && p.issue === 'but').length;
+  // Ce qu'on ajoute ne change jamais le score d'un match : autant de buts qu'écrits dans l'histoire (l'entraînement, sans score, peut en avoir plus).
+  const buts = (scenes) => scenes.filter((sc) => !sc.opposition).flatMap((sc) => sc.plans).filter((p) => p && p.a && p.issue === 'but').length;
   for (const e of EPISODES) {
     assert.equal(buts(e.scenes), buts(e.base), `épisode ${e.id} : un but ajouté`);
     for (const sc of e.scenes) for (const p of sc.plans) if (p && p.a === 'duel') {
@@ -323,4 +324,15 @@ test('vestiaire : chaque plan d’insert (vidéo Sora ou image) a son prompt, et
   for (const { e, p } of places) { assert.ok(ids.has(p.plan), p.plan); assert.equal(p.plan.slice(1, 4), String(e.id), `${p.plan} dans l’épisode ${e.id}`); }
   assert.equal(places.length, PLANS.length);
   for (const p of PLANS) assert.match(p.id, /^e\d{3}-[a-z0-9-]+$/);
+});
+
+test('vestiaire : le classement décide des face-à-face (grand écart : le mieux classé écrase ; petit écart : serré)', async () => {
+  const { forceDe, chanceDuel } = await import('../public/shared/vestiaire/etoffer.js');
+  const rangs = new Map([['a', 1], ['b', 5], ['c', 40]]);
+  assert.equal(forceDe('a', rangs), 99);
+  assert.ok(chanceDuel(forceDe('a', rangs), forceDe('c', rangs)) > 0.9, 'le 1er écrase le 40e');
+  assert.ok(chanceDuel(forceDe('c', rangs), forceDe('a', rangs)) < 0.1, 'le 40e ne passe presque jamais le 1er');
+  const serre = chanceDuel(forceDe('a', rangs), forceDe('b', rangs));
+  assert.ok(serre > 0.5 && serre < 0.66, 'le 1er contre le 5e : serré');
+  assert.ok(forceDe('saro') > forceDe('raphael', new Map([['raphael', 2]])), 'une star du tournoi vaut plus que le 2e du Tableau');
 });

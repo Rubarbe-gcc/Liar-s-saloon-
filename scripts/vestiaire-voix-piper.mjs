@@ -28,6 +28,7 @@ const val = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')
 const CASTING = {
   recit: [80, 7], noe: [90, 5.8], raphael: [108, 6.2], elio: [30, 5.3], octave: [36, 6.4], lhermitte: [27, 7],
   malik: [63, 5.7], bastien: [105, 6.5], kassim: [64, 5.4], lestrade: [0, 6.4], kerval: [65, 7], desmarais: [5, 7.4], lou: [7, 5.2],
+  saro: [56, 6.9], bel: [21, 5.2], aldahl: [13, 7.3], lund: [28, 4.9],
 };
 /* Les autres joueurs et les remplaçants : une voix tirée de leur clé, toujours la même. */
 const AUTRES = [6, 38, 84, 103, 116, 123, 10, 35];
