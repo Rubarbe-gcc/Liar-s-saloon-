@@ -372,10 +372,14 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
         S.fige = false;
       }
       if (p.a) {
-        const ch = await jouerAction(S, p);
+        // L'action part d'où en est le jeu (positions, porteur) : pas de téléportation, pas de coupure.
+        const depuis = S.duel ? null : { joueurs: S.m.joueurs.map((q) => [q.x, q.y]), ballon: [S.m.ballon.x, S.m.ballon.y], porteur: S.m.ballon.porteur };
+        const ch = await jouerAction(S, p, depuis);
         if (S.entr && p.a === 'but' && p.issue === 'but') { S.score[equipeDe(p.qui)]++; majTableau(S, sc, S.score, 0); }
         // Le vrai jeu repartira d'où l'action s'est arrêtée (le gardien relance, le défenseur repart…).
         if (ch && !S.duel) raccorder(S.m, ch.etat(ch.duree), ch.suite);
+        // Après un but, on repart de l'engagement : là, une coupure franche, comme à la télé.
+        S.apresBut = ch?.suite?.engagement !== undefined;
         S.fige = true;
       }
     }
@@ -415,7 +419,16 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
         const b = v.ballon, por = m.ballon.porteur;
         const sn = por >= 0 ? m.equipes[m.joueurs[por].e].sens : (m.ballon.vx >= 0 ? 1 : -1);
         const cote = b.y > 0 ? -1 : 1;
-        R.cadrer([Math.max(-25, Math.min(25, b.x - sn * 4)), b.y + cote * 3.2, 1], [b.x + sn * 3, b.y * 0.85, 0.9], camT < 0.02, 50);
+        // Si un joueur se trouve entre la caméra et le ballon, elle monte et recule (jamais dans un corps).
+        const cx = Math.max(-25, Math.min(25, b.x - sn * 4)), cy = b.y + cote * 3.2;
+        const gene = v.joueurs.some((q, k) => {
+          if (q.absent || k === por) return false;
+          const vx = b.x - cx, vy = b.y - cy, L2 = vx * vx + vy * vy || 1;
+          const u = Math.max(0, Math.min(1, ((q.x - cx) * vx + (q.y - cy) * vy) / L2));
+          return u < 0.8 && Math.hypot(q.x - cx - u * vx, q.y - cy - u * vy) < 1.1;
+        });
+        const haut = gene ? 4.2 : 1.4, rec = gene ? 1.6 : 1;
+        R.cadrer([Math.max(-25, Math.min(25, b.x - sn * 4 * rec)), b.y + cote * 3.2 * rec, haut], [b.x + sn * 3, b.y * 0.85, 0.9], camT < 0.02, 50);
       }
       return { vue: v };
     };
@@ -437,7 +450,7 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     // La phrase en cours finit avant l'action suivante.
     while (criEnCours && !coupe()) await attendre(50, { passable: false });
     image = null;
-    S.apresJeu = true;
+    S.apresBut = false;
   }
 
   /** Ce qui se dit pendant le vrai jeu : le défenseur collé au porteur le provoque et le porteur répond (ou pense),
@@ -472,11 +485,11 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
   }
 
   /** Une action mise en scène (avec l'arrêt sur image avant la frappe décisive). */
-  async function jouerAction(S, a) {
-    const ch = choregraphie(a, S.effectifs);
+  async function jouerAction(S, a, depuis = null) {
+    const ch = choregraphie(a, S.effectifs, depuis);
     const cleTireur = joueurCle(ch);
-    // Du vrai jeu à l'action : une coupure franche (un éclair blanc), comme un changement de plan.
-    if (S.apresJeu) { S.apresJeu = false; coupure(); }
+    // Pas de coupure entre le jeu et l'action (elle part d'où en est le jeu) ; seulement après un but, à l'engagement.
+    if (S.apresBut) { S.apresBut = false; coupure(); }
     if (a.vision || cleTireur === auraFlow?.cle) aura = auraDe(cleTireur) || aura;
     let t = 0, camPrec = '', vision = a.vision ? ch.marques.find((x) => x.type === 'vision') : null;
     let face = a.repliques?.length ? ch.marques.find((x) => x.type === 'face') : null;
@@ -662,7 +675,32 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
         const n = Math.hypot(dx, dy);
         if (n < 0.01) { dx = -Math.sign(p.x) || 1; dy = 0; } else { dx /= n; dy /= n; }
         const cote = 1.3 + Math.sin(tc * 0.35) * 0.5, rec = 4.8 - Math.min(0.8, tc * 0.1);
-        R.cadrer([p.x + dx * rec - dy * cote, p.y + dy * rec + dx * cote, 1.75], [p.x, p.y, 1.35], premier);
+        // La caméra ne se met jamais dans un autre joueur ni derrière lui : parmi quelques angles autour de celui qui parle,
+        // on garde le plus dégagé (choisi de nouveau toutes les 1,5 s, ou tout de suite si quelqu'un entre dans le champ).
+        const degage = (ang) => {
+          const c = Math.cos(ang), s = Math.sin(ang), ux = dx * c - dy * s, uy = dx * s + dy * c;
+          const cx = p.x + ux * rec - uy * cote, cy = p.y + uy * rec + ux * cote;
+          let min = 9;
+          v.joueurs.forEach((q, k) => {
+            if (k === idx || q.absent) return;
+            // Distance du joueur au segment caméra → personnage.
+            const vx = p.x - cx, vy = p.y - cy, L2 = vx * vx + vy * vy || 1;
+            const u = Math.max(0, Math.min(1, ((q.x - cx) * vx + (q.y - cy) * vy) / L2));
+            min = Math.min(min, Math.hypot(q.x - cx - u * vx, q.y - cy - u * vy) + (u > 0.85 ? 0.6 : 0));
+          });
+          return { cx, cy, min };
+        };
+        if (S.camAng === undefined || premier || tc - (S.camT || 0) > 1.5 || degage(S.camAng).min < 0.7) {
+          let best = null;
+          for (const ang of [0, 0.5, -0.5, 1, -1, 1.6, -1.6, 2.4, -2.4, Math.PI]) {
+            const d = degage(ang), score = Math.min(d.min, 2.2) - Math.abs(ang) * 0.12;
+            if (!best || score > best.score) best = { ang, score };
+          }
+          if (S.camAng === undefined || premier || best.ang !== S.camAng) { S.camAng = best.ang; }
+          S.camT = tc;
+        }
+        const d = degage(S.camAng);
+        R.cadrer([d.cx, d.cy, d.min < 0.7 ? 3.2 : 1.75], [p.x, p.y, 1.35], premier);
       } else if (S.orbite !== null) {
         const b = v.ballon, a = tc * 0.09 + S.orbite;
         R.cadrer([Math.cos(a) * 8.5, Math.sin(a) * 8.5, 3.4], [0, 0, 1], premier);

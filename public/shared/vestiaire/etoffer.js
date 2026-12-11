@@ -238,7 +238,10 @@ export function etoffer(episodes) {
         if (r() < 0.7) plans.push(dire(att, choix(['ego', 'sourire']), BUT_ENTR));
       }
       else if ((ecrase && ecart > 0) || r() < 0.5) plans.push(dire(def, 'choc', BATTU));
-      if (r() < 0.35) plans.push(...vitrine(sc));
+      // Comme dans un vrai match : celui qui vient de passer son homme garde le ballon, le jeu continue de là
+      // (jamais une autre action sans rapport juste après) ; une arme se montre plus tard, après un temps de jeu.
+      if (!perdu && !tir && !marque) plans.push({ jeu: Math.round(5 + r() * 4) });
+      if (r() < 0.35) plans.push({ jeu: Math.round(8 + r() * 6) }, ...vitrine(sc));
       return plans;
     };
 

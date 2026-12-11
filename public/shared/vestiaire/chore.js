@@ -26,8 +26,12 @@ const DEF = [[19.2, 0], [13, 0], [8, -3.5], [8, 3.5], [1, 1]];
  * Construit l'action.
  * @param {object} a  l'action du scénario
  * @param {[string[], string[]]} effectifs  les clés des 5 joueurs de chaque équipe (dans l'ordre du club)
+ * @param {{ joueurs: [number, number][], ballon: [number, number], porteur: number }} [depuis]  où en est le jeu (repère du moteur) :
+ *   l'action part de là, sans téléporter personne. Celui qui lance l'action reçoit le ballon (passe d'un coéquipier),
+ *   le récupère (sur l'adversaire, ou s'il traîne) ou l'a déjà ; puis tout se place en courant, et l'action s'adapte
+ *   à l'endroit où il est (il ne recule jamais pour tirer de loin).
  */
-export function choregraphie(a, effectifs) {
+export function choregraphie(a, effectifs, depuis = null) {
   const id = (cle) => {
     for (let e = 0; e < 2; e++) { const i = effectifs[e].indexOf(cle); if (i >= 0) return e * 5 + i; }
     throw new Error(`Vestiaire : joueur inconnu « ${cle} »`);
@@ -35,7 +39,16 @@ export function choregraphie(a, effectifs) {
   const qui = id(a.qui);
   const eAtt = Math.floor(qui / 5), eDef = 1 - eAtt;
   const sens = eAtt === 0 ? 1 : -1;
-  const s = a.cote ?? 1;
+  // Où en est le jeu, dans le repère de l'attaque.
+  const D = depuis ? depuis.joueurs.map(([x, y]) => [clamp(x * sens, -19.6, 19.6), clamp(y, -9.6, 9.6)]) : null;
+  const B = depuis ? [clamp(depuis.ballon[0] * sens, -19.5, 19.5), clamp(depuis.ballon[1], -9.5, 9.5)] : null;
+  const s = a.cote ?? (D ? (D[qui][1] >= 0 ? 1 : -1) : 1);
+  // Celui qui a le ballon au début de l'action, et l'endroit d'où il part vraiment.
+  const passeA = a.a === 'duel' && a.cloche ? (a.passeur ? id(a.passeur) : eAtt * 5 + (qui % 5 === 2 ? 3 : 2)) : -1;
+  const h0 = a.a === 'but' && a.passeur ? id(a.passeur) : passeA >= 0 ? passeA : qui;
+  const hp = depuis ? depuis.porteur ?? -1 : -1;
+  const memeEquipe = hp >= 0 && Math.floor(hp / 5) === Math.floor(h0 / 5);
+  const H = D ? (hp === h0 || memeEquipe ? D[h0] : B) : null;
   const gardien = a.gardien ? id(a.gardien) : eDef * 5;
   const seuls = a.seuls ? new Set(a.seuls.map(id)) : null;
   const roles = new Set([qui, gardien]);
@@ -46,11 +59,17 @@ export function choregraphie(a, effectifs) {
   pos0[gardien] = [19.2, 0];
 
   const segs = [];
-  let fin = pos0.map((p) => [...p]);
-  let balle = { x: 0, y: 0, z: 0 };
+  let fin = D ? D.map((p) => [...p]) : pos0.map((p) => [...p]);
+  let balle = D ? { x: B[0], y: B[1], z: 0 } : { x: 0, y: 0, z: 0 };
+  // Les places de départ des rôles : sans « depuis », on y met les joueurs ; avec, ils y vont en courant (la liaison).
+  const cible = {};
+  const place = (k, xy) => { cible[k] = [...xy]; if (!D) fin[k] = [...xy]; };
+  const placeBalle = (b) => { if (!D) balle = b; };
+  let lie = !D;
   // Un segment : d (s), mv { id: [x, y] }, ballon { porte: id } | { vol: [x, y, z], h, courbe, par } | { pose: [x, y, z] },
   // etats { id: { etat, vyPlonge, haut, spin } }, hum { id: humeur }, ev [{ type, … }] (au début), cam (plan conseillé), lisse (fin douce).
   const seg = (o) => {
+    if (!lie) { lie = true; liaison(); }
     const mv = o.mv || {};
     // Le ballon à la fin du segment, pour faire suivre les autres.
     let bx = balle.x, by = balle.y;
@@ -65,8 +84,13 @@ export function choregraphie(a, effectifs) {
       const [sx, sy] = (e === eAtt ? ATT : DEF)[i];
       if (i === 0) return e === eDef ? [19.2, clamp(by * 0.25, -1.2, 1.2)] : p;
       const tx = clamp(sx + (bx - 6) * 0.45, -17, 17.5), ty = clamp(sy + by * 0.3, -8.5, 8.5);
-      return [lerp(p[0], tx, 0.6), lerp(p[1], ty, 0.6)];
+      // Personne ne court plus vite qu'un sprinteur : au plus 8 m/s pour suivre le jeu.
+      const vx = lerp(p[0], tx, 0.6) - p[0], vy = lerp(p[1], ty, 0.6) - p[1], n = Math.hypot(vx, vy), max = 8 * (o.d || 1);
+      return n > max ? [p[0] + vx * max / n, p[1] + vy * max / n] : [p[0] + vx, p[1] + vy];
     });
+    // Celui qui doit aller loin prend le temps d'y aller (9,5 m/s au plus) : on rallonge le moment.
+    const loin = Math.max(0, ...Object.keys(mv).map((k) => Math.hypot(nf[k][0] - fin[k][0], nf[k][1] - fin[k][1])));
+    if (o.d && loin / o.d > 9.5) o = { ...o, d: Math.min(loin / 9.5, o.d * 3) };
     segs.push({ ...o, de: fin, a: nf, b0: { ...balle } });
     fin = nf;
     if (o.ballon?.vol) balle = { x: o.ballon.vol[0], y: o.ballon.vol[1], z: o.ballon.vol[2] ?? 0 };
@@ -74,27 +98,51 @@ export function choregraphie(a, effectifs) {
     else if (o.ballon?.porte !== undefined) { const p = nf[o.ballon.porte]; balle = { x: p[0] + 0.45, y: p[1], z: 0 }; }
   };
 
+  /** Du jeu en cours au début de l'action, sans coupure. */
+  function liaison() {
+    const loinDe = (mv) => Math.max(0, ...Object.entries(mv).map(([k, p]) => Math.hypot(p[0] - fin[k][0], p[1] - fin[k][1])));
+    const duree = (mv, v = 7.5) => clamp(loinDe(mv) / v, 0.45, 3);
+    const sans = (mv, k) => { const c = { ...mv }; delete c[k]; return c; };
+    const t0 = cible[h0] || fin[h0];
+    if (hp === h0) {
+      if (loinDe(cible) > 0.3) seg({ d: duree(cible), mv: cible, ballon: { porte: h0 }, cam: 'tele', lisse: true });
+    } else if (memeEquipe) {
+      // Un coéquipier l'a : il la lui donne.
+      const L = Math.hypot(t0[0] - fin[hp][0], t0[1] - fin[hp][1]);
+      const mv = sans(cible, hp);
+      seg({ d: Math.max(clamp(L / 14, 0.45, 1.4), duree(mv)), mv, ballon: { vol: [t0[0] + 0.45, t0[1], 0], h: L > 12 ? 1.6 : 0.1, par: hp }, ev: [{ type: 'passe' }], cam: 'tele' });
+    } else {
+      // L'adversaire l'a (ou il traîne) : il va le chercher et le prend.
+      const bp = [B[0] - 0.5, B[1]];
+      seg({ d: clamp(Math.hypot(bp[0] - fin[h0][0], bp[1] - fin[h0][1]) / 8, 0.35, 1.8), mv: { [h0]: bp }, ballon: hp >= 0 ? { porte: hp } : { pose: [B[0], B[1], 0] }, cam: 'tele' });
+      seg({ d: 0.35, ballon: { porte: h0 }, etats: hp >= 0 ? { [hp]: { etat: 'sol' } } : {}, ev: hp >= 0 ? [{ type: 'tacle', joueur: h0, reussi: true }] : [], cam: 'tele' });
+      if (loinDe(cible) > 0.3) seg({ d: duree(cible), mv: cible, ballon: { porte: h0 }, cam: 'tele', lisse: true });
+    }
+  }
+
   const marques = [];
   // Qui a le ballon à la fin (le vrai jeu repart de là) : { porteur } ou { engagement: équipe } après un but.
   let suite = { porteur: qui };
   if (a.a === 'course') {
     // Un temps de jeu sans enjeu : le porteur avance, les autres suivent.
     const porteur = qui;
-    fin[porteur] = [-4, s * 2];
-    balle = { x: -3.6, y: s * 2, z: 0 };
-    seg({ d: 1.6, mv: { [porteur]: [2, s * 3] }, ballon: { porte: porteur }, cam: 'tele' });
-    seg({ d: 1.4, mv: { [porteur]: [7, s * 1.5] }, ballon: { porte: porteur }, cam: 'tele' });
+    const x0 = H ? clamp(H[0], -12, 6) : -4, y0 = H ? clamp(H[1], -7, 7) : s * 2;
+    place(porteur, [x0, y0]);
+    placeBalle({ x: x0 + 0.4, y: y0, z: 0 });
+    seg({ d: 1.6, mv: { [porteur]: [x0 + 6, lerp(y0, s * 3, 0.5)] }, ballon: { porte: porteur }, cam: 'tele' });
+    seg({ d: 1.4, mv: { [porteur]: [x0 + 11, s * 1.5] }, ballon: { porte: porteur }, cam: 'tele' });
     suite = { porteur };
   } else if (a.a === 'perte') {
     // Le porteur file au but… et se fait prendre le ballon.
     const par = id(a.par);
     roles.add(par);
-    fin[qui] = [3, s * 2.5]; fin[par] = [12.5, s * 1];
-    balle = { x: 3.45, y: s * 2.5, z: 0 };
-    seg({ d: 1.3, mv: { [qui]: [8.5, s * 1.6], [par]: [11, s * 1.4] }, ballon: { porte: qui }, cam: 'suivi' });
-    seg({ d: 0.45, mv: { [qui]: [9.6, s * 1.3], [par]: [9.9, s * 1.1] }, ballon: { porte: qui }, etats: { [par]: { etat: 'tacle' } }, ev: [{ type: 'tacle', joueur: par, reussi: true }], cam: 'face' });
-    seg({ d: 0.9, mv: { [qui]: [10.2, s * 0.8], [par]: [10.5, s * 0.6] }, ballon: { vol: [7.5, -s * 2.5, 0], h: 0 }, etats: { [qui]: { etat: 'sol' }, [par]: { etat: 'tacle' } }, cam: 'face', lisse: true });
-    seg({ d: 1.2, ballon: { pose: [7.5, -s * 2.5, 0] }, etats: { [qui]: { etat: 'sol' } }, hum: { [qui]: 'decu' }, cam: 'reaction' });
+    const o = H ? clamp(H[0], -6, 7) - 3 : 0, y0 = H ? clamp(H[1], -6, 6) : s * 2.5;
+    place(qui, [3 + o, y0]); place(par, [12.5 + o, s * 1]);
+    placeBalle({ x: 3.45 + o, y: y0, z: 0 });
+    seg({ d: 1.3, mv: { [qui]: [8.5 + o, lerp(y0, s * 1.6, 0.6)], [par]: [11 + o, s * 1.4] }, ballon: { porte: qui }, cam: 'suivi' });
+    seg({ d: 0.45, mv: { [qui]: [9.6 + o, s * 1.3], [par]: [9.9 + o, s * 1.1] }, ballon: { porte: qui }, etats: { [par]: { etat: 'tacle' } }, ev: [{ type: 'tacle', joueur: par, reussi: true }], cam: 'face' });
+    seg({ d: 0.9, mv: { [qui]: [10.2 + o, s * 0.8], [par]: [10.5 + o, s * 0.6] }, ballon: { vol: [7.5 + o, -s * 2.5, 0], h: 0 }, etats: { [qui]: { etat: 'sol' }, [par]: { etat: 'tacle' } }, cam: 'face', lisse: true });
+    seg({ d: 1.2, ballon: { pose: [7.5 + o, -s * 2.5, 0] }, etats: { [qui]: { etat: 'sol' } }, hum: { [qui]: 'decu' }, cam: 'reaction' });
     suite = { porteur: par };
   } else if (a.a === 'duel') {
     // ---- Le face-à-face : l'attaquant (qui) et son défenseur (contre) s'arrêtent à deux mètres ; on se parle (marque « face »),
@@ -103,33 +151,38 @@ export function choregraphie(a, effectifs) {
     roles.add(def);
     const geste = a.geste || 'crochet';
     const perdu = a.issue === 'perdu';
-    let q = [7.4, s * 2];
-    fin[def] = [14, s * 1.2];
+    // Le face-à-face se joue là où l'attaquant a le ballon (décalé vers l'avant ou l'arrière, jamais collé au but).
+    const o = D ? clamp((a.cloche ? D[qui][0] - 1.1 : H[0]) - 3.5, -9, 2.5) : 0;
+    let q = [7.4 + o, s * 2];
+    place(def, [14 + o, s * 1.2]);
     // Les autres restent à l'écart du couloir du duel : ni dans le champ, ni devant la caméra.
     const ECART = [[[-14, 0], [-1, -s * 5.5], [3, -s * 7.5], [-5, -s * 3], [-3, s * 6.5]], [[19.2, 0], [15.5, -s * 5], [12.5, -s * 7.5], [17, s * 6.8], [6, -s * 6.5]]];
-    for (let k = 0; k < 10; k++) if (!roles.has(k)) fin[k] = [...ECART[Math.floor(k / 5) === eAtt ? 0 : 1][k % 5]];
+    // La passe aveugle : le coéquipier qui la reçoit est déjà lancé, pas au bout du terrain.
+    if (geste === 'aveugle' && !perdu) { const cop = eAtt * 5 + (qui % 5 === 4 ? 3 : 4); roles.add(cop); place(cop, [7.5 + o, -s * 3.2]); }
+    for (let k = 0; k < 10; k++) if (!roles.has(k) && k !== passeA) { const p = ECART[Math.floor(k / 5) === eAtt ? 0 : 1][k % 5]; place(k, k % 5 ? [p[0] + o, p[1]] : p); }
     if (a.cloche) {
       // Le ballon tombe du ciel (une passe en cloche) : l'amorti, le ballon meurt sur le pied.
-      const pas = a.passeur ? id(a.passeur) : eAtt * 5 + (qui % 5 === 2 ? 3 : 2);
+      const pas = passeA;
       roles.add(pas);
-      fin[pas] = [-7, -s * 3]; fin[qui] = [4.6, s * 2.8];
-      balle = { x: -6.55, y: -s * 3, z: 0 };
-      seg({ fige: true, d: 1.35, mv: { [qui]: q, [def]: [12.8, s * 1.4], [pas]: [-6, -s * 2.6] }, ballon: { vol: [q[0] + 0.4, q[1], 0.35], h: 4.4, par: pas }, ev: [{ type: 'passe' }], cam: 'cloche' });
+      const pp = H ? [clamp(H[0], -16, q[0] - 7), clamp(H[1], -8, 8)] : [-7, -s * 3];
+      place(pas, pp); place(qui, [4.6 + o, s * 2.8]);
+      placeBalle({ x: pp[0] + 0.45, y: pp[1], z: 0 });
+      seg({ fige: true, d: 1.35, mv: { [qui]: q, [def]: [12.8 + o, s * 1.4], [pas]: [pp[0] + 1, pp[1] * 0.9] }, ballon: { vol: [q[0] + 0.4, q[1], 0.35], h: 4.4, par: pas }, ev: [{ type: 'passe' }], cam: 'cloche' });
       seg({ fige: true, d: 0.5, mv: { [qui]: [q[0] + 0.25, q[1]] }, ballon: { pose: [q[0] + 0.62, q[1], 0] }, etats: { [qui]: { geste: 'amorti' } }, ev: [{ type: 'geste', nom: 'amorti' }], cam: 'face', lisse: true });
       q = [q[0] + 0.25, q[1]];
     } else {
-      fin[qui] = [3.5, s * 2.5]; balle = { x: 3.95, y: s * 2.5, z: 0 };
-      seg({ fige: true, d: 1.15, mv: { [qui]: q, [def]: [12.8, s * 1.4] }, ballon: { porte: qui }, cam: 'suivi' });
+      place(qui, [3.5 + o, s * 2.5]); placeBalle({ x: 3.95 + o, y: s * 2.5, z: 0 });
+      seg({ fige: true, d: 1.15, mv: { [qui]: q, [def]: [12.8 + o, s * 1.4] }, ballon: { porte: qui }, cam: 'suivi' });
     }
     // Ils marchent l'un vers l'autre, puis plus rien ne bouge.
-    const D = [11.4, s * 1.75];
-    seg({ fige: true, d: 0.9, mv: { [qui]: [9.3, s * 1.8], [def]: D }, ballon: { porte: qui }, cam: 'duel', lisse: true });
-    q = [9.3, s * 1.8];
+    const F = [11.4 + o, s * 1.75];
+    seg({ fige: true, d: 0.9, mv: { [qui]: [9.3 + o, s * 1.8], [def]: F }, ballon: { porte: qui }, cam: 'duel', lisse: true });
+    q = [9.3 + o, s * 1.8];
     marques.push({ t: segs.reduce((t, x) => t + x.d, 0), type: 'face', qui, contre: def });
-    seg({ fige: true, d: 0.5, mv: { [qui]: [9.45, s * 1.8] }, ballon: { porte: qui }, cam: 'duel' });
-    q = [9.45, s * 1.8];
+    seg({ fige: true, d: 0.5, mv: { [qui]: [9.45 + o, s * 1.8] }, ballon: { porte: qui }, cam: 'duel' });
+    q = [9.45 + o, s * 1.8];
     const geste1 = { type: 'geste', nom: geste };
-    const loin = [D[0] + 4.6, s * 0.6];
+
     if (perdu) {
       // Il tente… le défenseur a tout lu : il glisse, le ballon file en touche.
       seg({ fige: true, d: 0.3, mv: { [qui]: [q[0] + 0.5, q[1] + s * 0.5] }, ballon: { porte: qui }, etats: { [qui]: { geste: geste === 'arc' ? 'arc' : 'amorti' } }, ev: [geste1], cam: 'duel' });
@@ -137,7 +190,7 @@ export function choregraphie(a, effectifs) {
       seg({ fige: true, d: 1.3, ballon: { pose: [q[0] - 1, q[1] + s * 4.5, 0] }, etats: { [qui]: { etat: 'sol' } }, hum: { [qui]: 'decu', [def]: 'joie' }, cam: 'reaction', lisse: true });
       suite = { porteur: def };
     } else {
-      const [dx, dy] = D;
+      const [dx, dy] = F;
       if (geste === 'sombrero') {
         // Le ballon passe par-dessus sa tête, l'attaquant le contourne et le récupère derrière.
         seg({ fige: true, d: 0.62, mv: { [qui]: [dx - 0.2, dy + s * 1.1] }, ballon: { vol: [dx + 1.6, dy - s * 0.1, 0], h: 2.1 }, etats: { [qui]: { geste: 'arc' } }, ev: [geste1], cam: 'duel' });
@@ -217,26 +270,50 @@ export function choregraphie(a, effectifs) {
     for (const d of defs) roles.add(d);
     const loin = a.frappe === 'loin';
     const volee = a.frappe === 'volee';
+    const nd = defs.length;
+    // Là où part la frappe : dans la surface (de 7 à 9 m du but), de loin seulement si l'histoire le veut.
+    const xTir = loin ? 4.5 : volee ? 13 : 12;
+    const pas = (x0) => clamp((15.8 - x0) / Math.max(1, nd), 1.2, 2.6);
     // Le départ.
-    let q = loin ? [-1, s * 2] : [4, s * 2.5];
-    if (passeur >= 0) { fin[passeur] = [-2, -s * 3]; fin[qui] = q; balle = { x: -1.55, y: -s * 3, z: 0 }; }
-    else { fin[qui] = [q[0] - 3, q[1]]; balle = { x: q[0] - 2.55, y: q[1], z: 0 }; }
-    defs.forEach((d, k) => { fin[d] = [13 + k * 1.5, s * (1 - k * 0.8)]; });
-    // 1. La montée.
+    let q, monte, passe = null;
     if (passeur >= 0) {
-      const rec = loin ? [3, s * 1.5] : volee ? [12.6, s * 1.6] : [10.6, s * 1.7];
-      seg({ d: 1.3, mv: { [passeur]: [5, -s * 2.5], [qui]: [rec[0] - 1.2, rec[1] + s * 0.5] }, ballon: { porte: passeur }, cam: 'tele' });
-      // 2. La passe.
-      seg({ d: volee ? 0.8 : 0.55, mv: { [qui]: rec }, ballon: { vol: [rec[0] + 0.3, rec[1], volee ? 1.05 : 0], h: volee ? 2.4 : 0, par: passeur }, ev: [{ type: 'passe' }], cam: volee ? 'face' : 'tele' });
+      const pp = H ? [clamp(H[0], -16, 16), clamp(H[1], -8, 8)] : [-2, -s * 3];
+      place(passeur, pp); placeBalle({ x: pp[0] + 0.45, y: pp[1], z: 0 });
+      if (!D) fin[qui] = loin ? [-1, s * 2] : [4, s * 2.5];
+      // Il reçoit devant lui (ou en retrait si le passeur est déjà au fond).
+      const xr = loin ? Math.max(3, Math.min(pp[0] + 4, 6)) : volee ? 12.6 : clamp(xTir - 1.4 - nd * 2.2, 3, 11);
+      const rec = [xr, s * (loin ? 1.5 : 1.7)];
+      const avance = [clamp(Math.max(pp[0] + 2.5, Math.min(5, xr - 4)), -16, 16.5), lerp(pp[1], -s * 2.5, 0.4)];
+      const mv = { [passeur]: avance, [qui]: [rec[0] - 1.2, rec[1] + s * 0.5] };
+      monte = () => {
+        const loinDe = Math.max(Math.hypot(avance[0] - fin[passeur][0], avance[1] - fin[passeur][1]), Math.hypot(mv[qui][0] - fin[qui][0], mv[qui][1] - fin[qui][1]));
+        seg({ d: clamp(loinDe / 6.5, 1, 2.6), mv, ballon: { porte: passeur }, cam: 'tele' });
+      };
+      passe = () => seg({ d: volee ? 0.8 : 0.55, mv: { [qui]: rec }, ballon: { vol: [rec[0] + 0.3, rec[1], volee ? 1.05 : 0], h: volee ? 2.4 : 0, par: passeur }, ev: [{ type: 'passe' }], cam: volee ? 'face' : 'tele' });
       q = rec;
     } else {
-      seg({ d: 1.4, mv: { [qui]: q }, ballon: { porte: qui }, cam: 'suivi' });
+      // Il a le ballon : il part d'où il est et va vers le but (jamais en arrière).
+      const x0 = xTir - 0.5 - nd * pas(xTir - 0.5 - nd * 2.6);
+      const st = H ? [clamp(H[0], -17, 16), clamp(H[1], -8, 8)] : [x0 - 3, s * 2.5];
+      place(qui, st); placeBalle({ x: st[0] + 0.45, y: st[1], z: 0 });
+      q = [loin ? Math.max(st[0] + 1, Math.min(x0, 6)) : clamp(Math.max(x0, st[0] + 1), -15, 15.8 - nd * 1.2), clamp(lerp(st[1], s * 2.5, 0.5), -6, 6)];
+      const qq = q;
+      monte = () => seg({ d: clamp(Math.hypot(qq[0] - fin[qui][0], qq[1] - fin[qui][1]) / 6.5, 0.6, 2.8), mv: { [qui]: qq }, ballon: { porte: qui }, cam: 'suivi' });
     }
+    // Le gardien sur sa ligne, celui qui contre déjà près du tireur.
+    if (D) place(gardien, [19.2, clamp(q[1] * 0.25, -1.2, 1.2)]);
+    if (a.issue === 'contre' && !defs.length && D) place(eDef * 5 + 1, [Math.min(17, q[0] + 4), q[1] * 0.6]);
+    // Les dribblés l'attendent sur sa route (placés avant que rien ne bouge : ils y vont pendant la liaison).
+    const step = pas(q[0]);
+    defs.forEach((d, k) => place(d, [q[0] + 2.1 + k * step, clamp(q[1] * 0.5 + s * (1 - k * 0.8), -7, 7)]));
+    // 1. La montée, 2. la passe.
+    monte();
+    if (passe) passe();
     // 3. Les dribbles.
     defs.forEach((d, k) => {
       const alt = k % 2 ? -1 : 1;
       seg({ d: 0.35, mv: { [qui]: [q[0] + 0.8, q[1]], [d]: [q[0] + 2.1, q[1]] }, ballon: { porte: qui }, cam: k === 0 ? 'face' : 'suivi' });
-      const n = [q[0] + 2.6, clamp(q[1] - s * alt * 1.7, -6, 6)];
+      const n = [Math.min(16.3, q[0] + step), clamp(q[1] - s * alt * 1.7, -6, 6)];
       seg({ d: 0.5, mv: { [qui]: n, [d]: [q[0] + 1.6, q[1] + s * alt * 0.6] }, ballon: { porte: qui }, etats: { [qui]: { spin: a.roulette ? 1 : 0 }, [d]: { etat: k === defs.length - 1 && a.chute !== false ? 'sol' : 'normal' } }, ev: [{ type: 'geste', nom: a.roulette ? 'roulette' : 'crochet' }], cam: 'suivi' });
       q = n;
     });

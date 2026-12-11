@@ -352,3 +352,42 @@ test('vestiaire : le Tableau vivant bouge à chaque épisode et cache ceux qu’
   assert.ok(bouge >= 8, `le Tableau a bougé ${bouge} fois sur 11`);
   assert.ok(bonusRang('a', new Map([['a', 1]])) >= 10 && bonusRang('a', new Map([['a', 99]])) <= -10);
 });
+
+test('vestiaire : les actions s’enchaînent comme dans un vrai match (frappe de près, pas de téléportation, pas d’action sans rapport après un dribble)', async () => {
+  const { EPISODES } = await import('../public/shared/vestiaire/serie.js');
+  const { choregraphie } = await import('../public/shared/vestiaire/chore.js');
+  let loin = 0, sauts = 0, rapides = 0, sansRapport = 0, n = 0;
+  for (const e of EPISODES) for (const sc of e.scenes) {
+    if (!sc.effectifs) continue;
+    const exo = sc.plans.some((p) => p && p.seuls);
+    let prec = null;
+    for (const p of sc.plans) {
+      if (!p || Array.isArray(p)) continue;
+      if (p.jeu) prec = null;
+      if (!p.a) continue;
+      n++;
+      let depuis = null;
+      if (prec && !exo && prec.ch.suite.engagement === undefined) {
+        const v = prec.ch.etat(prec.ch.duree);
+        depuis = { joueurs: v.joueurs.map((j) => [j.x, j.y]), ballon: [v.ballon.x, v.ballon.y], porteur: prec.ch.suite.porteur ?? -1 };
+      }
+      const ch = choregraphie(p, sc.effectifs, depuis);
+      // La frappe part d'où le tireur est arrivé : dans la surface, sauf frappe de loin voulue par l'histoire.
+      const vis = ch.marques.find((m) => m.type === 'vision');
+      if (p.a === 'but' && p.frappe !== 'loin' && vis.de[0] < 9.5) loin++;
+      // Personne ne court plus vite qu'un sprinteur.
+      for (const sg of ch.segs) for (let k = 0; k < 10; k++) if (Math.hypot(sg.a[k][0] - sg.de[k][0], sg.a[k][1] - sg.de[k][1]) / sg.d > 10.5) { rapides++; break; }
+      if (depuis) {
+        // L'action commence exactement où la précédente s'est arrêtée.
+        const a0 = ch.etat(0), f0 = prec.ch.etat(prec.ch.duree);
+        if (a0.joueurs.some((j, k) => Math.hypot(j.x - f0.joueurs[k].x, j.y - f0.joueurs[k].y) > 0.5)) sauts++;
+        // Après un dribble réussi (sans frappe), c'est son équipe qui continue (lui, ou celui à qui il la donne).
+        const eq = (cle) => sc.effectifs.findIndex((l) => l.includes(cle));
+        if (prec.p.a === 'duel' && prec.p.issue !== 'perdu' && !prec.p.tir && eq(p.passeur || p.qui) !== eq(prec.p.qui)) sansRapport++;
+      }
+      prec = { p, ch };
+    }
+  }
+  assert.ok(n > 500);
+  assert.deepEqual({ loin, sauts, rapides, sansRapport }, { loin: 0, sauts: 0, rapides: 0, sansRapport: 0 });
+});
