@@ -18,6 +18,7 @@ const echap = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', 
 const nomDe = (cle) => (cle ? PERSOS[cle]?.court || cle : '');
 const couleurDe = (cle) => PERSOS[cle]?.couleur || '#fff';
 const cl = (s) => String(s || "").split(/\s+/).filter(Boolean).map((t) => `x-${t}`).join(" ");
+const TROISD = new Set(['course', 'charge', 'frappe', 'impact', 'issue', 'choc', 'chute', 'pose']);
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
 export function jouerEpisode(hote, { ep, film = false, suivant = null, depart = 0, voix = null, fin = () => {}, progres = () => {} } = {}) {
@@ -28,7 +29,7 @@ export function jouerEpisode(hote, { ep, film = false, suivant = null, depart = 
   const el = document.createElement('div');
   el.className = 'fl-lect';
   el.innerHTML = `<div class="fl-ecran">
-      <div class="fl-cam"><div class="fl-fond"></div><div class="fl-acteurs"></div></div>
+      <div class="fl-cam"><div class="fl-fond"></div><canvas class="fl-3d"></canvas><div class="fl-acteurs"></div></div>
       <canvas class="fl-fx"></canvas><div class="fl-meteo"></div><div class="fl-sur"></div><div class="fl-flash"></div>
       <div class="fl-lieu"></div>
       <div class="fl-sous"><b></b><p></p></div>
@@ -41,6 +42,10 @@ export function jouerEpisode(hote, { ep, film = false, suivant = null, depart = 
   const sous = $('.fl-sous'), sousQui = $('.fl-sous b'), sousTxt = $('.fl-sous p'), meteo = $('.fl-meteo'), lieuEl = $('.fl-lieu');
   const fx = creerEffets($('.fl-fx'));
   son.audio();
+  // Les combats en 3D (Three.js chargé à part ; sans WebGL, on garde les silhouettes 2D).
+  const c3d = $('.fl-3d');
+  let arene = null;
+  import('./combat3d.js').then((m) => { try { arene = m.creerArene(c3d); if (!fini && TROISD.has(plans[i].k)) entrer(); } catch { arene = null; } }).catch(() => {});
 
   let i = Math.max(0, Math.min(plans.length - 1, depart)), t = 0, pause = false, raf = 0, avant = performance.now(), fini = false;
   let decorCourant = '', texteComplet = '', voixP = null, duree = 0, n = 0;
@@ -101,7 +106,10 @@ export function jouerEpisode(hote, { ep, film = false, suivant = null, depart = 
     if (voix && p.k === 'ligne' && p.texte) {
       voixP = voix.jouer(p.qui, p.texte);
     }
-    switch (p.k) {
+    const en3d = !!arene && TROISD.has(p.k);
+    c3d.classList.toggle('on', en3d);
+    if (en3d) jouer3d(p, sc);
+    else switch (p.k) {
       case 'etabli': {
         poserDecor(p);
         cam.classList.add('pan');
@@ -259,6 +267,32 @@ export function jouerEpisode(hote, { ep, film = false, suivant = null, depart = 
   }
   let musiqueScene = null;
 
+  /* ---------------- Les combats en 3D ---------------- */
+  function plus(ms, f) { const p = plans[i]; setTimeout(() => { if (!fini && plans[i] === p) f(); }, ms); }
+  function jouer3d(p, sc) {
+    poserDecor(p, true);
+    arene.jouer(p, { moment: sc.moment || 'jour', s: p.s });
+    const d = p.d * 1000;
+    switch (p.k) {
+      case 'course': son.bruit('souffle'); break;
+      case 'charge': fx.vitesse('radial', `${couleurDe(p.qui)}aa`); son.bruit('souffle'); break;
+      case 'frappe': plus(d * 0.3, () => son.bruit('souffle')); plus(d * 0.46, () => eclair('#ffffffaa')); break;
+      case 'impact': ecran.classList.add('inverse'); eclair('#fff'); son.bruit('impact'); break;
+      case 'issue':
+        if (p.issue === 'touche') { son.bruit('impact'); plus(d * 0.55, () => son.bruit('chute')); }
+        else if (p.issue === 'pare') plus(d * 0.2, () => { eclair('#fff8d0'); son.bruit('choc'); });
+        else if (p.issue === 'esquive') son.bruit('souffle');
+        else if (p.issue === 'coupe') plus(d * 0.35, () => { eclair('#ffffff'); son.bruit('fils'); });
+        break;
+      case 'choc':
+        ecran.style.setProperty('--ca', couleurDe(p.qui[0])); ecran.style.setProperty('--cb', couleurDe(p.qui[1]));
+        plus(d * 0.3, () => { ecran.classList.add('duo'); eclair(); son.bruit('choc'); fx.vitesse('radial'); });
+        break;
+      case 'chute': plus(d * 0.42, () => son.bruit('chute')); break;
+      case 'pose': if (p.texte) dire(p.qui, p.texte); break;
+    }
+  }
+
   /* ---------------- Les génériques ---------------- */
   const HEROS = ['mio', 'genta', 'sho', 'obe', 'kagero', 'sayo', 'kotone', 'utsuro'];
   function generique() {
@@ -309,6 +343,7 @@ export function jouerEpisode(hote, { ep, film = false, suivant = null, depart = 
       majTemps();
     }
     fx.pas(pause ? 0 : dt);
+    if (arene && c3d.classList.contains('on')) arene.pas(pause ? 0 : dt);
     raf = requestAnimationFrame(boucle);
   }
 

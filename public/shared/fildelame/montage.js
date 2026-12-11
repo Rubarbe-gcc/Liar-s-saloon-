@@ -40,7 +40,7 @@ function technique(o, s, out) {
   out.push({ k: 'charge', s, d: DUREES.charge, qui: o.tech, effet: a.effet });
   out.push({ k: 'nom', s, d: DUREES.nom, qui: o.tech, f: o.f || 1, effet: a.effet, noeud: a.noeud });
   out.push({ k: 'frappe', s, d: DUREES.frappe, qui: o.tech, cible: o.cible, effet: a.effet });
-  if (o.issue !== 'rate' && o.issue !== 'esquive') out.push({ k: 'impact', s, d: DUREES.impact, qui: o.cible, effet: a.effet });
+  if (o.issue !== 'rate' && o.issue !== 'esquive') out.push({ k: 'impact', s, d: DUREES.impact, qui: o.cible, par: o.tech, effet: a.effet });
   out.push({ k: 'issue', s, d: DUREES.issue, qui: o.cible, par: o.tech, issue: o.issue || 'touche', effet: a.effet });
 }
 

@@ -187,3 +187,7 @@
 .fl-ep .fl-barre { display: block; height: 3px; background: #2a2a36; margin-top: 6px; border-radius: 2px; overflow: hidden; }
 .fl-ep .fl-barre i { display: block; height: 100%; background: #e8b52a; }
 .fl-bientot { color: #888; font-style: italic; margin: 10px 0; }
+
+/* Les combats en 3D */
+.fl-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: none; z-index: 1; }
+.fl-3d.on { display: block; }
