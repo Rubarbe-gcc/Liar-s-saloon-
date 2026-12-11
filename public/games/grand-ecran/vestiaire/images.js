@@ -16,8 +16,12 @@ let videos = null;
 let lue = null;
 const detoures = new Map();  // url → Promise<string|null> (image détourée, en data URL)
 
+/** Depuis v287, la série est entièrement dessinée par le jeu (visages SVG, joueurs 3D) : les images d'IA ne sont plus lues. */
+const IMAGES_IA = false;
+
 /** Lit la liste des images (une fois). */
 export function preparerImages() {
+  if (!lue && !IMAGES_IA) { liste = new Map(); videos = new Map(); lue = Promise.resolve(); }
   if (!lue) {
     liste = new Map();
     lue = fetch(new URL('liste.json', DOSSIER)).then((r) => (r.ok ? r.json() : [])).then((l) => {

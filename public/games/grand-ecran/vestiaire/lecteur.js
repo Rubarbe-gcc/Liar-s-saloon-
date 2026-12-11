@@ -15,6 +15,7 @@ import { crisDe } from '../../../shared/vestiaire/cris.js';
 import { visage } from './visage.js';
 import { preparerImages, imagePerso, imageDecor, detourer, prevoirImages, insert } from './images.js';
 import { creerJoueurAnime } from './joueur-anime.js';
+import { creerContacts } from './contacts.js';
 import * as voix from './voix.js';
 import { jouerGenerique, jouerTheme } from './generique.js';
 import { EQUIPE } from '../../../shared/foot/equipes.js';
@@ -235,7 +236,10 @@ export function jouerEpisode(hote, { episode, depart = 0, qualite = 'moyenne', f
     const avant = ids.map((id) => EQUIPE[id]);
     ids.forEach((id, e) => { EQUIPE[id] = eqs[e]; });
     const kits = tenues(eqs[0], eqs[1]);
-    R = creerRendu($('.vs-3d'), { stade: stade3d(sc.stade), equipes: eqs, kits, qualite, joueur: creerJoueurAnime });
+    // Les contacts entre joueurs et les gestes de chacun (son arme).
+    const armes = eqs.flatMap((eq) => eq.joueurs.map((j) => PERSOS[j?.cle]?.arme || null));
+    const retouche = creerContacts(armes, { choc: (f) => bruit(0.09, { freq: 240, q: 1.1, vol: 0.09 * f, type: 'lowpass' }) });
+    R = creerRendu($('.vs-3d'), { stade: stade3d(sc.stade), equipes: eqs, kits, qualite, joueur: creerJoueurAnime, retouche });
     const m = R ? creerMatch({ equipes: ids, graine: (episode.n * 977 + sceneCourante * 131) >>> 0, minutes: 90, controles: ['ia', 'ia'], niveaux: [2, 2], ...(entr ? { entrainement: { nous: 5, eux: 5, gardiens: [true, true], immobiles: false } } : {}) }) : null;
     ids.forEach((id, e) => { EQUIPE[id] = avant[e]; });
     if (!R) return null;

@@ -88,7 +88,7 @@ function texRond(couleur) {
 /**
  * Crée la scène dans `hote`.
  * @param {HTMLElement} hote
- * @param {{ stade: string, equipes: [object, object], kits: [object, object], qualite?: string, joueur?: Function }} o (joueur : une autre fabrique de joueurs, ex. celle de VESTIAIRE)
+ * @param {{ stade: string, equipes: [object, object], kits: [object, object], qualite?: string, joueur?: Function }} o (joueur : une autre fabrique de joueurs, ex. celle de VESTIAIRE ; retouche(fig, pose, i, vue, dt, temps) : modifie la pose et la place après le calcul)
  */
 export function creerRendu(hote, o) {
   const q = o.qualite || qualite();
@@ -291,8 +291,10 @@ export function creerRendu(hote, o) {
       // La roulette : un tour complet sur lui-même.
       if (p.spin) f.racine.rotation.y = ang + p.spin * Math.PI * 2;
       const pose = poseDe(f, { p, vitesse: vit, sprint: vit > 6.9, t: temps, gardien: (i % 5) === 0, cote, humeur: v.humeurs?.[i] || null, tab: v.tab, charge: p.charge }, dtj);
+      // VESTIAIRE retouche les poses et les places (contacts, gestes propres à chaque joueur).
+      if (o.retouche) o.retouche(f, pose, i, v, dtj, temps);
       poser(f, pose, Math.min(1, dtj * (vit > 0.4 ? 22 : 12)));
-      f.ombre.position.set(p.x, 0.012, -p.y);
+      f.ombre.position.set(f.racine.position.x, 0.012, f.racine.position.z);
       const allonge = p.etat === 'plonge' || p.etat === 'sol' || p.etat === 'tacle';
       f.ombre.scale.set(allonge ? 1.6 : 1, 1, allonge ? 1.6 : 1);
     });
