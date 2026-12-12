@@ -16,6 +16,7 @@ import { SORCIER } from '../../../shared/sceau/sorciers.js';
 import { definirHeros, nouveauProfil } from '../../../shared/sceau/voyage.js';
 import { initVestiaire, etatVestiaire } from '../vestiaire/salle.js';
 import { initFildelame, etatFildelame } from '../fildelame/salle.js';
+import { initFerraille, etatFerraille } from '../ferraille/salle.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -69,8 +70,15 @@ const CATALOGUE = [
     ouvrir: () => salleFildelame.ouvrir(),
     etat: etatFildelame,
   },
+  {
+    id: 'ferraille', genre: 'Série animée', univers: 'ORIGINALE', titre: 'Ferraille',
+    resume: 'Les robots boxent à la place des humains. Une ancienne championne ruinée, son neveu de onze ans et un vieux robot d’entraînement trouvé dans une casse, des combats de parking jusqu’à la grande Ligue.',
+    affiche: 'linear-gradient(200deg,#0a0a10 0 40%,#3d5a7a 60%,#ffd23f 61% 64%,#0a0a10 65%)',
+    ouvrir: () => salleFerraille.ouvrir(),
+    etat: etatFerraille,
+  },
 ];
-let salleFildelame = null;
+let salleFildelame = null, salleFerraille = null;
 
 const carte = (o, grande = false) => {
   const st = o.etat();
@@ -106,5 +114,6 @@ initCinema({
 });
 salleVestiaire = initVestiaire({ aller, conf, sonner: sonCine });
 salleFildelame = initFildelame({ aller });
+salleFerraille = initFerraille({ aller });
 majOnglet();
 rendreAccueil();

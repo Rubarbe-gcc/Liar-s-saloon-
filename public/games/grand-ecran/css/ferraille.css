@@ -1,0 +1,26 @@
+/* FERRAILLE — ce qui s'ajoute à l'écran de FIL DE LAME (css/fildelame.css) : le ring 3D, les incrustations, les gros titres. */
+.fe-3d { position: absolute; inset: 0; display: none; }
+.fl-ecran.en3d .fe-3d { display: block; }
+.fe-3d canvas { width: 100% !important; height: 100% !important; display: block; }
+.fl-ecran.en3d .fl-fond { display: none; }
+/* Pendant un combat, le personnage qui parle s'incruste sur le côté, plus petit, sur la 3D. */
+.fl-portrait.x-incruste { height: 62%; filter: drop-shadow(0 0 1.4cqw rgba(0, 0, 0, .8)); }
+.fl-portrait.x-incruste.x-gauche { left: 2%; } .fl-portrait.x-incruste.x-droite { right: 2%; }
+.fl-portrait.cadre-gros.x-incruste { height: 74%; }
+.fe-robot .fl-v-tete { animation: none; }
+.fe-hud { position: absolute; inset: 0; z-index: 6; pointer-events: none; display: flex; align-items: center; justify-content: center; }
+.fe-hud > div { font: 900 9cqw/1 Impact, 'Arial Black', sans-serif; letter-spacing: .04em; color: #fff; -webkit-text-stroke: .35cqw #14121a; paint-order: stroke; text-shadow: .6cqw .6cqw 0 #14121a; animation: fe-claque .45s cubic-bezier(.2, 1.6, .4, 1) both; }
+.fe-hud .fe-round { color: #ffd23f; font-size: 8cqw; }
+.fe-hud .fe-ko { color: #ff3a2a; font-size: 12cqw; transform: rotate(-6deg); }
+.fe-hud .fe-compte { font-size: 16cqw; color: #fff; position: absolute; right: 8%; top: 12%; }
+@keyframes fe-claque { from { opacity: 0; transform: scale(2.4) rotate(-8deg); } to { opacity: 1; } }
+.fl-ecran.fe-ralenti::after { content: ''; position: absolute; inset: 0; z-index: 5; pointer-events: none; box-shadow: inset 0 0 12cqw rgba(0, 0, 0, .75); background: repeating-linear-gradient(90deg, transparent 0 3cqw, rgba(255, 255, 255, .04) 3cqw 3.2cqw); }
+.fe-logo { font-family: Impact, 'Arial Black', sans-serif !important; letter-spacing: .08em; color: #ffd23f !important; -webkit-text-stroke: 2px #14121a; }
+.fe-titre-ep b { font-family: Impact, 'Arial Black', sans-serif !important; letter-spacing: .03em; }
+.fe-eyecatch b { font-family: Impact, 'Arial Black', sans-serif !important; color: #ffd23f; letter-spacing: .1em; }
+/* La salle. */
+.fe-salle-aff { background: #0a0a10; }
+.fe-salle-aff small { color: #ffd23f !important; }
+.fe-salle-aff b { font: 900 46px Impact, 'Arial Black', sans-serif !important; letter-spacing: .06em; color: #ffd23f; }
+.fe-ep:hover { border-color: #ffd23f; }
+.fe-ep .num { color: #ffd23f; font-family: Impact, 'Arial Black', sans-serif; }

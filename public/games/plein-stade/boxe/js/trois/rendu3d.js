@@ -67,7 +67,50 @@ function creerBoxeur(b) {
   ceinture.position.y = 0.07;
   f.bassin.add(ceinture);
   f.racine.scale.setScalar(1.08 * b.taille);
+  if (b.robot) robotiser(f, b);
   return f;
+}
+
+/**
+ * Un robot (la série FERRAILLE de GRAND ÉCRAN) : le même squelette, mais en tôle.
+ * b.robot : { corps (le métal), plaque (le blindage), yeux (la lumière), forme: 'lourd' | 'fin' | 'trapu' | 'normal', crete? }.
+ * Les marques des coups deviennent de la suie et de l'huile ; la tête a un casque, une visière qui brille, des épaulières.
+ */
+function robotiser(f, b) {
+  const R = b.robot;
+  const metal = (c) => new THREE.MeshPhongMaterial({ color: c, specular: '#9aa4b2', shininess: 50, flatShading: true });
+  const corps = metal(R.corps), plaque = metal(R.plaque || R.corps);
+  const lum = new THREE.MeshBasicMaterial({ color: R.yeux || '#5fe0ff' });
+  const sombre = new THREE.MeshLambertMaterial({ color: '#1b1d22', flatShading: true });
+  // La peau devient le métal (les marques et la rougeur des coups s'y posent : la tôle chauffe).
+  const visage = metal(R.corps), peau = metal(R.corps);
+  const ancienV = f.marques.visage, ancienP = f.marques.peau;
+  f.racine.traverse((o) => { if (o.isMesh) { if (o.material === ancienV) o.material = visage; else if (o.material === ancienP) o.material = peau; } });
+  f.marques.visage = visage; f.marques.peau = peau; f.marques.teint = visage.color.clone(); f.marques.teintCorps = peau.color.clone();
+  for (const l of [...f.marques.tete, ...f.marques.corps]) l[0].material.color.set('#16130f');
+  f.marques.poitrine.material.color.set('#0c0c0c');
+  for (const o of [f.marques.oeilG, f.marques.oeilD]) o.material.color.set('#2a2a2a');
+  // Le buste, les cuisses, les tibias : du blindage.
+  f.torse.children[0].material = plaque;
+  for (const j of [f.JA, f.JB]) { j.hanche.children[0].material = corps; j.genou.children[0].material = plaque; }
+  // Plus de cheveux : un casque ; les yeux deviennent une visière qui brille.
+  for (const c of [...f.tete.children]) {
+    if (c.geometry?.type === 'BoxGeometry' && Math.abs(c.position.z - 0.152) < 0.001) { c.material = lum; c.scale.set(1.7, 0.7, 1); }
+    else if (c !== f.tete.children[0] && !f.marques.tete.some((l) => l[0] === c) && c !== f.marques.oeilG && c !== f.marques.oeilD) c.visible = false;
+  }
+  const boite = (parent, l, h, p, x, y, z, m) => { const o = new THREE.Mesh(new THREE.BoxGeometry(l, h, p), m); o.position.set(x, y, z); o.castShadow = true; parent.add(o); return o; };
+  boite(f.tete, 0.34, 0.08, 0.34, 0, 0.13, -0.01, plaque);                 // le haut du casque
+  boite(f.tete, 0.2, 0.06, 0.04, 0, -0.1, 0.15, sombre);                   // la grille de la mâchoire
+  for (const sx of [-1, 1]) boite(f.tete, 0.05, 0.12, 0.12, sx * 0.17, 0, 0, plaque);   // les oreilles boulonnées
+  if (R.crete) boite(f.tete, 0.04, 0.12, 0.3, 0, 0.21, -0.02, lum);
+  else { const ant = boite(f.tete, 0.02, 0.16, 0.02, 0.1, 0.24, -0.05, sombre); boite(ant, 0.04, 0.04, 0.04, 0, 0.09, 0, lum); }
+  for (const bras of [f.A, f.B]) { boite(bras.ep, 0.2, 0.12, 0.22, 0, 0.04, 0, plaque); bras.ep.children[0].material = corps; bras.coude.children[0].material = plaque; }
+  const coeur = new THREE.Mesh(new THREE.CircleGeometry(0.06, 10), lum);
+  coeur.position.set(0, 0.42, 0.15);
+  f.torse.add(coeur);
+  f.robot = { lum };
+  const k = 1.08 * b.taille, forme = { lourd: [1.18, 1.02], fin: [0.9, 1.05], trapu: [1.12, 0.94] }[R.forme] || [1, 1];
+  f.racine.scale.set(k * forme[0], k * forme[1], k * forme[0]);
 }
 
 /**
@@ -408,8 +451,8 @@ export function creerRendu(hote, o) {
   // Le sang sur le tapis : des taches qui restent (les plus vieilles s'effacent au-delà de quarante).
   const taches = [];
   const geoTache = new THREE.CircleGeometry(1, 9);
-  const tacher = (x, z, r = 0.05) => {
-    const t = new THREE.Mesh(geoTache, new THREE.MeshBasicMaterial({ color: '#6e0b12', transparent: true, opacity: 0.55 + Math.random() * 0.3, depthWrite: false }));
+  const tacher = (x, z, r = 0.05, couleur = '#6e0b12') => {
+    const t = new THREE.Mesh(geoTache, new THREE.MeshBasicMaterial({ color: couleur, transparent: true, opacity: 0.55 + Math.random() * 0.3, depthWrite: false }));
     t.rotation.x = -Math.PI / 2;
     t.position.set(x + (Math.random() - 0.5) * 0.3, HAUT + 0.004 + taches.length * 0.00002, z + (Math.random() - 0.5) * 0.3);
     t.scale.set(r * (0.7 + Math.random() * 0.8), r * (0.6 + Math.random() * 0.6), 1);
@@ -603,11 +646,12 @@ export function creerRendu(hote, o) {
       if (ev.type === 'touche') {
         const d = v.boxeurs[ev.cible];
         const fort = ev.degats > 6 || ev.contre;
-        gicler(d.x, HAUT + (ev.corps ? 1.2 : 1.75) * 1.08, -d.y, fort ? 10 : 4);
-        // Un visage déjà ouvert : du sang à l'impact.
+        const rob = !!figs[ev.cible].robot;
+        gicler(d.x, HAUT + (ev.corps ? 1.2 : 1.75) * 1.08, -d.y, fort ? (rob ? 16 : 10) : (rob ? 7 : 4), rob ? '#ffc14d' : undefined);
+        // Un visage déjà ouvert : du sang à l'impact (de l'huile pour un robot).
         if (!ev.corps && (figs[ev.cible].marques.dt || 0) > 70) {
-          gicler(d.x, HAUT + 1.75 * 1.08, -d.y, fort ? 6 : 2, '#b3121a');
-          if (fort || Math.random() < 0.3) tacher(d.x, -d.y, fort ? 0.08 : 0.04);
+          gicler(d.x, HAUT + 1.75 * 1.08, -d.y, fort ? 6 : 2, rob ? '#1a1612' : '#b3121a');
+          if (fort || Math.random() < 0.3) tacher(d.x, -d.y, fort ? 0.08 : 0.04, rob ? '#0d0c0a' : undefined);
         }
         excitation = Math.max(excitation, fort ? 0.8 : 0.35);
         if (fort) { cam.secousse = Math.max(cam.secousse, 0.06 + ev.degats * 0.008); for (const s of flashs) if (Math.random() < 0.5) s.material.opacity = 1; }
@@ -616,7 +660,7 @@ export function creerRendu(hote, o) {
           eclat.position.set(d.x, HAUT + (ev.corps ? 1.2 : 1.75) * 1.08, -d.y);
           eclat.scale.setScalar(0.5);
           eclat.material.opacity = 1;
-          gicler(d.x, HAUT + (ev.corps ? 1.2 : 1.75) * 1.08, -d.y, 14);
+          gicler(d.x, HAUT + (ev.corps ? 1.2 : 1.75) * 1.08, -d.y, 14, figs[ev.cible].robot ? "#ffc14d" : undefined);
           cam.secousse = Math.max(cam.secousse, 0.3);
           excitation = 1.4;
           for (const s of flashs) s.material.opacity = 1;

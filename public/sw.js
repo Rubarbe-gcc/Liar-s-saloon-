@@ -10,7 +10,7 @@
  * plus cher qu'une poignée de millisecondes de latence.
  */
 
-const VERSION = 'v294';
+const VERSION = 'v295';
 const CACHE = `insert-coin-${VERSION}`;
 
 /** Coquille de l'application : tout ce qu'il faut pour jouer hors connexion. */
@@ -256,6 +256,22 @@ const SHELL = [
   '/shared/fildelame/saison2.js',
   '/shared/fildelame/saison3.js',
   '/shared/fildelame/film2.js',
+  '/games/grand-ecran/css/ferraille.css',
+  '/games/grand-ecran/ferraille/salle.js',
+  '/games/grand-ecran/ferraille/lecteur.js',
+  '/games/grand-ecran/ferraille/ring3d.js',
+  '/games/grand-ecran/ferraille/robots.js',
+  '/games/grand-ecran/ferraille/decor.js',
+  '/games/grand-ecran/ferraille/sons.js',
+  '/games/grand-ecran/ferraille/voix.js',
+  '/shared/ferraille/monde.js',
+  '/shared/ferraille/montage.js',
+  '/shared/ferraille/ring.js',
+  '/shared/ferraille/serie.js',
+  '/shared/ferraille/saison1a.js',
+  '/shared/ferraille/saison1b.js',
+  '/shared/ferraille/saison1c.js',
+  '/shared/ferraille/voix.js',
   '/games/grand-ecran/vestiaire/lecteur.js',
   '/games/grand-ecran/vestiaire/salle.js',
   '/games/grand-ecran/vestiaire/visage.js',

@@ -186,8 +186,9 @@ function grue(ex) {
 /**
  * Le visage d'un personnage. expression : une de EXPRESSIONS. id : un identifiant unique (les dégradés du SVG).
  */
-export function visage(cle, expression = 'neutre', { id = 'v' } = {}) {
-  const P = PERSOS[cle];
+export function visage(cle, expression = 'neutre', { id = 'v', perso = null } = {}) {
+  // perso : un personnage d'une autre série (FERRAILLE), au même format.
+  const P = perso || PERSOS[cle];
   if (!P) return '';
   const ex = EXPRESSIONS.includes(expression) ? expression : 'neutre';
   const uid = `${id}-${cle}`;
@@ -200,7 +201,12 @@ export function visage(cle, expression = 'neutre', { id = 'v' } = {}) {
   const haori = t.haori, col = t.col || '#1b1f2e';
   const defsM = haori ? motif(t.motif, haori, uid) : '';
   // Le corps : le haori (ouvert) par-dessus l'uniforme au col croisé.
-  const corps = `
+  // Des habits d'aujourd'hui (FERRAILLE) : un t-shirt ou un sweat, une veste ouverte, une capuche.
+  const corps = t.moderne ? `
+    <path d="M24 360 Q30 290 96 262 Q150 284 204 262 Q270 290 276 360 Z" fill="${col}" ${T} stroke-width="3.5"/>
+    <path d="M122 258 Q150 286 178 258" fill="none" stroke="${teinte(col, 0.3)}" stroke-width="8"/><path d="M122 258 Q150 286 178 258" fill="none" ${T} stroke-width="2.5"/>
+    ${t.capuche ? `<path d="M80 270 Q96 236 150 240 Q204 236 220 270 Q200 252 150 254 Q100 252 80 270 Z" fill="${teinte(col, 0.18)}" ${T} stroke-width="3"/><path d="M138 284 L134 330 M162 284 L166 330" stroke="${teinte(col, 0.5)}" stroke-width="4"/>` : ''}
+    ${t.veste ? `<path d="M18 360 Q22 286 92 258 L128 300 L122 360 Z" fill="${t.veste}" ${T} stroke-width="3.5"/><path d="M282 360 Q278 286 208 258 L172 300 L178 360 Z" fill="${t.veste}" ${T} stroke-width="3.5"/><path d="M92 258 L112 290 L128 300 M208 258 L188 290 L172 300" fill="none" stroke="${teinte(t.veste, 0.35)}" stroke-width="3"/>` : ''}` : `
     <path d="M24 360 Q30 290 96 262 L150 300 L204 262 Q270 290 276 360 Z" fill="${col}" ${T} stroke-width="3.5"/>
     <path d="M118 250 L150 312 L182 250" fill="none" stroke="#f4efe6" stroke-width="9"/>
     <path d="M118 250 L150 312 L182 250" fill="none" ${T} stroke-width="2.5"/>
