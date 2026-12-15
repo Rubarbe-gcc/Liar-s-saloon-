@@ -148,12 +148,12 @@
 @keyframes fl-lieu { 0% { opacity: 0; transform: translateX(-2cqw); } 15%, 80% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 .fl-sous { position: absolute; left: 6%; right: 6%; bottom: 5%; z-index: 7; text-align: center; pointer-events: none; color: #fff; text-shadow: 0 0 .5cqw #000, 0 0 .2cqw #000, .15cqw .15cqw 0 #000, -.15cqw -.15cqw 0 #000; }
 .fl-sous.muet { display: none; }
-.fl-sous b { display: block; font: 800 1.6cqw 'Segoe UI', sans-serif; letter-spacing: .14em; text-transform: uppercase; margin-bottom: .3cqw; }
-.fl-sous p { margin: 0; font: 600 2.6cqw/1.35 'Segoe UI', sans-serif; min-height: 1.35em; }
-.fl-sous.narr p { font: italic 500 2.5cqw/1.4 Georgia, serif; color: #f4ecd8; }
+.fl-sous b { display: block; font: 800 calc(1.6cqw * var(--ge-st, 1)) 'Segoe UI', sans-serif; letter-spacing: .14em; text-transform: uppercase; margin-bottom: .3cqw; }
+.fl-sous p { margin: 0; font: 600 calc(2.6cqw * var(--ge-st, 1))/1.35 'Segoe UI', sans-serif; min-height: 1.35em; }
+.fl-sous.narr p { font: italic 500 calc(2.5cqw * var(--ge-st, 1))/1.4 Georgia, serif; color: #f4ecd8; }
 .fl-sous.pensee p { font-style: italic; color: #dfeaff; }
 .fl-sous.pensee b::before { content: '( '; } .fl-sous.pensee b::after { content: ' )'; }
-.fl-sous.cri p { font-size: 3.4cqw; font-weight: 900; letter-spacing: .02em; }
+.fl-sous.cri p { font-size: calc(3.4cqw * var(--ge-st, 1)); font-weight: 900; letter-spacing: .02em; }
 
 /* La barre du bas */
 .fl-nav { width: min(100vw, calc((100vh - 52px) * 16 / 9)); height: 52px; display: flex; align-items: center; gap: 8px; padding: 0 10px; box-sizing: border-box; color: #ddd; font: 13px 'Segoe UI', sans-serif; }

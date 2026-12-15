@@ -11,6 +11,10 @@ import * as CC from '../public/shared/fiesta/cachecache.js';
 
 const joueurs = (n, humains = 1) => Array.from({ length: n }, (_, k) => ({ nom: `J${k}`, humain: k < humains }));
 
+/** Les pièces gagnées au mini-jeu du tour. */
+const gainDe = (p, i) => p.gains.find((g) => g.i === i).pieces;
+const fortFaible = (p) => (M.MINIJEU[p.minijeu].sens === 'haut' ? [50, 10] : [10, 50]);
+
 /** Joue une partie entière, les humains avec un score tiré comme un ordinateur. */
 function jouerTout(p, R = Math.random) {
   let garde = 0;
@@ -23,6 +27,7 @@ function jouerTout(p, R = Math.random) {
     }
     else if (p.phase === 'resultats') P.versLesDes(p);
     else if (p.phase === 'des') assert.ok(P.lancer(p).ok);
+    else if (p.phase === 'boutique') assert.ok(P.acheterAuto(p).ok);
   }
   return p;
 }
@@ -50,21 +55,42 @@ test('le catalogue des mini-jeux est complet', () => {
   }
 });
 
-test('le plateau : départ, arrivée, et toutes les sortes de cases spéciales', () => {
-  for (const longueur of Object.keys(P.LONGUEURS)) {
-    const p = P.creerPartie({ joueurs: joueurs(4), longueur, graine: 7 });
-    assert.equal(p.cases.length, P.LONGUEURS[longueur]);
+/** Une partie à deux humains, au moment des dés, le joueur 0 d'abord, sur une boucle toute bleue. */
+function auxDes() {
+  const p = P.creerPartie({ joueurs: joueurs(2, 2), graine: 11, modes: 'chacun' });
+  const [fort, faible] = fortFaible(p);
+  P.score(p, 0, fort);
+  P.score(p, 1, faible);
+  P.versLesDes(p);
+  p.cases = p.cases.map((c, i) => (i ? 'bleue' : 'depart'));
+  return p;
+}
+/** Le joueur 0 tombe pile sur la case 10 (l'étoile est loin, en 30). */
+function tomberSur(type, prep = () => {}) {
+  const p = auxDes();
+  p.etoile = 30;
+  p.cases[10] = type;
+  prep(p);
+  const r = P.lancer(p, [10]).resultat;
+  return { p, r, j: p.joueurs[0] };
+}
+
+test('le plateau : une boucle de 36 cases, des boutiques face à face, et l’étoile sur une case bleue', () => {
+  for (let g = 0; g < 30; g++) {
+    const p = P.creerPartie({ joueurs: joueurs(4), graine: g });
+    assert.equal(p.cases.length, P.NB_CASES);
     assert.equal(p.cases[0], 'depart');
-    assert.equal(p.cases.at(-1), 'arrivee');
-    for (const t of ['etoile', 'tornade', 'fusee', 'echange', 'trou', 'de', 'cadeau']) assert.ok(p.cases.includes(t), `${longueur} : ${t}`);
-    // Jamais deux cases spéciales identiques côte à côte.
-    for (let i = 1; i < p.cases.length; i++) {
-      if (p.cases[i] !== 'normale') assert.notEqual(p.cases[i], p.cases[i - 1], `${longueur} case ${i}`);
-    }
+    for (const t of ['bleue', 'rouge', 'chance', 'objet', 'boutique', 'orage']) assert.ok(p.cases.includes(t), `${g} : ${t}`);
+    const bq = p.cases.map((t, i) => i).filter((i) => p.cases[i] === 'boutique');
+    assert.equal(bq.length, 2);
+    assert.equal(bq[1] - bq[0], P.NB_CASES / 2);
+    assert.equal(p.cases[p.etoile], 'bleue');
+    for (const j of p.joueurs) assert.equal(j.pieces, P.PIECES_DEPART);
   }
+  for (const [k, n] of Object.entries(P.LONGUEURS)) assert.equal(P.creerPartie({ joueurs: joueurs(2), longueur: k }).tours, n);
 });
 
-test('un tour : les ordinateurs ont joué, les humains jouent, le classement donne les dés', () => {
+test('un tour : les ordinateurs ont joué, les humains jouent, le classement rapporte des pièces', () => {
   const p = P.creerPartie({ joueurs: joueurs(4, 2), graine: 3, modes: 'chacun' });
   assert.equal(p.phase, 'minijeu');
   assert.ok(p.scores[2] !== null && p.scores[3] !== null, 'les ordinateurs ont déjà leur score');
@@ -76,86 +102,124 @@ test('un tour : les ordinateurs ont joué, les humains jouent, le classement don
   P.score(p, 1, faible);
   assert.equal(p.phase, 'resultats');
   assert.equal(p.classement[0].i, 0);
-  assert.deepEqual(P.desDe(p, 0), { i: 0, des: 2, bonus: 0 });
-  assert.equal(P.desDe(p, 1).des, 1);
-  assert.equal(P.desDe(p, 1).bonus, 0, 'le dernier n’a pas de bonus');
+  assert.equal(gainDe(p, 0), 10);
+  assert.equal(p.joueurs[0].pieces, P.PIECES_DEPART + 10);
+  assert.equal(gainDe(p, 1), 0, 'le dernier n’a rien');
+  assert.deepEqual(P.desDe(p, 0), { i: 0, des: 1, bonus: 0, objet: null });
   assert.equal(P.score(p, 0, 5).raison, 'phase');
 });
 
-test('les ex æquo partagent leur rang et leurs dés', () => {
+test('les ex æquo partagent leur rang et leurs pièces', () => {
   const p = P.creerPartie({ joueurs: joueurs(3, 3), graine: 5, modes: 'chacun' });
   for (const j of p.joueurs) P.score(p, j.i, 10);
   assert.ok(p.classement.every((c) => c.rang === 0));
-  assert.ok(p.des.every((d) => d.des === 2));
+  assert.ok(p.gains.every((g) => g.pieces === 10));
 });
 
-test('lancer : on avance du total, dans l’ordre du classement', () => {
-  const p = P.creerPartie({ joueurs: joueurs(2, 2), graine: 11 });
-  p.cases = p.cases.map((c, i) => (i === 0 ? 'depart' : i === p.cases.length - 1 ? 'arrivee' : 'normale'));
-  P.score(p, 0, M.MINIJEU[p.minijeu].sens === 'haut' ? 50 : 1);
-  P.score(p, 1, M.MINIJEU[p.minijeu].sens === 'haut' ? 1 : 50);
-  P.versLesDes(p);
+test('lancer : on avance du dé sur la boucle, dans l’ordre du classement', () => {
+  const p = auxDes();
+  p.etoile = 30;
   assert.equal(P.quiLance(p), 0);
-  const r = P.lancer(p).resultat;
-  assert.equal(r.tirage.length, 2);
-  assert.equal(p.joueurs[0].pos, r.total);
-  assert.equal(r.chemin.length, r.total);
+  p.joueurs[0].pos = 33;
+  const r = P.lancer(p, [7]).resultat;
+  assert.equal(p.joueurs[0].pos, 4, 'la boucle repart du début');
+  assert.equal(r.chemin.length, 7);
   assert.equal(P.quiLance(p), 1);
   P.lancer(p);
   assert.equal(p.phase, 'minijeu', 'tout le monde a lancé : nouveau tour');
   assert.equal(p.tour, 2);
 });
 
-test('les cases spéciales font ce qu’elles disent', () => {
-  const base = () => {
-    const p = P.creerPartie({ joueurs: joueurs(2, 2), graine: 1 });
-    p.cases = p.cases.map((c, i) => (i === 0 ? 'depart' : i === p.cases.length - 1 ? 'arrivee' : 'normale'));
-    return p;
-  };
-  const tomberSur = (type, depuis = 0, autres = 0) => {
-    const p = base();
-    // On force le dé : le joueur 0 part de `depuis` et tombe pile sur la case 10.
-    p.cases[10] = type;
-    p.joueurs[0].pos = depuis;
-    p.joueurs[1].pos = autres;
-    p.phase = 'des';
-    p.des = [{ i: 0, des: 0, bonus: 10 - depuis }, { i: 1, des: 0, bonus: 0 }];
-    p.aJouer = [0, 1];
-    const r = P.lancer(p).resultat;
-    return { p, r };
-  };
-  assert.equal(tomberSur('etoile').p.joueurs[0].pos, 13);
-  assert.equal(tomberSur('tornade').p.joueurs[0].pos, 7);
-  assert.equal(tomberSur('fusee').p.joueurs[0].pos, 16);
-  const trou = tomberSur('trou').p;
-  assert.equal(trou.joueurs[0].bloque, true);
-  const ech = tomberSur('echange', 0, 25).p;
-  assert.equal(ech.joueurs[0].pos, 25);
-  assert.equal(ech.joueurs[1].pos, 10);
-  const cad = tomberSur('cadeau', 0, 20).p;
-  assert.equal(cad.joueurs[1].pos, 18);
-  const de = tomberSur('de');
-  assert.equal(de.p.joueurs[0].pos, 10 + de.r.effet.de);
+test('l’étoile : on l’achète en passant devant avec assez de pièces, puis elle part ailleurs', () => {
+  const p = auxDes();
+  p.etoile = 5;
+  p.joueurs[0].pieces = 25;
+  const r = P.lancer(p, [8]).resultat;
+  assert.equal(p.joueurs[0].etoiles, 1);
+  assert.equal(r.etoiles.length, 1);
+  assert.equal(r.etoiles[0].apres, 5);
+  assert.notEqual(p.etoile, 5);
+  assert.equal(p.cases[p.etoile], 'bleue');
+  // Trop pauvre : on passe sans rien acheter.
+  const q = auxDes();
+  q.etoile = 5;
+  q.joueurs[0].pieces = 19;
+  assert.equal(P.lancer(q, [8]).resultat.etoiles[0].rate, true);
+  assert.equal(q.joueurs[0].etoiles, 0);
+  assert.equal(q.etoile, 5);
 });
 
-test('coincé dans un trou : on passe un tour sans bouger', () => {
-  const p = P.creerPartie({ joueurs: joueurs(2, 2), graine: 2 });
-  p.joueurs[0].bloque = true;
-  p.joueurs[0].pos = 5;
-  p.phase = 'des';
-  p.des = [{ i: 0, des: 2, bonus: 0 }, { i: 1, des: 1, bonus: 0 }];
-  p.aJouer = [0, 1];
-  const r = P.lancer(p).resultat;
-  assert.equal(r.bloque, true);
-  assert.equal(p.joueurs[0].pos, 5);
-  assert.equal(p.joueurs[0].bloque, false);
+test('les cases font ce qu’elles disent', () => {
+  assert.equal(tomberSur('bleue').j.pieces, P.PIECES_DEPART + 10 + 3);
+  assert.equal(tomberSur('rouge').j.pieces, P.PIECES_DEPART + 10 - 3);
+  assert.equal(tomberSur('rouge', (p) => { p.joueurs[0].pieces = 1; }).j.pieces, 0, 'jamais moins de zéro');
+  assert.equal(tomberSur('bleue', (p) => { p.tour = p.tours; }).j.pieces, P.PIECES_DEPART + 10 + 6, 'double dans les derniers tours');
+  assert.equal(tomberSur('objet').j.objets.length, 1);
+  for (let g = 0; g < 20; g++) {
+    const { j, r } = tomberSur('chance', (p) => { p.alea = g; });
+    assert.ok(r.effet.sort, 'un sort tiré');
+    assert.equal(j.chances, 1);
+    const o = tomberSur('orage', (p) => { p.alea = g; p.joueurs[0].objets = ['turbo']; });
+    assert.ok(['perte', 'objet', 'etoile'].includes(o.r.effet.sort));
+  }
+});
+
+test('la boutique : l’humain choisit, l’ordinateur achète seul', () => {
+  const { p, r } = tomberSur('boutique', (q) => { q.joueurs[0].pieces = 12; });
+  assert.equal(r.boutique, true);
+  assert.equal(p.phase, 'boutique');
+  assert.equal(P.lancer(p).raison, 'phase');
+  assert.equal(P.acheter(p, 'cle').raison, 'achat', 'trop cher');
+  assert.ok(P.acheter(p, 'turbo').ok);
+  assert.deepEqual(p.joueurs[0].objets, ['turbo']);
+  assert.equal(p.joueurs[0].pieces, 12 - 5);
+  assert.equal(p.phase, 'des');
+  assert.equal(P.quiLance(p), 1);
+  const o = tomberSur('boutique', (q) => { q.joueurs[0].humain = false; q.joueurs[0].pieces = 30; });
+  assert.equal(o.p.phase === 'des' || o.p.phase === 'minijeu', true);
+  assert.equal(o.j.objets.length, 1);
+});
+
+test('les objets : double et triple dé, turbo, aimant, clé de l’étoile', () => {
+  const avec = (id) => { const p = auxDes(); p.etoile = 30; p.joueurs[0].objets = [id]; return p; };
+  let p = avec('double');
+  assert.ok(P.utiliser(p, 0).ok);
+  assert.equal(P.desDe(p, 0).des, 2);
+  assert.equal(P.utiliser(p, 0).raison, 'objet');
+  assert.equal(P.lancer(p, [3]).raison, 'tirage', 'deux dés, deux faces');
+  assert.equal(P.lancer(p, [3, 4]).resultat.total, 7);
+  p = avec('triple'); P.utiliser(p, 0); assert.equal(P.lancer(p, [1, 2, 3]).resultat.total, 6);
+  p = avec('turbo'); P.utiliser(p, 0); assert.equal(P.lancer(p, [2]).resultat.total, 7);
+  p = avec('aimant'); p.joueurs[1].pieces = 30;
+  const e = P.utiliser(p, 0).effet;
+  assert.equal(e.pieces, 10);
+  assert.equal(p.joueurs[1].pieces, 20);
+  p = avec('cle'); p.joueurs[0].pieces = 20;
+  P.utiliser(p, 0);
+  assert.equal(P.lancer(p, []).resultat.total, 30);
+  assert.equal(p.joueurs[0].etoiles, 1);
+  // Un seul objet par tour, trois au plus dans le sac.
+  p = avec('double'); p.joueurs[0].objets.push('turbo');
+  P.utiliser(p, 0);
+  assert.equal(P.utiliser(p, 0).raison, 'deja');
+});
+
+test('la fin : après le dernier tour, les étoiles bonus, puis on gagne aux étoiles et aux pièces', () => {
+  const p = jouerTout(P.creerPartie({ joueurs: joueurs(4, 1), graine: 21, longueur: 'courte' }));
+  assert.equal(p.tour, 10);
+  assert.ok(p.bonus.length >= 2);
+  for (const b of p.bonus) assert.ok(P.BONUS[b.id] && b.gagnants.length);
+  const pod = P.podium(p);
+  assert.equal(p.vainqueur, pod[0].i);
+  for (let k = 1; k < pod.length; k++) assert.ok(pod[k - 1].etoiles > pod[k].etoiles || (pod[k - 1].etoiles === pod[k].etoiles && pod[k - 1].pieces >= pod[k].pieces));
 });
 
 test('des parties entières vont jusqu’au bout, et tiennent en JSON', () => {
   for (let s = 0; s < 40; s++) {
     const p = jouerTout(P.creerPartie({ joueurs: joueurs(2 + (s % 3), 1 + (s % 2)), graine: s, longueur: ['courte', 'normale', 'longue'][s % 3] }));
     assert.equal(p.phase, 'fin');
-    assert.ok(p.joueurs[p.vainqueur].pos >= P.fin(p));
+    assert.equal(p.tour, p.tours);
+    assert.ok(p.joueurs.some((j) => j.etoiles > 0));
     assert.deepEqual(JSON.parse(JSON.stringify(p)), p);
   }
 });
@@ -180,7 +244,6 @@ function tourAuFormat(type) {
   }
   throw new Error(type);
 }
-const fortFaible = (p) => (M.MINIJEU[p.minijeu].sens === 'haut' ? [50, 10] : [10, 50]);
 
 test('les formats : à quatre, les trois se mêlent ; à deux, toujours chacun pour soi', () => {
   const vus = { chacun: 0, duo: 0, seul: 0 };
@@ -197,7 +260,7 @@ test('les formats : à quatre, les trois se mêlent ; à deux, toujours chacun p
   assert.equal(P.formatDe(p).equipes[1].length, 3);
 });
 
-test('2 contre 2 : les points des coéquipiers s’additionnent, chaque gagnant lance deux dés', () => {
+test('2 contre 2 : les points des coéquipiers s’additionnent, chaque gagnant gagne 10 pièces', () => {
   const p = tourAuFormat('duo');
   const [A, B] = P.formatDe(p).equipes;
   const [fort, faible] = fortFaible(p);
@@ -209,8 +272,8 @@ test('2 contre 2 : les points des coéquipiers s’additionnent, chaque gagnant 
   assert.equal(p.phase, 'resultats');
   assert.equal(p.equipes[0].gagne, true);
   assert.equal(p.equipes[1].gagne, false);
-  for (const i of A) assert.deepEqual(P.desDe(p, i), { i, des: 2, bonus: 0 });
-  for (const i of B) assert.deepEqual(P.desDe(p, i), { i, des: 1, bonus: 0 });
+  for (const i of A) assert.equal(gainDe(p, i), 10);
+  for (const i of B) assert.equal(gainDe(p, i), 0);
   assert.deepEqual(p.aJouer.slice(0, 2).sort(), [...A].sort(), 'les gagnants lancent d’abord');
   for (const i of A) assert.equal(p.joueurs[i].victoires, 1);
 });
@@ -239,7 +302,7 @@ function tourSeul(id) {
   throw new Error(id);
 }
 
-test('Tirs au But : le gardien joue en dernier, et qui arrête tout gagne deux dés et un bonus', () => {
+test('Tirs au But : le gardien joue en dernier, et qui arrête tout gagne 15 pièces', () => {
   const p = tourSeul('tirs');
   const [[gardien], tireurs] = P.formatDe(p).equipes;
   assert.equal(P.humainSuivant(p).i, tireurs[0], 'les tireurs d’abord');
@@ -252,8 +315,8 @@ test('Tirs au But : le gardien joue en dernier, et qui arrête tout gagne deux d
   assert.equal(p.phase, 'resultats');
   assert.equal(p.equipes[0].gagne, true);
   assert.equal(p.equipes[0].score, 9, '9 arrêts');
-  assert.deepEqual(P.desDe(p, gardien), { i: gardien, des: 2, bonus: 3 });
-  for (const t of tireurs) assert.deepEqual(P.desDe(p, t), { i: t, des: 1, bonus: 0 });
+  assert.equal(gainDe(p, gardien), 15);
+  for (const t of tireurs) assert.equal(gainDe(p, t), 0);
   assert.deepEqual(M.lireTir(3), { coin: 0, puissance: 2 });
   assert.equal(M.lireTir(0), null);
 });
@@ -268,8 +331,8 @@ test('Tirs au But : un tir sur trois au fond, et les tireurs gagnent', () => {
   assert.equal(p.resolution.texte, '3 buts sur 9 tirs (il en fallait 3)');
   assert.equal(p.equipes[1].gagne, true);
   assert.equal(p.classement.find((c) => c.i === tireurs[0]).score, 0);
-  for (const t of tireurs) assert.equal(P.desDe(p, t).des, 2);
-  assert.equal(P.desDe(p, gardien).des, 1);
+  for (const t of tireurs) assert.equal(gainDe(p, t), 10);
+  assert.equal(gainDe(p, gardien), 0);
 });
 
 test('Le Fantôme : un cache-cache manche par manche, et une pièce fouillée est condamnée', () => {
@@ -306,7 +369,7 @@ test('Le Fantôme : un cache-cache manche par manche, et une pièce fouillée es
   assert.equal(p.equipes[0].gagne, true);
   assert.equal(p.resolution.texte, 'Tout le monde attrapé !');
   assert.equal(p.classement.find((c) => c.i === caches[2]).score, 2, 'il a tenu deux manches');
-  assert.deepEqual(P.desDe(p, fantome), { i: fantome, des: 2, bonus: 3 });
+  assert.equal(gainDe(p, fantome), 15);
 });
 
 test('Le Fantôme : un joueur qui tient jusqu’au bout fait gagner les autres', () => {
@@ -320,7 +383,7 @@ test('Le Fantôme : un joueur qui tient jusqu’au bout fait gagner les autres',
   assert.equal(p.phase, 'resultats');
   assert.equal(p.equipes[1].gagne, true);
   assert.equal(p.resolution.texte, '0 attrapé sur 3');
-  for (const c of caches) assert.equal(P.desDe(p, c).des, 2);
+  for (const c of caches) assert.equal(gainDe(p, c), 10);
 });
 
 test('Le Fantôme : l’ordinateur suit les ombres, et le jeu reste équilibré', () => {
@@ -361,6 +424,7 @@ test('1 contre tous : les choix de l’ordinateur sont valables, et la partie va
       vus.add(p.minijeu);
       if (p.phase === 'resultats') P.versLesDes(p);
       else if (p.phase === 'des') P.lancer(p);
+      else if (p.phase === 'boutique') P.acheterAuto(p);
     }
     assert.equal(p.phase, 'fin');
   }
@@ -371,7 +435,7 @@ test('égalité entre équipes : tout le monde a gagné', () => {
   const p = tourAuFormat('duo');
   for (const j of p.joueurs) P.score(p, j.i, 7);
   assert.ok(p.equipes.every((e) => e.gagne && e.egalite));
-  assert.ok(p.des.every((d) => d.des === 2 && d.bonus === 0));
+  assert.ok(p.gains.every((g) => g.pieces === 5));
 });
 
 test('le joueur seul change d’un tour à l’autre', () => {
@@ -381,24 +445,18 @@ test('le joueur seul change d’un tour à l’autre', () => {
     const f = P.formatDe(p);
     if (f.type === 'seul') { assert.notEqual(f.equipes[0][0], avant); avant = f.equipes[0][0]; }
     if (p.phase === 'resultats') P.versLesDes(p);
-    while (p.phase === 'des') P.lancer(p);
+    while (p.phase === 'des' || p.phase === 'boutique') if (p.phase === 'des') P.lancer(p); else P.acheterAuto(p);
   }
 });
 
 test('arrêter ses dés : le tirage du joueur est pris tel quel, s’il est valable', () => {
-  const p = P.creerPartie({ joueurs: joueurs(2, 2), graine: 11, modes: 'chacun' });
-  p.cases = p.cases.map((c, i) => (i === 0 ? 'depart' : i === p.cases.length - 1 ? 'arrivee' : 'normale'));
-  const [fort, faible] = fortFaible(p);
-  P.score(p, 0, fort);
-  P.score(p, 1, faible);
-  P.versLesDes(p);
-  assert.equal(P.lancer(p, [7, 1]).raison, 'tirage');
-  assert.equal(P.lancer(p, [6]).raison, 'tirage', 'deux dés, deux faces');
-  assert.equal(P.lancer(p, [2.5, 1]).raison, 'tirage');
+  const p = auxDes();
+  p.etoile = 30;
+  assert.equal(P.lancer(p, [11]).raison, 'tirage');
+  assert.equal(P.lancer(p, [6, 6]).raison, 'tirage', 'un dé, une face');
+  assert.equal(P.lancer(p, [2.5]).raison, 'tirage');
   assert.equal(P.quiLance(p), 0, 'un tirage refusé ne fait pas passer son tour');
-  const r = P.lancer(p, [6, 6]).resultat;
-  assert.deepEqual(r.tirage, [6, 6]);
-  assert.equal(p.joueurs[0].pos, 12);
-  const r2 = P.lancer(p, [3]).resultat;
-  assert.equal(r2.total, 3 + r2.bonus);
+  const r = P.lancer(p, [10]).resultat;
+  assert.deepEqual(r.tirage, [10]);
+  assert.equal(p.joueurs[0].pos, 10);
 });

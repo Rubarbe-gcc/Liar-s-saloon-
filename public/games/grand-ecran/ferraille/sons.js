@@ -3,13 +3,15 @@
  * bruit(nom) : impact, cloche, chute, tic, foule, eveil, panne, flash.
  * musique(nom) : 'debut' (le générique : batterie et riff de guitare saturée), 'fin', 'combat' (batterie et basse), 'triste', null.
  */
+import { volume, surChange } from '../js/reglages.js';
 
 let ac = null, maitre = null, enCours = null;
 export function audio() {
   if (!ac) {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return null;
-    ac = new A(); maitre = ac.createGain(); maitre.gain.value = 0.75; maitre.connect(ac.destination);
+    ac = new A(); maitre = ac.createGain(); maitre.gain.value = 0.75 * volume('musique'); maitre.connect(ac.destination);
+    surChange(() => maitre.gain.setTargetAtTime(0.75 * volume('musique'), ac.currentTime, 0.05));
   }
   if (ac.state === 'suspended') ac.resume();
   return ac;

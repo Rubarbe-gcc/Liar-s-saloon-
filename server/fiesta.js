@@ -31,6 +31,7 @@ export const DELAIS = {
   porte: 3500,             // cache-cache : la porte qui s'ouvre, avant la manche suivante (× animation)
   resultats: 25 * 1000,    // les résultats, si tout le monde ne clique pas « aux dés »
   lancer: 30 * 1000,       // pour arrêter ses dés
+  boutique: 20 * 1000,     // pour choisir dans la boutique
   bot: 1200,               // l'ordinateur lance
   absent: 2500,            // on lance pour un joueur parti
   /** Les écrans animent chaque lancer (dés, pas, cases) : on les attend. 0 dans les tests. */
@@ -64,7 +65,7 @@ const avatarValide = (a) => P.AVATARS.includes(a) ? a : null;
 /** Combien de temps les écrans mettent à montrer un lancer. */
 function dureeAnimation(r) {
   const pas = r.chemin.length + (r.effet ? r.effet.chemin.length : 0);
-  const ms = (r.bloque ? 900 : 2000) + pas * 210 + (r.effet ? 1300 : 0) + 600;
+  const ms = (r.bloque ? 900 : 2000) + (r.objet ? 1800 : 0) + pas * 210 + (r.effet ? 1300 : 0) + r.etoiles.length * 1600 + 600;
   return ms * DELAIS.animation;
 }
 
@@ -251,12 +252,48 @@ export class Table {
         this.armer(() => this.lancerPour(i), ms, `des:${p.tour}:${p.aJouer.length}:${base}`);
         break;
       }
+      case 'boutique': {
+        const i = p.boutique.i;
+        const x = this.places[i];
+        const ms = Math.max(0, this.libreA - Date.now()) + (x.bot || x.absent ? DELAIS.absent : DELAIS.boutique);
+        this.armer(() => { if (this.p?.phase === 'boutique') { P.acheterAuto(this.p); this.apresBoutique(); } }, ms, `bq:${p.tour}:${p.aJouer.length}`);
+        break;
+      }
       default:
         this.stop();
         this.echeance = 0;
         break;
     }
     this.pousser();
+  }
+
+  /** La boutique fermée : un nouveau tour attend que les pions soient posés. */
+  apresBoutique() {
+    if (this.p.phase === 'minijeu') this.finMinijeu = Date.now() + DELAIS.minijeu;
+    this.avancer();
+  }
+
+  /** Un humain achète dans la boutique (ou passe : id null). */
+  acheter(id, objet) {
+    const p = this.p;
+    const i = this.indexOf(id);
+    if (!p || p.phase !== 'boutique' || p.boutique.i !== i) return;
+    const r = P.acheter(p, objet == null ? null : String(objet));
+    if (!r.ok) return this.envoyer(id, { t: 'fi:erreur', msg: 'Pas assez de pièces.' });
+    this.diffuser({ t: 'fi:achat', i, id: r.id });
+    this.apresBoutique();
+  }
+
+  /** Le joueur qui va lancer se sert d'un objet. */
+  objet(id, k) {
+    const p = this.p;
+    const i = this.indexOf(id);
+    if (!p || p.phase !== 'des' || P.quiLance(p) !== i) return;
+    const r = P.utiliser(p, Number(k));
+    if (!r.ok) return this.envoyer(id, { t: 'fi:erreur', msg: 'Pas maintenant.' });
+    this.diffuser({ t: 'fi:objet', effet: r.effet });
+    this.libreA = Date.now() + 1800 * DELAIS.animation;
+    this.avancer();
   }
 
   /**
@@ -350,7 +387,7 @@ export class Table {
   lancer(id, tirage) {
     const i = this.indexOf(id);
     if (i < 0 || !Array.isArray(tirage)) return;
-    const r = this.lancerPour(i, tirage.slice(0, 2).map(Number));
+    const r = this.lancerPour(i, tirage.slice(0, 3).map(Number));
     if (r.ok === false && r.raison) this.envoyer(id, { t: 'fi:erreur', msg: 'Ces dés ne sont pas valables.' });
   }
 
@@ -580,6 +617,14 @@ export function handleMessage(conn, msg) {
 
     case 'lancer':
       if (t) t.lancer(id, msg.tirage);
+      return;
+
+    case 'objet':
+      if (t) t.objet(id, msg.k);
+      return;
+
+    case 'acheter':
+      if (t) t.acheter(id, msg.id ?? null);
       return;
 
     case 'leave':

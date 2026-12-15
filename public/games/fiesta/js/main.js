@@ -22,7 +22,7 @@ import * as EL from './enligne.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const CLE_PARTIE = 'fiesta.partie';
+const CLE_PARTIE = 'fiesta.partie2';   // v2 : le plateau à pièces et étoiles (les vieilles parties sont oubliées)
 const CLE_RECORDS = 'fiesta.records';
 const CLE_PLACES = 'fiesta.places';
 
@@ -218,10 +218,10 @@ function entrerEnJeu() {
 /* ------------------------------------------------------------------ */
 
 function rendreClassement(actif = null) {
-  $('tour').textContent = `Tour ${p.tour}`;
+  $('tour').textContent = `Tour ${p.tour}/${p.tours}${P.derniersTours(p) ? ' 🔥' : ''}`;
   const tri = P.podium(p);
   $('classement').innerHTML = tri.map((j) => `<div class="cl${j.i === actif ? ' actif' : ''}" style="--pc:${j.couleur}">
-    <span class="av">${j.avatar}</span><span><b>${esc(j.nom)}</b><small>case ${j.pos}/${P.fin(p)}${j.bloque ? ' <span class="bloque">🕳️</span>' : ''}</small></span></div>`).join('');
+    <span class="av">${j.avatar}</span><span><b>${esc(j.nom)}</b><small>⭐ ${j.etoiles} · 🪙 ${j.pieces}${j.objets.length ? ` <span class="sac">${j.objets.map((o) => P.OBJETS[o].glyphe).join('')}</span>` : ''}</small></span></div>`).join('');
 }
 
 function console_(texte, bouton = null, action = null) {
@@ -258,6 +258,7 @@ async function suivre() {
   }
   if (p.phase === 'resultats') { montrerResultats(); return; }
   if (p.phase === 'des') { tourDeDes(); return; }
+  if (p.phase === 'boutique') { montrerBoutique(); return; }
   if (p.phase === 'fin') montrerFin();
 }
 
@@ -594,12 +595,12 @@ function montrerResultats() {
     ${equipesHtml()}
     <div class="tableau-res">${p.classement.map(({ i, rang, score }, k) => {
       const j = p.joueurs[i];
-      const d = P.desDe(p, i);
+      const gain = p.gains?.find((g) => g.i === i)?.pieces || 0;
       const marque = enEquipe ? (rang === 0 ? '🏆' : '😵') : (medailles[rang] || `${rang + 1}ᵉ`);
       return `<div class="res${enEquipe && rang ? ' perd' : ''}" style="--pc:${j.couleur};animation-delay:${k * 140}ms">
         <span class="rang">${marque}</span><span class="av">${j.avatar}</span>
         <span><b>${esc(j.nom)}</b><small>${esc(fmt(p.minijeu, score, roleDe(i)))}${j.humain ? '' : ' 🤖'}</small></span>
-        <span class="gain">${'🎲'.repeat(d.des)}${d.bonus ? ` +${d.bonus}` : ''}</span></div>`;
+        <span class="gain">${gain ? `+${gain} 🪙` : '—'}</span></div>`;
     }).join('')}</div>
     <button class="btn jaune btn-large" id="b-aux-des">Aux dés ! 🎲</button>`;
   ouvrir('ov-resultats');
@@ -618,6 +619,8 @@ function montrerResultats() {
 /* Les dés et les déplacements                                          */
 /* ------------------------------------------------------------------ */
 
+const nomObjet = (id) => `${P.OBJETS[id].glyphe} ${P.OBJETS[id].nom}`;
+
 function tourDeDes() {
   const i = P.quiLance(p);
   if (i === null) return;
@@ -625,25 +628,70 @@ function tourDeDes() {
   const d = P.desDe(p, i);
   PL.marquerActif(i);
   rendreClassement(i);
-  const quoi = `${'🎲'.repeat(d.des)}${d.bonus ? ` + ${d.bonus}` : ''}`;
+  const quoi = d.des === 0 ? '🗝️ tout droit vers l’étoile' : `${'🎲'.repeat(d.des)}${d.bonus ? ` + ${d.bonus}` : ''}`;
+  // Le sac : un objet avant de lancer (un seul par tour).
+  const sac = !d.objet && j.objets.length
+    ? `<div class="objets-tour">${j.objets.map((o, k) => `<button type="button" data-objet="${k}" title="${esc(P.OBJETS[o].texte)}">${nomObjet(o)}</button>`).join('')}</div>` : '';
+  const branche = (f) => $('console-texte').querySelectorAll('[data-objet]').forEach((bt) => {
+    bt.onclick = () => { $('console-texte').querySelectorAll('[data-objet]').forEach((x) => { x.disabled = true; }); f(Number(bt.dataset.objet)); };
+  });
   if (enLigne) {
     // Le serveur mène : il lance pour l'ordinateur, et attend nos dés quand c'est notre tour.
-    if (j.bloque) console_(`${j.avatar} <b>${esc(j.nom)}</b> est coincé dans un trou ! 🕳️`);
-    else if (i === moi) {
-      console_(`${j.avatar} <b>À vous de lancer</b> : ${quoi}`, 'Lancer ! 🎲', async () => {
+    if (i === moi) {
+      console_(`${j.avatar} <b>À vous de lancer</b> : ${quoi}${sac}`, 'Lancer ! 🎲', async () => {
         EL.envoyer({ t: 'roule' });
-        EL.envoyer({ t: 'lancer', tirage: await arreterDes(d.des) });
+        EL.envoyer({ t: 'lancer', tirage: d.des === 0 ? [] : await arreterDes(d.des) });
       });
+      branche((k) => EL.envoyer({ t: 'objet', k }));
     } else console_(`${j.avatar} <b>${esc(j.nom)}</b> va lancer ${quoi}…`);
     return;
   }
-  if (j.bloque) {
-    console_(`${j.avatar} <b>${esc(j.nom)}</b> est coincé dans un trou ! 🕳️`, j.humain ? 'Zut…' : null, () => lancer());
-    if (!j.humain) setTimeout(lancer, 1200);
-    return;
-  }
-  if (j.humain) console_(`${j.avatar} <b>${esc(j.nom)}</b>, à vous de lancer : ${quoi}`, 'Lancer ! 🎲', async () => lancer(await arreterDes(d.des)));
-  else { console_(`${j.avatar} <b>${esc(j.nom)}</b> lance ${quoi}…`); setTimeout(lancer, 900); }
+  if (j.humain) {
+    console_(`${j.avatar} <b>${esc(j.nom)}</b>, à vous de lancer : ${quoi}${sac}`, 'Lancer ! 🎲', async () => lancer(d.des === 0 ? [] : await arreterDes(d.des)));
+    branche(async (k) => {
+      const r = P.utiliser(p, k);
+      if (!r.ok) return;
+      $('b-action').hidden = true;
+      await montrerObjet(r.effet);
+      sauver();
+      tourDeDes();
+    });
+  } else { console_(`${j.avatar} <b>${esc(j.nom)}</b> lance…`); setTimeout(lancer, 900); }
+}
+
+/** Un objet utilisé : on le montre à tout le monde. */
+async function montrerObjet(e) {
+  const j = p.joueurs[e.i];
+  let texte = `${j.avatar} ${esc(j.nom)} utilise ${nomObjet(e.id)} !`;
+  if (e.id === 'aimant') texte += ` ${e.pieces} 🪙 volées à ${p.joueurs[e.de].avatar} ${esc(p.joueurs[e.de].nom)}.`;
+  toast(texte, 2200);
+  son.bon();
+  await attendre(1400);
+}
+
+/** La boutique : un humain arrêté dessus choisit un objet, ou repart. */
+function montrerBoutique() {
+  const i = p.boutique.i;
+  const j = p.joueurs[i];
+  PL.marquerActif(i);
+  if (enLigne && i !== moi) { console_(`🛒 ${j.avatar} <b>${esc(j.nom)}</b> fait ses courses…`); return; }
+  console_(`🛒 ${j.avatar} <b>${esc(j.nom)}</b> est à la boutique.`);
+  $('des').innerHTML = `<h2>🛒 La boutique</h2><p class="sous">${j.avatar} ${esc(j.nom)} · ${j.pieces} 🪙 · sac ${j.objets.length}/${P.OBJETS_MAX}</p>
+    <div class="boutique">${P.enVente(p, i).map((o) => `<button type="button" data-achat="${o.id}" ${o.possible ? '' : 'disabled'}><span class="g">${o.glyphe}</span>
+      <span><b>${o.nom}</b><small>${o.texte}</small></span><span class="prix">${o.prix} 🪙</span></button>`).join('')}</div>
+    <button class="btn" type="button" id="b-sortir">Rien, merci</button>`;
+  ouvrir('ov-des');
+  const choisir = (id) => {
+    fermer('ov-des');
+    if (enLigne) { EL.envoyer({ t: 'acheter', id }); return; }
+    if (!P.acheter(p, id).ok) return;
+    if (id) { son.bon(); toast(`🛒 ${nomObjet(id)} dans le sac !`); }
+    rendreClassement();
+    if (p.phase === 'minijeu') toast(`🎉 Tour ${p.tour} !`, 1500);
+    suivre();
+  };
+  $('des').querySelectorAll('[data-achat]').forEach((bt) => { bt.onclick = () => choisir(bt.dataset.achat); });
+  $('b-sortir').onclick = () => choisir(null);
 }
 
 /**
@@ -660,14 +708,14 @@ function arreterDes(n) {
     ov.classList.add('a-toi');
     ouvrir('ov-des');
     const faces = [...$('des').querySelectorAll('.de')];
-    const valeurs = faces.map(() => 1 + Math.floor(Math.random() * 6));
+    const valeurs = faces.map(() => 1 + Math.floor(Math.random() * P.FACES));
     const tirage = [];
     const depuis = Date.now();
     const tic = setInterval(() => {
       faces.forEach((f, x) => {
         if (x < tirage.length) return;
         let v;
-        do v = 1 + Math.floor(Math.random() * 6); while (v === valeurs[x]);
+        do v = 1 + Math.floor(Math.random() * P.FACES); while (v === valeurs[x]);
         valeurs[x] = v;
         f.textContent = v;
       });
@@ -718,7 +766,7 @@ async function lancer(tirage = null) {
   rendreClassement();
   await attendre(500);
   occupe = false;
-  if (p.phase === 'minijeu' && p.tour > 1) toast(`🎉 Tour ${p.tour} !`, 1500);
+  if (p.phase === 'minijeu' && p.tour > 1) toast(p.tour === p.tours - 2 ? '🔥 Les trois derniers tours : les cases comptent double !' : `🎉 Tour ${p.tour} !`, 2000);
   suivre();
 }
 
@@ -728,13 +776,21 @@ async function lancer(tirage = null) {
  */
 async function animerLancer(r, desMontres = false) {
   const j = p.joueurs[r.i];
-  if (!r.bloque) {
+  const nomDe = (k) => `${p.joueurs[k].avatar} ${esc(p.joueurs[k].nom)}`;
+  // L'étoile est là où elle était avant ce lancer.
+  PL.placerEtoile(r.etoiles.length ? r.etoiles[0].case : r.effet?.etoile ? r.effet.etoile.de : p.etoile);
+  // L'ordinateur s'est servi d'un objet.
+  if (r.objet && !p.joueurs[r.i].humain) await montrerObjet(r.objet);
+  if (!r.tirage.length) {
+    toast(`🗝️ ${nomDe(r.i)} file tout droit vers l’étoile !`, 1800);
+    await attendre(700);
+  } else {
     if (!desMontres) {
       // Les dés roulent, puis se posent.
       $('des').innerHTML = `<div class="des-ligne">${r.tirage.map(() => '<div class="de roule">?</div>').join('')}</div><div class="des-total"></div>`;
       ouvrir('ov-des');
       const faces = [...$('des').querySelectorAll('.de')];
-      for (let k = 0; k < 10; k++) { faces.forEach((f) => { f.textContent = 1 + Math.floor(Math.random() * 6); }); son.de(); await attendre(70); }
+      for (let k = 0; k < 10; k++) { faces.forEach((f) => { f.textContent = 1 + Math.floor(Math.random() * P.FACES); }); son.de(); await attendre(70); }
       faces.forEach((f, k) => { f.classList.remove('roule'); f.classList.add('pose'); f.textContent = r.tirage[k]; });
     }
     const total = $('des').querySelector('.des-total');
@@ -742,36 +798,58 @@ async function animerLancer(r, desMontres = false) {
     son.top();
     await attendre(900);
     fermer('ov-des');
-  } else {
-    fermer('ov-des');
-    toast(`${j.avatar} ${esc(j.nom)} sort du trou au prochain tour.`);
-    await attendre(800);
   }
 
-  // Le pion avance, case par case.
-  const pas = async (chemin) => {
-    for (const c of chemin) {
-      j.pos = c;
-      PL.placerPion(r.i, c, p);
+  // Le pion avance, case par case ; devant l'étoile, on l'achète (ou pas).
+  const pas = async (chemin, etoiles = []) => {
+    for (let k = 0; k < chemin.length; k++) {
+      j.pos = chemin[k];
+      PL.placerPion(r.i, chemin[k], p);
       PL.sauterPion(r.i);
       son.pas();
       await attendre(210);
+      const e = etoiles.find((x) => x.apres === k + 1);
+      if (!e) continue;
+      if (e.rate) { toast(`⭐ L’étoile coûte ${P.PRIX_ETOILE} 🪙… ${nomDe(r.i)} n’a pas assez.`, 1800); son.mauvais(); await attendre(900); continue; }
+      toast(`⭐ ${nomDe(r.i)} achète une ÉTOILE !`, 2200);
+      confettis(50);
+      son.fanfare();
+      await attendre(1200);
+      PL.placerEtoile(e.nouvelle);
+      await attendre(500);
     }
   };
-  await pas(r.chemin);
+  await pas(r.chemin, r.etoiles);
   if (r.effet) {
-    const c = P.CASES[r.effet.type];
-    PL.viserCase(r.effet.case);
-    let texte = `${c.glyphe} <b>${c.nom}</b> ! ${c.texte}`;
-    if (r.effet.type === 'de') texte = `🎲 <b>Dé bonus</b> : ${r.effet.de} ! Avancez de ${r.effet.de}.`;
-    if (r.effet.type === 'echange') texte = r.effet.rien ? '🔀 <b>Échange</b>… mais vous êtes déjà en tête !' : `🔀 <b>Échange</b> avec ${p.joueurs[r.effet.avec].avatar} ${esc(p.joueurs[r.effet.avec].nom)} !`;
-    toast(texte, 2600);
-    if (['etoile', 'fusee', 'de'].includes(r.effet.type)) son.bon();
-    else if (['tornade', 'trou', 'cadeau'].includes(r.effet.type)) son.mauvais();
-    else son.top();
+    const e = r.effet;
+    PL.viserCase(e.case);
+    const objet = (id) => (id ? nomObjet(id) : '');
+    let texte = '';
+    let bon = null;
+    if (e.type === 'bleue') { texte = `🔵 +${e.pieces} pièces !`; bon = true; }
+    else if (e.type === 'rouge') { texte = `🔴 ${String(e.pieces || 0).replace('-', '−')} pièces…`; bon = false; }
+    else if (e.type === 'objet') { texte = e.objet ? `🎁 Cadeau : ${objet(e.objet)} !` : '🎁 Cadeau… mais le sac est plein !'; bon = true; }
+    else if (e.type === 'boutique') texte = e.rien ? '🛒 La boutique… rien à acheter.' : e.achat ? `🛒 ${nomDe(r.i)} achète ${objet(e.achat)}.` : r.boutique ? '🛒 La boutique est ouverte !' : '🛒 Rien ne lui plaît.';
+    else if (e.type === 'chance') {
+      bon = true;
+      texte = '❓ <b>Chance</b> : ' + ({
+        cadeau: '+10 pièces !',
+        partage: 'vous donnez 3 pièces à chacun.',
+        quete: 'chacun vous donne 3 pièces !',
+        echangePieces: `échange des pièces avec ${e.avec !== undefined ? nomDe(e.avec) : ''} !`,
+        echangePlace: `échange de place avec ${e.avec !== undefined ? nomDe(e.avec) : ''} !`,
+        objet: e.objet ? `un objet, ${objet(e.objet)} !` : 'un objet… mais le sac est plein.',
+      })[e.sort];
+    } else if (e.type === 'orage') {
+      bon = false;
+      texte = '⛈️ <b>Orage</b> : ' + (e.sort === 'etoile' ? 'l’étoile s’envole ailleurs !' : e.sort === 'objet' ? `${objet(e.objet)} s’envole !` : `${String(e.pieces || 0).replace('-', '−')} pièces.`);
+      if (e.sort === 'etoile') PL.placerEtoile(e.etoile.vers);
+    }
+    if (texte) toast(texte, 2600);
+    if (bon === true) son.bon(); else if (bon === false) son.mauvais(); else son.top();
     await attendre(900);
-    await pas(r.effet.chemin);
-    for (const a of r.autres) { p.joueurs[a.i].pos = a.pos; PL.placerPion(a.i, a.pos, p); PL.sauterPion(a.i); }
+    await pas(e.chemin);
+    for (const x of r.autres) if (x.pos !== undefined) { p.joueurs[x.i].pos = x.pos; PL.placerPion(x.i, x.pos, p); PL.sauterPion(x.i); }
   }
 }
 
@@ -825,6 +903,8 @@ async function traiterEnLigne(m) {
     return;
   }
   if (m.t === 'fi:direct') { montrerDirect(m); return; }
+  if (m.t === 'fi:objet') { await montrerObjet(m.effet); return; }
+  if (m.t === 'fi:achat') { if (m.id) { toast(`🛒 ${p.joueurs[m.i].avatar} ${esc(p.joueurs[m.i].nom)} achète ${nomObjet(m.id)}.`); son.bon(); } return; }
   if (m.t === 'fi:roule' && p.phase === 'des') {
     const j = p.joueurs[m.i];
     console_(`${j.avatar} <b>${esc(j.nom)}</b> fait rouler ses dés… 🎲`);
@@ -852,7 +932,9 @@ function surEtat(v) {
   }
   for (const x of p.joueurs) PL.placerPion(x.i, x.pos, p);
   const change = avant.phase !== p.phase || avant.tour !== p.tour || P.quiLance(avant) !== P.quiLance(p)
-    || avant.jeu?.manche !== p.jeu?.manche || avant.jeu?.etape !== p.jeu?.etape;
+    || avant.jeu?.manche !== p.jeu?.manche || avant.jeu?.etape !== p.jeu?.etape
+    // Un objet vient de changer les dés de celui qui lance.
+    || JSON.stringify(P.desDe(avant, P.quiLance(avant)) ?? null) !== JSON.stringify(P.desDe(p, P.quiLance(p)) ?? null);
   if (!change) { rendreClassement(P.quiLance(p)); majAttente(); return; }
   if (avant.phase === 'minijeu' && p.phase !== 'minijeu') {
     arreterRoue?.();
@@ -865,6 +947,8 @@ function surEtat(v) {
     if (!$('ov-score').hidden) return;
   }
   if (avant.phase === 'resultats' && p.phase !== 'resultats') fermer('ov-resultats');
+  if (avant.phase === 'boutique' && p.phase !== 'boutique') fermer('ov-des');
+  PL.placerEtoile(p.etoile);
   suivre();
 }
 
@@ -970,8 +1054,9 @@ function montrerFin() {
     <h2>${g.avatar} ${esc(g.nom)} gagne !</h2>
     <p class="sous">${estMoi(g.i) ? 'Bravo, quelle fête ! 🎉' : g.humain ? 'Quelle partie ! La revanche ?' : 'L’ordinateur l’emporte… la revanche ?'}</p>
     <div class="podium">${ordre.map((k) => `<div class="marche p${k + 1}" style="--pc:${tri[k].couleur}">
-      <span class="av">${tri[k].avatar}</span>${k + 1}<small style="font-size:.7rem">${tri[k].victoires} 🏅</small></div>`).join('')}</div>
-    <p class="sous">🏅 = mini-jeux gagnés · ${p.tour} tours</p>
+      <span class="av">${tri[k].avatar}</span>${k + 1}<small style="font-size:.7rem">⭐${tri[k].etoiles} 🪙${tri[k].pieces}</small></div>`).join('')}</div>
+    <div class="bonus-fin">${(p.bonus || []).map((b, k) => `<div style="animation-delay:${k * 350}ms">${P.BONUS[b.id].glyphe} <b>${P.BONUS[b.id].nom}</b> <small>(${P.BONUS[b.id].texte})</small> : ${b.gagnants.map((x) => p.joueurs[x].avatar).join(' ')} +1 ⭐</div>`).join('')}</div>
+    <p class="sous">${p.tours} tours · on gagne aux étoiles, puis aux pièces</p>
     <div class="ligne-boutons"><button class="btn" id="b-fin-menu">Menu</button><button class="btn rose" id="b-revanche">Revanche !</button></div>`;
   ouvrir('ov-fin');
   confettis();
@@ -1004,19 +1089,22 @@ function ouvrirSalle() {
 /* ------------------------------------------------------------------ */
 
 function reglesHtml() {
-  return `<p>De 2 à 4 joueurs, humains ou ordinateurs. Le premier à atteindre l’arrivée 🏆 gagne.</p>
+  return `<p>De 2 à 4 joueurs, humains ou ordinateurs, sur une boucle de cases. Après le dernier tour, celui qui a le plus d’<b>étoiles ⭐</b> gagne (à égalité : le plus de pièces 🪙).</p>
   <h3>Un tour</h3>
-  <p>1. <b>Un mini-jeu</b> : chaque joueur humain y joue à son tour, sur le même téléphone. Les ordinateurs jouent aussi !<br>
-  2. <b>Le classement</b> donne les dés : le 1ᵉʳ lance <b>deux dés</b>, les suivants un seul dé, avec un petit bonus qui baisse avec le rang.<br>
-  3. <b>On avance</b>, dans l’ordre du classement : chacun <b>arrête ses dés</b> en touchant l’écran. Gare aux cases spéciales !</p>
+  <p>1. <b>Un mini-jeu</b> : il rapporte des pièces (10 au premier, puis 5, puis 2 ; en équipe, 10 à chaque gagnant).<br>
+  2. <b>On avance</b>, dans l’ordre du classement : un objet si on veut, puis on <b>arrête son dé</b> (de 1 à 10) en touchant l’écran.<br>
+  3. <b>L’étoile</b> ⭐ attend sur une case : en passant devant avec <b>${P.PRIX_ETOILE} pièces</b>, on l’achète, et elle s’envole ailleurs.</p>
+  <p>Les <b>trois derniers tours</b> 🔥, les cases bleues et rouges comptent double. À la fin, trois <b>étoiles bonus</b> : ${Object.values(P.BONUS).map((x) => `${x.glyphe} ${x.nom} (${x.texte})`).join(', ')}.</p>
+  <h3>Les objets (${P.OBJETS_MAX} dans le sac, un par tour)</h3>
+  <div class="grille">${Object.values(P.OBJETS).map((o) => `<div class="fiche"><span class="g">${o.glyphe}</span><div><b>${o.nom} · ${o.prix} 🪙</b><small>${o.texte}</small></div></div>`).join('')}</div>
   <h3>Trois sortes de mini-jeux</h3>
   <div class="grille">
-    <div class="fiche"><span class="g">🎯</span><div><b>Chacun pour soi</b><small>Le 1ᵉʳ lance deux dés, les suivants un dé et un petit bonus.</small></div></div>
-    <div class="fiche"><span class="g">🤝</span><div><b>2 contre 2</b><small>À quatre joueurs, en équipes tirées au sort. Les points des coéquipiers s’additionnent : chaque gagnant lance deux dés, chaque perdant un seul.</small></div></div>
-    <div class="fiche"><span class="g">⚔️</span><div><b>1 contre tous</b><small>À trois ou quatre. Le joueur seul a son propre rôle (gardien, fantôme…). S’il gagne, il lance deux dés et un bonus ; sinon, les autres lancent deux dés chacun !</small></div></div>
+    <div class="fiche"><span class="g">🎯</span><div><b>Chacun pour soi</b><small>10, 5, 2 pièces selon le rang.</small></div></div>
+    <div class="fiche"><span class="g">🤝</span><div><b>2 contre 2</b><small>À quatre, en équipes tirées au sort. Les points des coéquipiers s’additionnent : 10 pièces à chaque gagnant.</small></div></div>
+    <div class="fiche"><span class="g">⚔️</span><div><b>1 contre tous</b><small>À trois ou quatre. Le joueur seul a son propre rôle (gardien, fantôme…). S’il gagne : 15 pièces ; sinon, 10 à chacun des autres.</small></div></div>
   </div>
   <h3>Les cases</h3>
-  <div class="grille">${Object.entries(P.CASES).filter(([k]) => !['normale', 'depart'].includes(k)).map(([, c]) => `<div class="fiche"><span class="g">${c.glyphe}</span>
+  <div class="grille">${Object.entries(P.CASES).filter(([k]) => k !== 'depart').map(([k, c]) => `<div class="fiche"><span class="g">${c.glyphe || (k === 'bleue' ? '🔵' : '🔴')}</span>
     <div><b>${c.nom}</b><small>${c.texte}</small></div></div>`).join('')}</div>
   ${['chacun', 'duo', 'seul'].map((st) => `<h3>${P.FORMATS[st].glyphe} Mini-jeux ${st === 'chacun' ? 'chacun pour soi' : st === 'duo' ? '2 contre 2' : '1 contre tous'}</h3>
   <div class="grille">${MINIJEUX.filter((m) => m.style === st).map((m) => `<div class="fiche"><span class="g">${m.glyphe}</span><div><b>${esc(m.nom)}</b><small>${esc(m.regle)}</small></div></div>`).join('')}</div>`).join('')}`;

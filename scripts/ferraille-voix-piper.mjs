@@ -31,9 +31,9 @@ const val = (k) => process.argv.find((a) => a.startsWith(`--${k}=`))?.split('=')
  * Chaque personnage : [voix, hauteur (× ; possible mais laissée à 1, voir plus bas), vitesse (length_scale, 1 = normal, plus = plus lent)].
  */
 const VOIX = { S: ['siwis'], T: ['tom'], J: ['upmc', 0], P: ['upmc', 1] };
-// Hauteur à 1 partout : décaler la hauteur (même de 4 %) fait perdre des mots compris (mesuré : 38 % → 32 %, et 33 % → 11 % à 0,85).
+// Hauteur à 1 partout sauf Léo (un enfant : siwis ×1,12, mesuré sur 995 mots : 27 % compris contre 28 % avec sa voix d'avant). Décaler la hauteur (même de 4 %) fait perdre des mots compris (mesuré : 38 % → 32 %, et 33 % → 11 % à 0,85).
 const CASTING = {
-  recit: ['P', 1, 1.08], nadia: ['S', 1, 1.02], leo: ['J', 1, 0.97], gaspard: ['T', 1, 1.12], sabatier: ['P', 1, 1.04],
+  recit: ['P', 1, 1.08], nadia: ['J', 1, 1.02], leo: ['S', 1.12, 0.95], gaspard: ['T', 1, 1.12], sabatier: ['P', 1, 1.04],
   kessler: ['S', 1, 1.1], morel: ['T', 1, 1.05], camille: ['J', 1, 1.06], dede: ['T', 1, 0.97], veuve: ['J', 1, 1.12],
   selma: ['S', 1, 0.97], bruno: ['P', 1, 1.0], roche: ['T', 1, 1.08], speaker: ['P', 1, 0.95], journaliste: ['J', 1, 1.0],
   homme: ['P', 1, 1.1], arbitre: ['T', 1, 1.0],
@@ -47,7 +47,8 @@ function casting(id) {
 }
 /** La vitesse : un peu plus vite quand on crie, plus lent quand on hésite ou qu'on pense. */
 function vitesse(r) {
-  const [v, h0, base] = casting(r.id);
+  const [v0, h0, base] = casting(r.id);
+  const v = val('voix') || v0; // --voix=S : essayer une autre voix (pour comparer)
   const haut = val('haut') ? Number(val('haut')) : h0; // --haut=1 : sans décalage (pour comparer)
   let ls = base;
   if (/!/.test(r.texte)) ls *= 0.93;
@@ -168,7 +169,7 @@ async function ouvrier() {
       if (!fs.existsSync(w)) { rate++; continue; }
       const mp3 = enMp3(fs.readFileSync(w), g.haut);
       if (!val('wav')) ecrire(path.join(SORTIE, `${r.cle}.mp3`), mp3);
-      if (val('wav')) { fs.writeFileSync(path.join(val('wav'), `${r.id}-${r.cle}.wav`), enWav(dernier)); if (val('brut')) fs.copyFileSync(w, path.join(val('brut'), `${r.id}-${r.cle}.wav`)); }
+      if (val('wav')) { fs.writeFileSync(path.join(val('wav'), `${r.id}-${r.cle}.wav`), enWav(dernier)); fs.appendFileSync(path.join(val('wav'), 'textes.tsv'), `${r.id}-${r.cle}\t${r.texte}\n`); if (val('brut')) fs.copyFileSync(w, path.join(val('brut'), `${r.id}-${r.cle}.wav`)); }
       fs.unlinkSync(w);
       liste.add(r.cle); fait++;
     }

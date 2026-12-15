@@ -3,13 +3,15 @@
  * des tambours graves et une mélodie pincée sur une gamme pentatonique (une ambiance, aucun air existant).
  * bruit(nom) : lame, souffle, impact, choc, chute, tic, gong, fils. musique(nom) : 'debut', 'fin', 'combat', 'triste', null (arrêt).
  */
+import { volume as volReglage, surChange } from '../js/reglages.js';
 
 let ac = null, maitre = null, musiqueEnCours = null;
 export function audio() {
   if (!ac) {
     const A = window.AudioContext || window.webkitAudioContext;
     if (!A) return null;
-    ac = new A(); maitre = ac.createGain(); maitre.gain.value = 0.8; maitre.connect(ac.destination);
+    ac = new A(); maitre = ac.createGain(); maitre.gain.value = 0.8 * volReglage('musique'); maitre.connect(ac.destination);
+    surChange(() => maitre.gain.setTargetAtTime(0.8 * volReglage('musique'), ac.currentTime, 0.05));
   }
   if (ac.state === 'suspended') ac.resume();
   return ac;

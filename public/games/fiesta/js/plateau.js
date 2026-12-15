@@ -1,27 +1,27 @@
 /**
- * FIESTA — le dessin du plateau : un chemin en serpentin, des cases, des pions.
+ * FIESTA — le dessin du plateau : une boucle de cases en rectangle, l'étoile, les pions.
  *
  * Les positions sont en pourcentage du cadre : le plateau se redessine à la
  * taille de l'écran (plus de colonnes à l'horizontale qu'en portrait).
  */
 
-import { CASES } from '../../../shared/fiesta/partie.js';
+import { CASES, PRIX_ETOILE } from '../../../shared/fiesta/partie.js';
 
 const $ = (id) => document.getElementById(id);
 let disposition = null;   // { cols, rangs, pos: [{x, y}] en % }
 
-/** Les coordonnées de chaque case, en serpentin. */
+/** Les coordonnées de chaque case, en boucle autour d'un rectangle (plus large que haut à l'horizontale). */
 function calculer(n) {
+  const demi = (n + 4) / 2;
   const large = innerWidth > innerHeight * 1.1;
-  const cols = large ? Math.min(12, Math.ceil(Math.sqrt(n * 2.2))) : Math.min(6, Math.ceil(Math.sqrt(n / 1.6)));
-  const rangs = Math.ceil(n / cols);
-  const pos = [];
-  for (let i = 0; i < n; i++) {
-    const r = Math.floor(i / cols);
-    let c = i % cols;
-    if (r % 2) c = cols - 1 - c;
-    pos.push({ x: ((c + 0.5) / cols) * 100, y: ((r + 0.5) / rangs) * 100 });
-  }
+  const cols = Math.max(3, Math.round(demi * (large ? 0.6 : 0.35)));
+  const rangs = demi - cols;
+  const cases = [];
+  for (let c = 0; c < cols; c++) cases.push([c, 0]);
+  for (let r = 1; r < rangs - 1; r++) cases.push([cols - 1, r]);
+  for (let c = cols - 1; c >= 0; c--) cases.push([c, rangs - 1]);
+  for (let r = rangs - 2; r >= 1; r--) cases.push([0, r]);
+  const pos = cases.slice(0, n).map(([c, r]) => ({ x: ((c + 0.5) / cols) * 100, y: ((r + 0.5) / rangs) * 100 }));
   return { cols, rangs, pos };
 }
 
@@ -43,13 +43,26 @@ export function dessiner(p) {
   const cellule = largeur / cols;
   h.style.setProperty('--tc', `${Math.min(46, cellule * 0.62)}px`);
   h.style.setProperty('--tp', `${Math.min(34, cellule * 0.46)}px`);
-  const points = pos.map((q) => `${q.x * 10},${(q.y * 10) / ratio}`).join(' ');
+  const points = [...pos, pos[0]].map((q) => `${q.x * 10},${(q.y * 10) / ratio}`).join(' ');
   h.innerHTML = `<svg viewBox="0 0 1000 ${1000 / ratio}" preserveAspectRatio="none" aria-hidden="true">
       <polyline class="chemin" points="${points}"/><polyline class="chemin-pointille" points="${points}"/></svg>
     ${p.cases.map((t, i) => `<div class="case c-${t}" data-i="${i}" style="left:${pos[i].x}%;top:${pos[i].y}%"
-      title="${CASES[t].nom}${CASES[t].texte ? ` — ${CASES[t].texte}` : ''}">${CASES[t].glyphe || ''}${i && i % 5 === 0 && t === 'normale' ? `<span class="num">${i}</span>` : ''}</div>`).join('')}
+      title="${CASES[t].nom}${CASES[t].texte ? ` — ${CASES[t].texte}` : ''}">${CASES[t].glyphe || ''}</div>`).join('')}
+    <div class="etoile-plateau" id="etoile-plateau" title="L’étoile : ${PRIX_ETOILE} pièces en passant devant">⭐</div>
+    <div class="centre-plateau"><b>FIESTA</b><small>⭐ = ${PRIX_ETOILE} 🪙 en passant devant</small></div>
     ${p.joueurs.map((j) => `<div class="pion" data-j="${j.i}" style="--pc:${j.couleur}">${j.avatar}</div>`).join('')}`;
   for (const j of p.joueurs) placerPion(j.i, j.pos, p);
+  placerEtoile(p.etoile);
+}
+
+/** L'étoile se pose sur sa case (elle s'envole ailleurs après un achat). */
+export function placerEtoile(c) {
+  const el = $('etoile-plateau');
+  if (!el || !disposition) return;
+  const q = disposition.pos[c] || disposition.pos[0];
+  el.style.left = `${q.x}%`;
+  el.style.top = `${q.y}%`;
+  el.classList.remove('arrive'); void el.offsetWidth; el.classList.add('arrive');
 }
 
 /** Pose un pion sur une case (avec la petite décalée qui lui est propre). */

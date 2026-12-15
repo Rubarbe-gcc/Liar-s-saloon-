@@ -4,6 +4,7 @@
  * Sauvegardes : fildelame.vus { id: true }, fildelame.reprise { id: plan }.
  */
 
+import { suiteDe } from '../js/suite.js';
 import { OEUVRES, EPISODES, aujourdhui, sorti, dateFr, debutOeuvre, oeuvreAnnoncee, suivantDe } from '../../../shared/fildelame/serie.js';
 import { jouerEpisode } from './lecteur.js';
 import { visage } from './visage.js';
@@ -26,6 +27,7 @@ export function etatFildelame() {
       ...(prochain ? [prochain.film ? `Le film le ${dateFr(prochain.date)}` : `Prochain épisode le ${dateFr(prochain.date)}`] : [])],
     nouveautes: sortis.length - nbVus,
     progres: sortis.length ? nbVus / sortis.length : 0,
+    ...suiteDe(sortis, vus, lire(CLE_REPRISE), (e) => `${e.film ? 'Film' : `Épisode ${e.n}`} · ${e.titre}`, j),
   };
 }
 
@@ -86,5 +88,5 @@ export function initFildelame({ aller }) {
     if (!confirm('Tout revoir depuis le début ? Les épisodes vus et les reprises seront effacés.')) return;
     ecrire(CLE_VUS, {}); ecrire(CLE_REPRISE, {}); oeuvre = null; rendre();
   });
-  return { ouvrir: () => { rendre(); aller('fildelame'); } };
+  return { ouvrir: () => { rendre(); aller('fildelame'); }, jouer };
 }

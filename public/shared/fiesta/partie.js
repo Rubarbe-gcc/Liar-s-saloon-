@@ -1,21 +1,19 @@
 /**
- * FIESTA — la partie : le plateau, les mini-jeux, les dés.
+ * FIESTA — la partie : un plateau en boucle, des pièces, des étoiles, des objets, des mini-jeux.
  *
  * Module ISO. Toute la partie tient dans un objet JSON, hasard compris (la
  * graine avance dans `p.alea`) : elle se range et se reprend.
  *
  * Un tour :
- *   minijeu   → tout le monde joue le même mini-jeu (les humains l'un après
- *               l'autre, sur le même appareil ; l'ordinateur, lui, est tiré).
- *               Certains mini-jeux se jouent chacun pour soi, d'autres à
- *               2 contre 2, d'autres à un contre tous (voir minijeux.js) ;
- *   resultats → le classement donne les dés : le premier en lance deux, les
- *               suivants un seul, avec un bonus qui baisse avec le rang (en
- *               équipe : deux dés pour chaque gagnant, un pour les autres) ;
- *   des       → chacun, dans l'ordre du classement, lance et avance — un
- *               humain arrête ses dés lui-même ; les cases spéciales s'en
- *               mêlent ;
- *   … jusqu'à ce que quelqu'un atteigne l'arrivée.
+ *   minijeu   → tout le monde joue le même mini-jeu (chacun pour soi, 2 contre 2
+ *               ou 1 contre tous, voir minijeux.js) ;
+ *   resultats → le classement rapporte des pièces ;
+ *   des       → chacun, dans l'ordre du classement, peut se servir d'un objet,
+ *               lance son dé (1 à 10) et avance sur la boucle. En passant devant
+ *               l'étoile avec ${PRIX_ETOILE} pièces, on l'achète (elle part ailleurs).
+ *               Les cases : bleue (+3), rouge (−3), chance, objet, boutique, orage ;
+ *   boutique  → (un humain arrêté sur une boutique) il achète un objet ou passe.
+ * Après le dernier tour, trois étoiles bonus ; on gagne aux étoiles, puis aux pièces.
  */
 
 import { MINIJEUX, MINIJEU, scoreOrdinateur } from './minijeux.js';
@@ -23,23 +21,43 @@ import * as CC from './cachecache.js';
 
 export const JOUEURS_MAX = 4;
 export const NIVEAUX = ['facile', 'normal', 'expert'];
-export const LONGUEURS = { courte: 30, normale: 45, longue: 60 };
+/** La durée d'une partie, en tours (le nom « longueur » est resté dans les réglages). */
+export const LONGUEURS = { courte: 10, normale: 15, longue: 20 };
+export const NB_CASES = 36;
+export const FACES = 10;
+export const PRIX_ETOILE = 20;
+export const PIECES_DEPART = 10;
+export const OBJETS_MAX = 3;
+/** Les pièces du mini-jeu, selon le rang (chacun pour soi). En équipe : 10 aux gagnants, 5 à tous en cas d'égalité. */
+export const GAINS = [10, 5, 2, 0];
 
 /** Les cases du plateau. */
 export const CASES = {
-  depart: { nom: 'Départ', glyphe: '🏁', texte: '' },
-  arrivee: { nom: 'Arrivée', glyphe: '🏆', texte: 'Le premier ici gagne !' },
-  normale: { nom: 'Case', glyphe: '', texte: '' },
-  etoile: { nom: 'Étoile', glyphe: '⭐', texte: 'Avancez de 3 cases.' },
-  tornade: { nom: 'Tornade', glyphe: '🌀', texte: 'Reculez de 3 cases.' },
-  fusee: { nom: 'Fusée', glyphe: '🚀', texte: 'Avancez de 6 cases !' },
-  echange: { nom: 'Échange', glyphe: '🔀', texte: 'Échangez votre place avec le joueur en tête.' },
-  trou: { nom: 'Trou', glyphe: '🕳️', texte: 'Coincé ! Vous ne bougerez pas au prochain tour.' },
-  de: { nom: 'Dé bonus', glyphe: '🎲', texte: 'Relancez un dé et avancez d’autant.' },
-  cadeau: { nom: 'Cadeau piégé', glyphe: '🎁', texte: 'Tous les autres reculent de 2 cases.' },
+  depart: { nom: 'Départ', glyphe: '🏁', texte: 'Le début de la boucle.' },
+  bleue: { nom: 'Case bleue', glyphe: '', texte: 'Gagnez 3 pièces (6 dans les trois derniers tours).' },
+  rouge: { nom: 'Case rouge', glyphe: '', texte: 'Perdez 3 pièces (6 dans les trois derniers tours).' },
+  chance: { nom: 'Chance', glyphe: '❓', texte: 'Un coup du sort, souvent heureux.' },
+  objet: { nom: 'Cadeau', glyphe: '🎁', texte: 'Un objet gratuit.' },
+  boutique: { nom: 'Boutique', glyphe: '🛒', texte: 'Achetez un objet.' },
+  orage: { nom: 'Orage', glyphe: '⛈️', texte: 'Un mauvais coup : pièces perdues, objet envolé, ou l’étoile qui file ailleurs.' },
 };
-/** Combien de chaque case spéciale, pour 45 cases (proportionnel à la longueur). */
-const MELANGE = { fusee: 2, echange: 2, cadeau: 2, trou: 3, de: 3, etoile: 5, tornade: 5 };
+/** Combien de chaque case, pour une boucle de 36 (le reste est bleu). */
+const MELANGE = { boutique: 2, orage: 3, chance: 4, objet: 3, rouge: 7 };
+
+/** Les objets : un seul par tour, avant de lancer son dé. */
+export const OBJETS = {
+  double: { nom: 'Double dé', glyphe: '🎲', prix: 6, texte: 'Lancez deux dés.' },
+  triple: { nom: 'Triple dé', glyphe: '🎰', prix: 12, texte: 'Lancez trois dés.' },
+  turbo: { nom: 'Baskets turbo', glyphe: '👟', prix: 5, texte: '+5 cases à ce lancer.' },
+  aimant: { nom: 'Aimant', glyphe: '🧲', prix: 8, texte: 'Volez 10 pièces au plus riche des autres.' },
+  cle: { nom: 'Clé de l’étoile', glyphe: '🗝️', prix: 20, texte: 'Filez tout droit jusqu’à l’étoile.' },
+};
+/** Les étoiles bonus de la fin. */
+export const BONUS = {
+  minijeux: { nom: 'Roi des mini-jeux', glyphe: '🎮', texte: 'le plus de mini-jeux gagnés' },
+  pieces: { nom: 'Roi des pièces', glyphe: '🪙', texte: 'le plus de pièces gagnées dans la partie' },
+  chance: { nom: 'Roi de la chance', glyphe: '🍀', texte: 'le plus de cases Chance et Cadeau' },
+};
 
 export const COULEURS = ['#ff4d6d', '#3fa9ff', '#3ecf6e', '#ffc83d'];
 export const AVATARS = ['🦊', '🐼', '🐸', '🐙', '🦄', '🐯', '🐧', '🐵', '🦁', '🐨', '🐷', '🐲', '🤖', '👽', '🦖', '🐝'];
@@ -81,26 +99,33 @@ function melanger(p, l) {
 /* Création                                                            */
 /* ------------------------------------------------------------------ */
 
-/** Le plateau : départ, arrivée, et des cases spéciales jamais trop près du départ ni collées. */
-export function construirePlateau(p, longueur) {
-  const cases = Array(longueur).fill('normale');
+/** La boucle : le départ, puis des cases mêlées ; les boutiques face à face, jamais deux cases rares côte à côte. */
+export function construirePlateau(p, n = NB_CASES) {
+  const cases = Array(n).fill('bleue');
   cases[0] = 'depart';
-  cases[longueur - 1] = 'arrivee';
-  const lot = [];
-  for (const [type, n] of Object.entries(MELANGE)) {
-    for (let k = 0; k < Math.max(1, Math.round((n * longueur) / 45)); k++) lot.push(type);
-  }
-  const places = melanger(p, Array.from({ length: longueur - 5 }, (_, i) => i + 3));
-  for (const type of lot) {
-    // Jamais deux cases pareilles côte à côte (les plus rares se placent d'abord).
-    const i = places.findIndex((x) => cases[x] === 'normale' && cases[x - 1] !== type && cases[x + 1] !== type
-      // Une fusée ou une étoile juste avant l'arrivée gâcherait la fin.
-      && !(['fusee', 'etoile'].includes(type) && x > longueur - 8));
-    if (i < 0) continue;
-    cases[places[i]] = type;
-    places.splice(i, 1);
+  const b1 = 6 + entier(p, 5);
+  cases[b1] = 'boutique';
+  cases[(b1 + n / 2) % n] = 'boutique';
+  const places = melanger(p, Array.from({ length: n - 1 }, (_, i) => i + 1));
+  for (const [type, k] of Object.entries(MELANGE)) {
+    for (let x = 0; x < k - (type === 'boutique' ? 2 : 0); x++) {
+      const at = places.findIndex((c) => cases[c] === 'bleue' && (type === 'rouge' || (cases[(c + n - 1) % n] === 'bleue' && cases[(c + 1) % n] === 'bleue')));
+      if (at < 0) continue;
+      cases[places[at]] = type;
+      places.splice(at, 1);
+    }
   }
   return cases;
+}
+
+/** L'étoile se pose sur une case bleue, loin d'où elle était (et loin des joueurs si possible). */
+function placerEtoile(p, loinDe = 0) {
+  const n = p.cases.length;
+  const dist = (a, b) => Math.min((a - b + n) % n, (b - a + n) % n);
+  const bleues = p.cases.map((t, i) => i).filter((i) => p.cases[i] === 'bleue');
+  let choix = bleues.filter((i) => dist(i, loinDe) >= 10 && p.joueurs.every((j) => j.pos !== i));
+  if (!choix.length) choix = bleues.filter((i) => i !== loinDe);
+  p.etoile = choix[entier(p, choix.length)];
 }
 
 /**
@@ -109,23 +134,30 @@ export function construirePlateau(p, longueur) {
 export function creerPartie({ joueurs, niveau = 'normal', longueur = 'normale', modes = 'tous', graine = Date.now() } = {}) {
   if (!joueurs || joueurs.length < 2 || joueurs.length > JOUEURS_MAX) throw new Error('de 2 à 4 joueurs');
   const p = {
-    v: 1, alea: graineDe(graine), niveau: NIVEAUX.includes(niveau) ? niveau : 'normal',
+    v: 2, alea: graineDe(graine), niveau: NIVEAUX.includes(niveau) ? niveau : 'normal',
     longueur: LONGUEURS[longueur] ? longueur : 'normale',
     modes: MODES.includes(modes) ? modes : 'tous',
     joueurs: joueurs.map((j, i) => ({
       i, nom: String(j.nom || `Joueur ${i + 1}`).slice(0, 12), avatar: j.avatar || AVATARS[i], couleur: COULEURS[i],
       humain: !!j.humain, pos: 0, bloque: false, victoires: 0,
+      pieces: PIECES_DEPART, etoiles: 0, objets: [], gagnees: 0, chances: 0,
     })),
-    cases: [], tour: 0, phase: 'minijeu', minijeu: null, format: null, dernierSeul: null, recents: [], scores: [], ordreHumains: [],
-    classement: [], equipes: null, resolution: null, jeu: null, des: [], aJouer: [], journal: [], vainqueur: null,
+    cases: [], etoile: 0, tours: 0, tour: 0, phase: 'minijeu', minijeu: null, format: null, dernierSeul: null, recents: [], scores: [], ordreHumains: [],
+    classement: [], equipes: null, resolution: null, jeu: null, des: [], gains: [], aJouer: [], boutique: null, journal: [], bonus: [], vainqueur: null,
   };
-  p.cases = construirePlateau(p, LONGUEURS[p.longueur]);
+  p.tours = LONGUEURS[p.longueur];
+  p.cases = construirePlateau(p);
+  placerEtoile(p, 0);
   nouveauTour(p);
   return p;
 }
 
+/** Les trois derniers tours : les cases bleues et rouges comptent double. */
+export const derniersTours = (p) => p.tour > p.tours - 3;
+
 const refus = (raison) => ({ ok: false, raison });
 export const fin = (p) => p.cases.length - 1;
+
 
 /* ------------------------------------------------------------------ */
 /* Le mini-jeu                                                         */
@@ -188,6 +220,7 @@ function nouveauTour(p) {
   p.equipes = null;
   p.resolution = null;
   p.scores = p.joueurs.map(() => null);
+  p.gains = [];
   p.classement = [];
   p.des = [];
   p.aJouer = [];
@@ -340,8 +373,9 @@ function classer(p) {
     if (k > 0 && p.scores[i] !== p.scores[ordre[k - 1]]) rang = k;
     return { i, rang, score: p.scores[i] };
   });
-  // Les dés : le premier en lance deux ; les autres, un dé et un bonus qui baisse avec le rang.
-  p.des = p.classement.map(({ i, rang: r }) => ({ i, des: r === 0 ? 2 : 1, bonus: r === 0 ? 0 : Math.max(0, n - 1 - r) }));
+  // Les pièces : 10 au premier, puis 5, 2, 0 (les ex æquo partagent leur rang ; à deux ou trois, le dernier n'a rien).
+  p.gains = p.classement.map(({ i, rang: r }) => ({ i, pieces: r >= n - 1 ? 0 : GAINS[r] }));
+  donnerGains(p);
   for (const c of p.classement) if (c.rang === 0) p.joueurs[c.i].victoires += 1;
   p.aJouer = p.classement.map((c) => c.i);
   p.phase = 'resultats';
@@ -380,12 +414,21 @@ function classerEquipes(p) {
   const ordre = gagnante === 1 ? [B, A] : [A, B];
   p.classement = ordre.flatMap((e) => e.membres.map((i) => ({ i, rang: e.gagne ? 0 : 1, score: valeur(i), equipe: eqs.indexOf(e) })));
   const soloGagne = f.type === 'seul' && gagnante === 0;
-  p.des = p.classement.map(({ i, rang }) => ({
-    i, des: rang === 0 ? 2 : 1, bonus: soloGagne && i === f.equipes[0][0] ? p.joueurs.length - 1 : 0,
-  }));
+  // Les pièces : 10 aux gagnants (15 au joueur seul qui bat tout le monde), 5 à chacun en cas d'égalité.
+  p.gains = p.classement.map(({ i, rang }) => ({ i, pieces: gagnante === -1 ? 5 : rang ? 0 : soloGagne && i === f.equipes[0][0] ? 15 : 10 }));
+  donnerGains(p);
   for (const c of p.classement) if (c.rang === 0) p.joueurs[c.i].victoires += 1;
   p.aJouer = p.classement.map((c) => c.i);
   p.phase = 'resultats';
+}
+
+function gagner(j, n) { j.pieces += n; j.gagnees += n; }
+const neg = (v) => (v ? -v : 0);
+function perdre(j, n) { const x = Math.min(j.pieces, n); j.pieces -= x; return x; }
+function donnerGains(p) {
+  for (const g of p.gains) gagner(p.joueurs[g.i], g.pieces);
+  // Un dé chacun ; les objets le changent.
+  p.des = p.classement.map(({ i }) => ({ i, des: 1, bonus: 0, objet: null }));
 }
 
 export function versLesDes(p) {
@@ -395,15 +438,75 @@ export function versLesDes(p) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Les dés, le déplacement, les cases                                  */
+/* Les objets                                                          */
 /* ------------------------------------------------------------------ */
 
 export const quiLance = (p) => (p.phase === 'des' ? p.aJouer[0] ?? null : null);
 export const desDe = (p, i) => p.des.find((d) => d.i === i);
+const distance = (p, de, vers) => ((vers - de + p.cases.length) % p.cases.length) || p.cases.length;
+const plusRicheAutre = (p, j) => [...p.joueurs].filter((x) => x !== j).sort((a, b) => b.pieces - a.pieces)[0];
 
 /**
- * Le joueur dont c'est le tour lance ses dés et avance. Renvoie tout ce que
- * l'écran doit montrer : les dés, le chemin case par case, l'effet de la case.
+ * Le joueur dont c'est le tour se sert d'un objet (le k-ième de son sac),
+ * avant de lancer. Un seul par tour.
+ */
+export function utiliser(p, k) {
+  if (p.phase !== 'des') return refus('phase');
+  const i = p.aJouer[0];
+  const j = p.joueurs[i];
+  const d = desDe(p, i);
+  const id = j.objets[k];
+  if (!id || !OBJETS[id]) return refus('objet');
+  if (d.objet) return refus('deja');
+  j.objets.splice(k, 1);
+  d.objet = id;
+  const effet = { id, i };
+  if (id === 'double') d.des = 2;
+  else if (id === 'triple') d.des = 3;
+  else if (id === 'turbo') d.bonus += 5;
+  else if (id === 'cle') { d.des = 0; d.bonus = distance(p, j.pos, p.etoile); }
+  else if (id === 'aimant') {
+    const v = plusRicheAutre(p, j);
+    effet.de = v.i;
+    effet.pieces = perdre(v, 10);
+    gagner(j, effet.pieces);
+  }
+  d.effet = effet;
+  return { ok: true, effet };
+}
+
+/** L'ordinateur choisit l'objet du tour (ou rien). */
+function objetOrdi(p, j) {
+  if (!j.objets.length) return null;
+  const a = distance(p, j.pos, p.etoile);
+  const peutPayer = j.pieces >= PRIX_ETOILE;
+  const pris = (id) => { const k = j.objets.indexOf(id); return k >= 0 ? utiliser(p, k).effet : null; };
+  if (peutPayer && j.objets.includes('cle')) return pris('cle');
+  if (j.objets.includes('aimant') && plusRicheAutre(p, j).pieces >= 10) return pris('aimant');
+  if (peutPayer && a > 6 && a <= 30 && j.objets.includes('triple')) return pris('triple');
+  if (peutPayer && a > 6 && a <= 20 && j.objets.includes('double')) return pris('double');
+  if (peutPayer && a > 5 && a <= 15 && j.objets.includes('turbo')) return pris('turbo');
+  // En fin de partie, on ne garde rien.
+  if (p.tour >= p.tours) return pris(j.objets[0]);
+  return null;
+}
+
+function donnerObjet(p, j) {
+  if (j.objets.length >= OBJETS_MAX) return null;
+  const ids = ['double', 'double', 'triple', 'turbo', 'turbo', 'aimant', 'cle'];
+  const id = ids[entier(p, ids.length)];
+  j.objets.push(id);
+  return id;
+}
+
+/* ------------------------------------------------------------------ */
+/* Les dés, le déplacement, les cases                                  */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Le joueur dont c'est le tour lance son dé (ou ses dés) et avance. Renvoie
+ * tout ce que l'écran doit montrer : l'objet de l'ordinateur, les dés, le
+ * chemin case par case, l'étoile achetée en passant, l'effet de la case.
  *
  * `tirage` : les faces sur lesquelles un humain a arrêté ses dés (sinon, les
  * dés sont tirés ici).
@@ -413,82 +516,145 @@ export function lancer(p, tirage = null) {
   const i = p.aJouer[0];
   const j = p.joueurs[i];
   const d = desDe(p, i);
-  const valide = (t) => Array.isArray(t) && t.length === d.des && t.every((x) => Number.isInteger(x) && x >= 1 && x <= 6);
-  if (tirage != null && !j.bloque && !valide(tirage)) return refus('tirage');
+  const valide = (t) => Array.isArray(t) && t.length === d.des && t.every((x) => Number.isInteger(x) && x >= 1 && x <= FACES);
+  if (tirage != null && !valide(tirage)) return refus('tirage');
+  const objet = tirage == null && !j.humain && !d.objet ? objetOrdi(p, j) : null;
   p.aJouer.shift();
-  if (tirage == null || j.bloque) tirage = Array.from({ length: d.des }, () => de6(p));
+  if (tirage == null) tirage = Array.from({ length: d.des }, () => 1 + entier(p, FACES));
   else tirage = [...tirage];
   const total = tirage.reduce((s, x) => s + x, 0) + d.bonus;
-  const r = { i, tirage, bonus: d.bonus, total, chemin: [], effet: null, bloque: false, autres: [] };
-
-  if (j.bloque) {
-    j.bloque = false;
-    r.bloque = true;
-    r.total = 0;
-  } else {
-    avancer(p, j, total, r.chemin);
-    if (j.pos < fin(p)) appliquerCase(p, j, r);
-  }
+  const r = { i, tirage, bonus: d.bonus, total, chemin: [], etoiles: [], effet: null, bloque: false, autres: [], objet: objet || d.effet || null, boutique: false };
+  avancer(p, j, total, r);
+  appliquerCase(p, j, r);
   p.journal.push(r);
   if (p.journal.length > 30) p.journal.shift();
-
-  const gagnant = p.joueurs.find((x) => x.pos >= fin(p));
-  if (gagnant) {
-    p.vainqueur = gagnant.i;
-    p.phase = 'fin';
-  } else if (!p.aJouer.length) {
-    nouveauTour(p);
-  }
+  if (p.phase === 'des') suite(p);
   return { ok: true, resultat: r };
 }
 
-function avancer(p, j, n, chemin) {
-  const pas = n >= 0 ? 1 : -1;
-  for (let k = 0; k < Math.abs(n); k++) {
-    const suivant = Math.max(0, Math.min(fin(p), j.pos + pas));
-    if (suivant === j.pos) break;
-    j.pos = suivant;
-    chemin.push(j.pos);
+/** Après un joueur : le suivant, un nouveau tour, ou la fin. */
+function suite(p) {
+  if (p.aJouer.length) return;
+  if (p.tour >= p.tours) finir(p);
+  else nouveauTour(p);
+}
+
+/** Avance case par case sur la boucle ; en passant devant l'étoile, on l'achète si on peut. */
+function avancer(p, j, n, r) {
+  for (let k = 0; k < n; k++) {
+    j.pos = (j.pos + 1) % p.cases.length;
+    r.chemin.push(j.pos);
+    if (j.pos === p.etoile) {
+      const achat = j.pieces >= PRIX_ETOILE;
+      if (achat) {
+        j.pieces -= PRIX_ETOILE;
+        j.etoiles += 1;
+        const ici = p.etoile;
+        placerEtoile(p, ici);
+        r.etoiles.push({ apres: r.chemin.length, case: ici, nouvelle: p.etoile });
+      } else r.etoiles.push({ apres: r.chemin.length, case: p.etoile, rate: true });
+    }
   }
 }
+
+const CHANCES = ['cadeau', 'cadeau', 'partage', 'quete', 'echangePieces', 'echangePlace', 'objet'];
+const ORAGES = ['perte', 'perte', 'objet', 'etoile'];
 
 function appliquerCase(p, j, r) {
   const type = p.cases[j.pos];
-  if (!CASES[type] || type === 'normale' || type === 'depart') return;
-  r.effet = { type, case: j.pos, chemin: [] };
+  if (r.etoiles.some((e) => e.case === j.pos && !e.rate)) return;   // on vient d'acheter l'étoile ici
+  const x2 = derniersTours(p) ? 2 : 1;
+  const e = { type, case: j.pos, chemin: [] };
+  r.effet = e;
+  const autres = p.joueurs.filter((x) => x !== j);
+  const auHasard = () => autres[entier(p, autres.length)];
   switch (type) {
-    case 'etoile': avancer(p, j, 3, r.effet.chemin); break;
-    case 'tornade': avancer(p, j, -3, r.effet.chemin); break;
-    case 'fusee': avancer(p, j, 6, r.effet.chemin); break;
-    case 'trou': j.bloque = true; break;
-    case 'de': {
-      const x = de6(p);
-      r.effet.de = x;
-      avancer(p, j, x, r.effet.chemin);
+    case 'bleue': gagner(j, 3 * x2); e.pieces = 3 * x2; break;
+    case 'rouge': e.pieces = neg(perdre(j, 3 * x2)); break;
+    case 'objet': j.chances += 1; e.objet = donnerObjet(p, j); break;
+    case 'chance': {
+      j.chances += 1;
+      const c = CHANCES[entier(p, CHANCES.length)];
+      e.sort = c;
+      if (c === 'cadeau') { gagner(j, 10); e.pieces = 10; }
+      else if (c === 'partage') { for (const x of autres) { const v = perdre(j, 3); gagner(x, v); r.autres.push({ i: x.i, pieces: v }); } }
+      else if (c === 'quete') { for (const x of autres) { const v = perdre(x, 3); gagner(j, v); r.autres.push({ i: x.i, pieces: neg(v) }); } }
+      else if (c === 'echangePieces') { const x = auHasard(); e.avec = x.i; [x.pieces, j.pieces] = [j.pieces, x.pieces]; }
+      else if (c === 'echangePlace') { const x = auHasard(); e.avec = x.i; [x.pos, j.pos] = [j.pos, x.pos]; r.autres.push({ i: x.i, pos: x.pos }); e.chemin.push(j.pos); }
+      else e.objet = donnerObjet(p, j);
       break;
     }
-    case 'echange': {
-      const tete = [...p.joueurs].filter((x) => x !== j).sort((a, b) => b.pos - a.pos)[0];
-      if (tete && tete.pos > j.pos) {
-        r.effet.avec = tete.i;
-        [tete.pos, j.pos] = [j.pos, tete.pos];
-        r.effet.chemin.push(j.pos);
-        r.autres.push({ i: tete.i, pos: tete.pos });
-      } else r.effet.rien = true;
+    case 'orage': {
+      const c = ORAGES[entier(p, ORAGES.length)];
+      e.sort = c;
+      if (c === 'objet' && j.objets.length) e.objet = j.objets.splice(entier(p, j.objets.length), 1)[0];
+      else if (c === 'etoile') { const ici = p.etoile; placerEtoile(p, ici); e.etoile = { de: ici, vers: p.etoile }; }
+      else { e.sort = 'perte'; e.pieces = neg(perdre(j, 10)); }
       break;
     }
-    case 'cadeau':
-      for (const x of p.joueurs) {
-        if (x === j) continue;
-        x.pos = Math.max(0, x.pos - 2);
-        r.autres.push({ i: x.i, pos: x.pos });
-      }
+    case 'boutique': {
+      const moinsCher = Math.min(...Object.values(OBJETS).map((o) => o.prix));
+      if (j.objets.length >= OBJETS_MAX || j.pieces < moinsCher) { e.rien = true; break; }
+      if (j.humain) { p.phase = 'boutique'; p.boutique = { i: j.i }; r.boutique = true; break; }
+      e.achat = achatOrdi(p, j);
       break;
-    default: break;
+    }
+    default: r.effet = null;
   }
 }
 
-/** Le classement de la course : position, puis victoires en mini-jeu. */
+/** Ce qu'un joueur peut acheter, avec ce qu'il a. */
+export const enVente = (p, i) => Object.entries(OBJETS).map(([id, o]) => ({ id, ...o, possible: p.joueurs[i].pieces >= o.prix && p.joueurs[i].objets.length < OBJETS_MAX }));
+
+function achatOrdi(p, j) {
+  const garde = j.pieces >= PRIX_ETOILE + 6 ? PRIX_ETOILE : 0;
+  const ordre = j.pieces >= 40 ? ['cle', 'triple', 'double', 'aimant', 'turbo'] : ['triple', 'double', 'aimant', 'turbo'];
+  const id = ordre.find((x) => j.pieces - OBJETS[x].prix >= garde && j.pieces >= OBJETS[x].prix);
+  if (!id) return null;
+  j.pieces -= OBJETS[id].prix;
+  j.objets.push(id);
+  return id;
+}
+
+/** Un humain dans la boutique achète un objet (`id`) ou s'en va (`null`). */
+export function acheter(p, id = null) {
+  if (p.phase !== 'boutique') return refus('phase');
+  const j = p.joueurs[p.boutique.i];
+  if (id != null) {
+    const o = OBJETS[id];
+    if (!o || j.pieces < o.prix || j.objets.length >= OBJETS_MAX) return refus('achat');
+    j.pieces -= o.prix;
+    j.objets.push(id);
+  }
+  p.boutique = null;
+  p.phase = 'des';
+  suite(p);
+  return { ok: true, id };
+}
+
+/** L'ordinateur fait les courses à la place d'un humain (parti, trop lent). */
+export function acheterAuto(p) {
+  if (p.phase !== 'boutique') return refus('phase');
+  const j = p.joueurs[p.boutique.i];
+  const id = ['triple', 'double', 'turbo'].find((x) => j.pieces >= OBJETS[x].prix) || null;
+  return acheter(p, id);
+}
+
+/** La fin : les étoiles bonus, puis le vainqueur. */
+function finir(p) {
+  p.bonus = [];
+  for (const [k, champ] of [['minijeux', 'victoires'], ['pieces', 'gagnees'], ['chance', 'chances']]) {
+    const max = Math.max(...p.joueurs.map((j) => j[champ]));
+    if (max <= 0) continue;
+    const gagnants = p.joueurs.filter((j) => j[champ] === max).map((j) => j.i);
+    for (const i of gagnants) p.joueurs[i].etoiles += 1;
+    p.bonus.push({ id: k, gagnants, valeur: max });
+  }
+  p.vainqueur = podium(p)[0].i;
+  p.phase = 'fin';
+}
+
+/** Le classement : les étoiles, puis les pièces, puis les mini-jeux gagnés. */
 export function podium(p) {
-  return [...p.joueurs].sort((a, b) => (b.pos - a.pos) || (b.victoires - a.victoires));
+  return [...p.joueurs].sort((a, b) => (b.etoiles - a.etoiles) || (b.pieces - a.pieces) || (b.victoires - a.victoires));
 }

@@ -44,8 +44,10 @@ function jouerPour(c) {
   else if (p.phase === 'des' && p.aJouer[0] === moi) {
     const d = p.des.find((x) => x.i === moi);
     dire(c, { t: 'roule' });
+    // Un objet d'abord, s'il y en a un (une fois par tour).
+    if (p.joueurs[moi].objets.length && !d.objet) dire(c, { t: 'objet', k: 0 });
     dire(c, { t: 'lancer', tirage: Array(d.des).fill(4) });
-  }
+  } else if (p.phase === 'boutique' && p.boutique.i === moi) dire(c, { t: 'acheter', id: p.joueurs[moi].pieces >= 5 ? 'turbo' : null });
 }
 
 test('FIESTA en ligne : une table, un ordi, une partie entière jusqu’au podium', async () => {
@@ -72,7 +74,8 @@ test('FIESTA en ligne : une table, un ordi, une partie entière jusqu’au podiu
   assert.ok(b.dernier('fi:debut'));
   let v = a.dernier('fi:etat').vue;
   assert.equal(v.p.phase, 'minijeu');
-  assert.equal(v.p.cases.length, 30);
+  assert.equal(v.p.cases.length, 36);
+  assert.equal(v.p.tours, 10);
   assert.equal(v.p.alea, 0, 'le hasard de la table reste au serveur');
   assert.equal(v.faits[2], true, 'l’ordi a déjà joué…');
   assert.equal(v.p.scores[2], null, '… mais son score reste caché');
@@ -95,7 +98,7 @@ test('FIESTA en ligne : une table, un ordi, une partie entière jusqu’au podiu
   const lanceur = qui === 0 ? a : qui === 1 ? b : null;
   if (lanceur) {
     const n = v.p.des.find((x) => x.i === qui).des;
-    dire(lanceur, { t: 'lancer', tirage: [9, 9].slice(0, n) });
+    dire(lanceur, { t: 'lancer', tirage: [11, 11].slice(0, n) });
     assert.ok(lanceur.dernier('fi:erreur'));
     dire(lanceur === a ? b : a, { t: 'lancer', tirage: Array(n).fill(1) });
     assert.equal(a.recus.filter((m) => m.t === 'fi:lance').length, 0, 'seul celui dont c’est le tour lance');

@@ -2,6 +2,7 @@
  * FERRAILLE — joue les voix enregistrées (voix/<clé>.mp3, faites par scripts/ferraille-voix-piper.mjs).
  * Une réplique sans fichier reste en texte seul. Une pensée se dit un peu plus bas, comme dans la tête.
  */
+import { volume, surChange } from '../js/reglages.js';
 import { cleVoix } from '../../../shared/ferraille/voix.js';
 
 const DOSSIER = new URL('./voix/', import.meta.url);
@@ -46,7 +47,7 @@ export async function dire(ctx, qui, texte) {
   s.buffer = buf;
   const g = ctx.createGain();
   const pensee = /^\(.*\)$/s.test(texte);
-  g.gain.value = pensee ? 0.7 : 1;
+  g.gain.value = (pensee ? 0.7 : 1) * volume('voix');
   if (pensee) {
     const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 3600;
     s.connect(f).connect(g);

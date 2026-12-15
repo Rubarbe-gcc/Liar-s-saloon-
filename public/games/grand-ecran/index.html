@@ -27,6 +27,7 @@
       <h1 class="ge-logo"><span aria-hidden="true">🎬</span> GRAND ÉCRAN</h1>
       <p class="ge-slogan">Les films et les séries d’INSERT COIN</p>
     </header>
+    <section class="ge-reprendre cache" id="ge-reprendre"><h2 class="ge-rayon">▶ Reprendre</h2><div class="ge-rangee" id="ge-reprendre-liste"></div></section>
     <div id="ge-affiche"></div>
     <h2 class="ge-rayon" id="ge-rayon">Toutes les œuvres</h2>
     <div class="ge-grille" id="ge-catalogue"></div>
@@ -34,6 +35,11 @@
     <label class="ge-qualite">Qualité de l’image
       <select id="ge-qualite"><option value="haute">Haute</option><option value="moyenne">Moyenne</option><option value="basse">Basse</option></select>
     </label>
+    <div class="ge-qualite ge-reglages">
+      <label>Sous-titres <select id="ge-st"><option value="0.85">Petits</option><option value="1">Normaux</option><option value="1.25">Grands</option><option value="1.5">Très grands</option></select></label>
+      <label>🗣 Voix <input type="range" id="ge-voix" min="0" max="1.5" step="0.05"></label>
+      <label>🎵 Musique et bruitages <input type="range" id="ge-musique" min="0" max="1.5" step="0.05"></label>
+    </div>
   </div>
 </section>
 

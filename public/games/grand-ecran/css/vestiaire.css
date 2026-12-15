@@ -60,7 +60,7 @@
 .vs-visage::after { content: ''; position: absolute; inset: 0; background: radial-gradient(circle, rgba(0, 0, 0, .22) 1.1px, transparent 1.3px) 0 0 / 6px 6px; pointer-events: none; mix-blend-mode: multiply; }
 
 /* Le texte : bulle, pensée, récitatif */
-.vs-texte { position: relative; margin: 14px 18px; font-size: clamp(15px, 2.3vw, 19px); line-height: 1.38; font-weight: 600; min-height: 1.4em; }
+.vs-texte { position: relative; margin: 14px 18px; font-size: calc(clamp(15px, 2.3vw, 19px) * var(--ge-st, 1)); line-height: 1.38; font-weight: 600; min-height: 1.4em; }
 .vs-texte small { display: block; font-size: .68em; letter-spacing: .12em; text-transform: uppercase; color: #666; margin-bottom: 2px; }
 .vs-texte.bulle { background: #fff; border: 3px solid #111; border-radius: 26px; padding: 12px 16px; }
 .vs-texte.bulle::before { content: ''; position: absolute; left: -16px; top: 40%; border: 9px solid transparent; border-right: 14px solid #111; }
@@ -190,7 +190,7 @@
 .vs-planche.plan .vs-texte small { color: var(--accent, #ffd400); }
 .vs-planche.plan .vs-texte.pensee { font-style: italic; color: #e8ecff; background: rgba(5, 8, 18, .55); }
 .vs-planche.plan .vs-texte.pensee span::before { content: '( '; } .vs-planche.plan .vs-texte.pensee span::after { content: ' )'; }
-.vs-planche.plan .vs-case.recit .vs-texte { bottom: 50%; transform: translate(-50%, 50%); background: #111; border-left: 6px solid #ffd400; text-align: left; font-size: clamp(16px, 2.6vw, 22px); }
+.vs-planche.plan .vs-case.recit .vs-texte { bottom: 50%; transform: translate(-50%, 50%); background: #111; border-left: 6px solid #ffd400; text-align: left; font-size: calc(clamp(16px, 2.6vw, 22px) * var(--ge-st, 1)); }
 .vs-planche.plan .vs-sfx { position: absolute; left: 50%; top: 50%; translate: -50% -50%; white-space: nowrap; }
 .vs-planche.plan .vs-case.ego .vs-texte { box-shadow: 0 0 18px var(--accent); }
 @keyframes vs-travelling { from { transform: scale(1.0) translateY(1.5%); } to { transform: scale(1.09) translateY(0); } }
@@ -403,7 +403,7 @@
 .lieu-tribune .vs-visage { background: repeating-linear-gradient(180deg, #f07a5c 0 14px, #d9573b 14px 18px), #f07a5c; }
 .lieu-vestiaire .vs-visage { background: repeating-linear-gradient(90deg, #e3e8ee 0 46px, #b4bcc6 46px 50px), #e3e8ee; }
 /* Les sous-titres : sans boîte, blancs bordés de noir ; les pensées en italique. */
-.vs-planche.plan .vs-texte, .vs-planche.plan .vs-case.ego .vs-texte { background: none !important; box-shadow: none !important; border: 0; padding: 4px 10px; font-weight: 800; font-size: clamp(17px, 2.5vw, 25px); color: #fff;
+.vs-planche.plan .vs-texte, .vs-planche.plan .vs-case.ego .vs-texte { background: none !important; box-shadow: none !important; border: 0; padding: 4px 10px; font-weight: 800; font-size: calc(clamp(17px, 2.5vw, 25px) * var(--ge-st, 1)); color: #fff;
   text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 2px 0 0 #000, -2px 0 0 #000, 0 3px 6px rgba(0, 0, 0, .6); }
 .vs-planche.plan .vs-texte small { display: block; font-size: .62em; letter-spacing: .14em; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000; }
 .vs-planche.plan .vs-texte.pensee span::before, .vs-planche.plan .vs-texte.pensee span::after { content: ''; }

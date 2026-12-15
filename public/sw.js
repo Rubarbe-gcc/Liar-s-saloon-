@@ -10,7 +10,7 @@
  * plus cher qu'une poignée de millisecondes de latence.
  */
 
-const VERSION = 'v296';
+const VERSION = 'v297';
 const CACHE = `insert-coin-${VERSION}`;
 
 /** Coquille de l'application : tout ce qu'il faut pour jouer hors connexion. */
@@ -238,6 +238,8 @@ const SHELL = [
   '/games/grand-ecran/icons/icon.svg',
   '/games/grand-ecran/css/grand-ecran.css',
   '/games/grand-ecran/js/main.js',
+  '/games/grand-ecran/js/reglages.js',
+  '/games/grand-ecran/js/suite.js',
   '/games/grand-ecran/css/vestiaire.css',
   '/games/grand-ecran/css/fildelame.css',
   '/games/grand-ecran/fildelame/salle.js',

@@ -5,6 +5,7 @@
  * `jouerGenerique(hote, { saison, genre: 'op' | 'ed' })` → { fin (promesse résolue à la fin ou quand on passe), arreter() }.
  * `jouerTheme(saison, genre)` → { stop } (sert aussi aux bandes-annonces).
  */
+import { volume } from '../js/reglages.js';
 
 import { PERSOS, CLUBS } from '../../../shared/vestiaire/clubs.js';
 import { SAISONS } from '../../../shared/vestiaire/serie.js';
@@ -40,7 +41,7 @@ export function jouerTheme(saison, genre) {
   const a = audio();
   const T = GENERIQUES[saison]?.[genre];
   if (!a || !T) return { stop() {}, mesure: 240 / (T?.bpm || 120) };
-  const sortie = a.createGain(); sortie.gain.value = genre === 'op' ? 0.5 : 0.42;
+  const sortie = a.createGain(); sortie.gain.value = (genre === 'op' ? 0.5 : 0.42) * volume('musique');
   const comp = a.createDynamicsCompressor(); sortie.connect(comp).connect(a.destination);
   const noire = 60 / T.bpm, mesure = noire * 4;
   const r = hasard(T.graine);

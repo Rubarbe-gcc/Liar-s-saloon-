@@ -8058,5 +8058,689 @@
   "auteur": "Krispy Kreme",
   "licence": "photo officielle",
   "source": "https://krispykreme.fr/menu/"
+ },
+ "brioche-croissant": {
+  "fichier": "brioche-croissant.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-painchoc": {
+  "fichier": "brioche-painchoc.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-chausson": {
+  "fichier": "brioche-chausson.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-raisins": {
+  "fichier": "brioche-raisins.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-torsade": {
+  "fichier": "brioche-torsade.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-briochette": {
+  "fichier": "brioche-briochette.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-cannelle": {
+  "fichier": "brioche-cannelle.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-cookie": {
+  "fichier": "brioche-cookie.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-beignetframboise": {
+  "fichier": "brioche-beignetframboise.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-authentiquejambon": {
+  "fichier": "brioche-authentiquejambon.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-authentiquepoulet": {
+  "fichier": "brioche-authentiquepoulet.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-authentiquethon": {
+  "fichier": "brioche-authentiquethon.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-quiche": {
+  "fichier": "brioche-quiche.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-minihotdog": {
+  "fichier": "brioche-minihotdog.png",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-crepesucre": {
+  "fichier": "brioche-crepesucre.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-gaufre": {
+  "fichier": "brioche-gaufre.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-flan": {
+  "fichier": "brioche-flan.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-fromageblanc": {
+  "fichier": "brioche-fromageblanc.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-mousse": {
+  "fichier": "brioche-mousse.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-cupfruits": {
+  "fichier": "brioche-cupfruits.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-latte": {
+  "fichier": "brioche-latte.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-cappuccino": {
+  "fichier": "brioche-cappuccino.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-chocolat": {
+  "fichier": "brioche-chocolat.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-croque": {
+  "fichier": "brioche-croque.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-toasteraclette": {
+  "fichier": "brioche-toasteraclette.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-toastecheddar": {
+  "fichier": "brioche-toastecheddar.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-grilledcheese": {
+  "fichier": "brioche-grilledcheese.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-wraplibanais": {
+  "fichier": "brioche-wraplibanais.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-wrapsaumon": {
+  "fichier": "brioche-wrapsaumon.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-caesar": {
+  "fichier": "brioche-caesar.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-quichechevre": {
+  "fichier": "brioche-quichechevre.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-beignetnutella": {
+  "fichier": "brioche-beignetnutella.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-paillenutella": {
+  "fichier": "brioche-paillenutella.png",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-tartelettecitron": {
+  "fichier": "brioche-tartelettecitron.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-ube": {
+  "fichier": "brioche-ube.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-clubpastrami": {
+  "fichier": "brioche-clubpastrami.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-clubbacon": {
+  "fichier": "brioche-clubbacon.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-clubchakchouka": {
+  "fichier": "brioche-clubchakchouka.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-ultracookie": {
+  "fichier": "brioche-ultracookie.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-paillepistache": {
+  "fichier": "brioche-paillepistache.png",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-beignetpistache": {
+  "fichier": "brioche-beignetpistache.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-matchaframboise": {
+  "fichier": "brioche-matchaframboise.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-limonade": {
+  "fichier": "brioche-limonade.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-fleurnutella": {
+  "fichier": "brioche-fleurnutella.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-fleurpistache": {
+  "fichier": "brioche-fleurpistache.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-fleurcookie": {
+  "fichier": "brioche-fleurcookie.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-greencurry": {
+  "fichier": "brioche-greencurry.jpg",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-rocherpecan": {
+  "fichier": "brioche-rocherpecan.png",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-rocherframboise": {
+  "fichier": "brioche-rocherframboise.png",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "brioche-rocherpistache": {
+  "fichier": "brioche-rocherpistache.png",
+  "auteur": "Brioche Dorée",
+  "licence": "photo officielle",
+  "source": "https://www.briochedoree.fr/"
+ },
+ "columbus-espresso": {
+  "fichier": "columbus-espresso.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-lungo": {
+  "fichier": "columbus-lungo.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-americano": {
+  "fichier": "columbus-americano.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-macchiato": {
+  "fichier": "columbus-macchiato.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-flatwhite": {
+  "fichier": "columbus-flatwhite.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-cappuccino": {
+  "fichier": "columbus-cappuccino.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-latte": {
+  "fichier": "columbus-latte.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-chocolat": {
+  "fichier": "columbus-chocolat.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-chai": {
+  "fichier": "columbus-chai.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-chicoree": {
+  "fichier": "columbus-chicoree.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-englishfog": {
+  "fichier": "columbus-englishfog.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-icedlatte": {
+  "fichier": "columbus-icedlatte.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-coldbrew": {
+  "fichier": "columbus-coldbrew.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-muffin": {
+  "fichier": "columbus-muffin.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-cookie": {
+  "fichier": "columbus-cookie.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-brownie": {
+  "fichier": "columbus-brownie.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-carrecitron": {
+  "fichier": "columbus-carrecitron.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-carrepecan": {
+  "fichier": "columbus-carrepecan.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-donut": {
+  "fichier": "columbus-donut.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-salade": {
+  "fichier": "columbus-salade.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-fromageblanc": {
+  "fichier": "columbus-fromageblanc.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-bagel": {
+  "fichier": "columbus-bagel.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-salades": {
+  "fichier": "columbus-salades.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-moka": {
+  "fichier": "columbus-moka.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-chocoblanc": {
+  "fichier": "columbus-chocoblanc.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-golden": {
+  "fichier": "columbus-golden.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-cocomatcha": {
+  "fichier": "columbus-cocomatcha.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-dirtychai": {
+  "fichier": "columbus-dirtychai.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-milkshake": {
+  "fichier": "columbus-milkshake.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-muffincoeur": {
+  "fichier": "columbus-muffincoeur.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-brookie": {
+  "fichier": "columbus-brookie.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-cheesecake": {
+  "fichier": "columbus-cheesecake.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-carrotcake": {
+  "fichier": "columbus-carrotcake.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-croque": {
+  "fichier": "columbus-croque.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-focaccia": {
+  "fichier": "columbus-focaccia.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-englishtoast": {
+  "fichier": "columbus-englishtoast.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-club": {
+  "fichier": "columbus-club.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-buddha": {
+  "fichier": "columbus-buddha.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-pancakes": {
+  "fichier": "columbus-pancakes.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-painperdu": {
+  "fichier": "columbus-painperdu.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-cinnamon": {
+  "fichier": "columbus-cinnamon.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-givrepassion": {
+  "fichier": "columbus-givrepassion.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-givreyuzu": {
+  "fichier": "columbus-givreyuzu.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-latteours": {
+  "fichier": "columbus-latteours.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-ube": {
+  "fichier": "columbus-ube.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-milkshakesignature": {
+  "fichier": "columbus-milkshakesignature.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-chocococo": {
+  "fichier": "columbus-chocococo.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-elixirpassion": {
+  "fichier": "columbus-elixirpassion.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-elixiryuzu": {
+  "fichier": "columbus-elixiryuzu.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "columbus-toutdoux": {
+  "fichier": "columbus-toutdoux.jpg",
+  "auteur": "Columbus Café",
+  "licence": "photo officielle",
+  "source": "https://www.columbuscafe.com/"
+ },
+ "redlobster-caesar": {
+  "fichier": "redlobster-caesar.jpg",
+  "auteur": "MARCUS NUNES",
+  "licence": "CC BY-SA 2.0",
+  "lienLicence": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Caesar_Salad_(3252381290).jpg"
+ },
+ "redlobster-cocktail": {
+  "fichier": "redlobster-cocktail.jpg",
+  "auteur": "Ll1324",
+  "licence": "CC0",
+  "lienLicence": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Shrimp_Cocktail_at_Red_Lobster.jpg"
+ },
+ "redlobster-popcorn": {
+  "fichier": "redlobster-popcorn.jpg",
+  "auteur": "boyce.michael",
+  "licence": "CC BY-SA 2.0",
+  "lienLicence": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:2016-07-07._Red_Lobster._(27653546223).jpg"
+ },
+ "redlobster-mussels": {
+  "fichier": "redlobster-mussels.jpg",
+  "auteur": "Elsie Hui",
+  "licence": "CC BY 2.0",
+  "lienLicence": "https://creativecommons.org/licenses/by/2.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Red_Lobster_-_Steamed_Mussels_(16661231357).jpg"
+ },
+ "redlobster-bisque": {
+  "fichier": "redlobster-bisque.jpg",
+  "auteur": "Elsie Hui",
+  "licence": "CC BY 2.0",
+  "lienLicence": "https://creativecommons.org/licenses/by/2.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Red_Lobster_-_Lobster_Bisque_(16842667036).jpg"
+ },
+ "redlobster-citrusrum": {
+  "fichier": "redlobster-citrusrum.jpg",
+  "auteur": "MARCUS NUNES",
+  "licence": "CC BY-SA 2.0",
+  "lienLicence": "https://creativecommons.org/licenses/by-sa/2.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Island_Citrus-Rum_Shrimp_and_Scallops_(3251553723).jpg"
+ },
+ "redlobster-rocktail": {
+  "fichier": "redlobster-rocktail.jpg",
+  "auteur": "Elsie Hui",
+  "licence": "CC BY 2.0",
+  "lienLicence": "https://creativecommons.org/licenses/by/2.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Red_Lobster_-_Rock_Lobster_Tail_(16867370282).jpg"
+ },
+ "redlobster-endless": {
+  "fichier": "redlobster-endless.jpg",
+  "auteur": "Harrison Keely",
+  "licence": "CC BY 4.0",
+  "lienLicence": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Red_Lobster's_Endless_Shrimp_02.jpg"
+ },
+ "redlobster-dueling": {
+  "fichier": "redlobster-dueling.jpg",
+  "auteur": "Elsie Hui",
+  "licence": "CC BY 2.0",
+  "lienLicence": "https://creativecommons.org/licenses/by/2.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Red_Lobster_-_Dueling_Lobster_Tails_(16248558683).jpg"
+ },
+ "redlobster-loverdream": {
+  "fichier": "redlobster-loverdream.jpg",
+  "auteur": "Elsie Hui",
+  "licence": "CC BY 2.0",
+  "lienLicence": "https://creativecommons.org/licenses/by/2.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Red_Lobster_-_Lobster_Lovers_Dream_(16867521751).jpg"
+ },
+ "redlobster-live": {
+  "fichier": "redlobster-live.jpg",
+  "auteur": "Ser Amantio di Nicolao",
+  "licence": "CC BY-SA 4.0",
+  "lienLicence": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Live_lobsters_in_the_lobster_tank,_Red_Lobster.jpg"
+ },
+ "redlobster-biscuits": {
+  "fichier": "redlobster-biscuits.jpg",
+  "auteur": "Harrison Keely",
+  "licence": "CC BY 4.0",
+  "lienLicence": "https://creativecommons.org/licenses/by/4.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Cheddar_Bay_Biscuits_basket_at_Red_Lobster_01.jpg"
  }
 }

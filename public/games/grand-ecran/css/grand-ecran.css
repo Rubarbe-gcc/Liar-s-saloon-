@@ -29,3 +29,18 @@
 .ge-note { color: var(--doux); font-size: .85em; text-align: center; margin: 26px 0 8px; }
 .ge-qualite { display: flex; justify-content: center; gap: 8px; align-items: center; color: var(--doux); font-size: .85em; }
 .ge-qualite select { background: #1a1024; color: var(--texte); border: 1px solid rgba(255, 255, 255, .18); border-radius: 8px; padding: 4px 8px; }
+.ge-reglages { flex-wrap: wrap; gap: 14px; margin-top: 10px; }
+.ge-reglages label { display: flex; gap: 6px; align-items: center; }
+.ge-reglages input[type=range] { width: 110px; accent-color: #ff6a4d; }
+.ge-reprendre.cache { display: none; }
+.ge-reprendre .ge-rayon { margin-top: 8px; }
+.ge-rangee { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 18px; }
+.ge-repr { flex: 0 0 260px; display: flex; text-align: left; padding: 0; border: 1px solid rgba(255, 255, 255, .12); border-radius: 12px; overflow: hidden; background: #140c1c; color: var(--texte); cursor: pointer; font: inherit; }
+.ge-repr:hover { box-shadow: 0 8px 22px rgba(255, 150, 60, .2); }
+.ge-repr > i { flex: 0 0 72px; background: var(--affiche); display: grid; place-items: center; font-style: normal; font-size: 1.6em; text-shadow: 0 2px 6px #000; }
+.ge-repr > span { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; }
+.ge-repr b { font-family: var(--titre); letter-spacing: .04em; }
+.ge-repr small { color: var(--doux); font-size: .8em; line-height: 1.3; }
+.ge-repr em { font-style: normal; font-size: .8em; color: #ffb347; font-weight: 700; }
+.ge-neuf.ge-jour { background: linear-gradient(90deg, #ffd23f, #ff4d5e); color: #1a0b1e; animation: ge-pulse 1.4s ease-in-out infinite; }
+@keyframes ge-pulse { 50% { transform: scale(1.08); } }

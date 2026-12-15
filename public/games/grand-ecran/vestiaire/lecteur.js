@@ -18,6 +18,7 @@ import { preparerImages, imagePerso, imageDecor, detourer, prevoirImages, insert
 import { creerJoueurAnime } from './joueur-anime.js';
 import { creerContacts } from './contacts.js';
 import * as voix from './voix.js';
+import { volume } from '../js/reglages.js';
 import { jouerGenerique, jouerTheme } from './generique.js';
 import { EQUIPE } from '../../../shared/foot/equipes.js';
 import { creerMatch, pas } from '../../../shared/foot/match.js';
@@ -57,14 +58,14 @@ function bruit(duree, { freq = 1200, q = 0.7, vol = 0.12, glisse = 0, type = 'ba
   const s = a.createBufferSource(); s.buffer = buf;
   const f = a.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
   if (glisse) f.frequency.linearRampToValueAtTime(freq + glisse, a.currentTime + duree);
-  const g = a.createGain(); g.gain.value = vol;
+  const g = a.createGain(); g.gain.value = vol * volume('musique');
   s.connect(f).connect(g).connect(a.destination); s.start();
 }
 function ton(freq, duree, { vol = 0.15, glisse = 0, type = 'sine' } = {}) {
   const a = audio(); if (!a) return;
   const o = a.createOscillator(); o.type = type; o.frequency.value = freq;
   if (glisse) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq + glisse), a.currentTime + duree);
-  const g = a.createGain(); g.gain.setValueAtTime(vol, a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + duree);
+  const g = a.createGain(); g.gain.setValueAtTime(Math.max(0.0011, vol * volume('musique')), a.currentTime); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + duree);
   o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + duree);
 }
 const BRUITS = {

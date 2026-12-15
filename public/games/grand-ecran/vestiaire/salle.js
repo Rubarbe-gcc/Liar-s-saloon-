@@ -3,6 +3,7 @@
  * ce qu'on a vu et où on s'est arrêté (clé `vestiaire.ressac`).
  */
 
+import { suiteDe } from '../js/suite.js';
 import { EPISODES, SAISONS, episodeDispo, saisonVisible, baSaisonDispo, bandeAnnonce, debutSaison, classementVivant, dateFr } from '../../../shared/vestiaire/serie.js';
 import { PERSOS, CLUBS } from '../../../shared/vestiaire/clubs.js';
 import { visage } from './visage.js';
@@ -33,6 +34,7 @@ export function etatVestiaire() {
     lignes: [`${nS} saison${nS > 1 ? 's' : ''} · ${sortis.length} épisode${sortis.length > 1 ? 's' : ''} sortis · ${vus}/${sortis.length} vus`, ...(prochain ? [prochain.n === 1 ? `Saison ${prochain.s} le ${dateFr(prochain.date)} · bande-annonce disponible` : `Prochain épisode le ${dateFr(prochain.date)}`] : [])],
     nouveautes: sortis.length - vus,
     progres: sortis.length ? vus / sortis.length : 0,
+    ...suiteDe(sortis, s.vus, s.reprise, (e) => `Saison ${e.s} · épisode ${e.n} · ${e.titre}`, j),
   };
 }
 
@@ -103,9 +105,13 @@ export function initVestiaire({ aller, conf, sonner }) {
     const b = ev.target.closest('[data-ep]');
     if (!b || b.disabled) return;
     sonner?.('bip');
-    const e = EPISODES.find((x) => x.id === +b.dataset.ep);
+    jouer(+b.dataset.ep, +b.dataset.depart || 0);
+  });
+  function jouer(id, depart = lire().reprise[id] || 0) {
+    const e = EPISODES.find((x) => x.id === id);
+    if (!e) return;
     jouerEpisode(document.body, {
-      episode: e, depart: +b.dataset.depart || 0, qualite: conf.qualite,
+      episode: e, depart, qualite: conf.qualite,
       fin: (complet, scene) => {
         const s = lire();
         if (complet) { s.vus[e.id] = true; delete s.reprise[e.id]; } else if (scene > 0) s.reprise[e.id] = scene;
@@ -113,7 +119,7 @@ export function initVestiaire({ aller, conf, sonner }) {
         rendre();
       },
     });
-  });
+  }
 
-  return { ouvrir: () => { rendre(); aller('vestiaire'); } };
+  return { ouvrir: () => { rendre(); aller('vestiaire'); }, jouer };
 }

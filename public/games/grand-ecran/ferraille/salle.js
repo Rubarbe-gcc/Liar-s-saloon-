@@ -3,6 +3,7 @@
  * Sauvegardes : ferraille.vus { id: true }, ferraille.reprise { id: plan }.
  */
 
+import { suiteDe } from '../js/suite.js';
 import { OEUVRES, EPISODES, aujourdhui, sorti, dateFr, suivantDe } from '../../../shared/ferraille/serie.js';
 import { jouerEpisode } from './lecteur.js';
 import { robot } from './robots.js';
@@ -24,6 +25,7 @@ export function etatFerraille() {
       ...(prochain && sortis.length ? [`Prochain épisode le ${dateFr(prochain.date)}`] : [])],
     nouveautes: sortis.length - nbVus,
     progres: sortis.length ? nbVus / sortis.length : 0,
+    ...suiteDe(sortis, vus, lire(CLE_REPRISE), (e) => `Épisode ${e.n} · ${e.titre}`, j),
   };
 }
 
@@ -72,5 +74,5 @@ export function initFerraille({ aller }) {
     if (!confirm('Tout revoir depuis le début ? Les épisodes vus et les reprises seront effacés.')) return;
     ecrire(CLE_VUS, {}); ecrire(CLE_REPRISE, {}); rendre();
   });
-  return { ouvrir: () => { rendre(); aller('ferraille'); } };
+  return { ouvrir: () => { rendre(); aller('ferraille'); }, jouer };
 }

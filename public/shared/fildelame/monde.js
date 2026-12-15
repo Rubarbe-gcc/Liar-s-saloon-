@@ -69,6 +69,12 @@ export const PERSOS = {
     visage: V('#f6e0d8', 'chignon', '#4a1a1a', '#8a4a3a', 'rond', { femme: true, tenue: H('#c84a5a', 'fils') }) },
   'kotone-h': { nom: 'Kotone', court: 'Kotone', couleur: '#ffc0e0', taille: 0.8, voix: 'enfant',
     visage: V('#f8e4ea', 'couettes', '#5a3a2a', '#7a5a4a', 'rond', { femme: true, tenue: H('#e8a0c0', 'notes') }) },
+  sayaka: { nom: 'Sayaka Tsurugaya', court: 'Sayaka', couleur: '#ffb0a0', taille: 0.95, voix: 'doux',
+    visage: V('#f6d9c3', 'long', '#1a1420', '#d48a1e', 'rond', { femme: true, marque: 'ruban', tenue: H('#c84a3a', 'lanternes') }) },
+  mizue: { nom: 'Mizue, la lanternière de Tōrō', court: 'Mizue', couleur: '#ffcf8a', taille: 0.95, voix: 'doux',
+    visage: V('#eed0b8', 'chignon', '#4a2a1a', '#6a4a2a', 'rond', { femme: true, tenue: H('#a8542a', 'lanternes', '#3a2418') }) },
+  bonze: { nom: 'Le bonze du temple', court: 'Le bonze', couleur: '#e8c070', taille: 1.0, voix: 'vieux',
+    visage: V('#e0b894', 'chauve', '#cfcfcf', '#5a4a3a', 'endormi', { marque: 'rides', tenue: H('#c8781a', null, '#7a3a10') }) },
   'utsuro-h': { nom: 'Utsuro', court: 'Utsuro', couleur: '#e8e0ff', taille: 1.1, voix: 'calme',
     visage: V('#f1dccd', 'long', '#2a2030', '#b9a2d6', 'fin', { tenue: H('#3a1d52', 'fils', '#f2ecdf') }) },
 
@@ -111,6 +117,10 @@ export const PERSOS = {
   ren: { nom: 'Ren Mikagura', court: 'Ren', couleur: '#a98bff', taille: 1.05, voix: 'froid', defait: true, redevient: 'ren-h',
     pouvoirs: [['Verre noir', 'verre-noir'], ['Vitrail brisé', 'verre-noir']],
     visage: V('#d9d4e6', 'long', '#bfc6d4', '#ff3b6b', 'fente', { marque: 'fissures', tenue: H('#4a3a6a', 'losanges') }) },
+
+  porteur: { nom: 'Un porteur de lanterne', court: 'Le porteur', couleur: '#ffb35a', taille: 1.05, voix: 'rauque', defait: true,
+    pouvoirs: [['Mèche', 'lanternes'], ['Papier brûlant', 'lanternes']],
+    visage: V('#c4bcb0', 'rase', '#2a2a2a', '#ff7a1a', 'fente', { marque: 'fissures', tenue: H(null, null, '#4a2a10') }) },
 
   /* ---- Les sept Effilochés et le Dénoueur ---- */
   kotone: { nom: 'Kotone la Berceuse', court: 'Kotone', couleur: '#ff9ad5', taille: 0.95, voix: 'aigu', defait: true, effiloche: 1, redevient: 'kotone-h',

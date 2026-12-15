@@ -13,15 +13,16 @@ import { makeRng } from '../public/shared/hasard.js';
 const H = 3600 * 1000;
 const T0 = Date.UTC(2026, 10, 10, 12, 0, 0);
 
-test('les cartes : 26 enseignes de 50 cartes, 23 C / 12 R / 8 É / 4 L / 3 M, ids uniques', () => {
-  assert.equal(ORDRE_ENSEIGNES.length, 26);
-  assert.equal(CARTES.length, 1300);
+test('les cartes : 29 enseignes de 50 cartes (Red Lobster : 12), 23 C / 12 R / 8 É / 4 L / 3 M, ids uniques', () => {
+  assert.equal(ORDRE_ENSEIGNES.length, 29);
+  assert.equal(CARTES.length, 28 * 50 + 12);
   assert.equal(new Set(CARTES.map(c => c.id)).size, CARTES.length);
   for (const e of ORDRE_ENSEIGNES) {
     const cs = cartesDe(e);
-    assert.equal(cs.length, 50, e);
+    const petit = e === 'redlobster';
+    assert.equal(cs.length, petit ? 12 : 50, e);
     const n = r => cs.filter(c => c.rarete === r).length;
-    assert.deepEqual(ORDRE_RARETES.map(n), [23, 12, 8, 4, 3], e);
+    assert.deepEqual(ORDRE_RARETES.map(n), petit ? [5, 3, 2, 1, 1] : [23, 12, 8, 4, 3], e);
     assert.ok(ENSEIGNES[e].nom);
   }
   for (const c of CARTES) {
