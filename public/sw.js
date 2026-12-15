@@ -10,7 +10,7 @@
  * plus cher qu'une poignée de millisecondes de latence.
  */
 
-const VERSION = 'v300';
+const VERSION = 'v301';
 const CACHE = `insert-coin-${VERSION}`;
 
 /** Coquille de l'application : tout ce qu'il faut pour jouer hors connexion. */
@@ -252,6 +252,7 @@ const SHELL = [
   '/games/grand-ecran/fildelame/sons.js',
   '/shared/fildelame/monde.js',
   '/shared/fildelame/montage.js',
+  '/shared/fildelame/gestes.js',
   '/shared/fildelame/serie.js',
   '/shared/fildelame/saison1.js',
   '/shared/fildelame/film1.js',

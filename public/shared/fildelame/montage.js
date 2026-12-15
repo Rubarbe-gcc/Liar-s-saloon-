@@ -37,11 +37,12 @@ function hasard(graine) {
 function technique(o, s, out) {
   const att = attaquesDe(o.tech), a = att[Math.max(0, Math.min(att.length - 1, (o.f || 1) - 1))] || { nom: '', effet: 'encre' };
   if (o.cri) out.push({ k: 'ligne', s, d: dureeLigne(o.cri), qui: o.tech, ex: 'cri', texte: o.cri, opts: 'gros' });
-  out.push({ k: 'charge', s, d: DUREES.charge, qui: o.tech, effet: a.effet });
-  out.push({ k: 'nom', s, d: DUREES.nom, qui: o.tech, f: o.f || 1, effet: a.effet, noeud: a.noeud });
-  out.push({ k: 'frappe', s, d: DUREES.frappe, qui: o.tech, cible: o.cible, effet: a.effet });
-  if (o.issue !== 'rate' && o.issue !== 'esquive') out.push({ k: 'impact', s, d: DUREES.impact, qui: o.cible, par: o.tech, effet: a.effet });
-  out.push({ k: 'issue', s, d: DUREES.issue, qui: o.cible, par: o.tech, issue: o.issue || 'touche', effet: a.effet });
+  const f = o.f || 1, noeud = a.noeud;   // f et noeud : le geste de la forme (gestes.js)
+  out.push({ k: 'charge', s, d: DUREES.charge, qui: o.tech, f, effet: a.effet, noeud });
+  out.push({ k: 'nom', s, d: DUREES.nom, qui: o.tech, f, effet: a.effet, noeud });
+  out.push({ k: 'frappe', s, d: DUREES.frappe, qui: o.tech, f, cible: o.cible, effet: a.effet, noeud });
+  if (o.issue !== 'rate' && o.issue !== 'esquive') out.push({ k: 'impact', s, d: DUREES.impact, qui: o.cible, par: o.tech, f, effet: a.effet, noeud });
+  out.push({ k: 'issue', s, d: DUREES.issue, qui: o.cible, par: o.tech, f, issue: o.issue || 'touche', effet: a.effet, noeud });
 }
 
 /** Un duel réglé : des échanges qui alternent, la dernière frappe du vainqueur porte. */

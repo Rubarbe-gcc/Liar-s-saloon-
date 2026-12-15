@@ -82,6 +82,24 @@
 .fl-pied.x-tombe { animation: fl-tombe 1.5s ease-in both; }
 .fl-pied.x-fuit { animation: fl-fuit 2.4s ease-in both; }
 @keyframes fl-file { from { left: -45%; } to { left: 110%; } }
+/* Les déplacements des gestes (gestes.js : trajet) en 2D. */
+.fl-pied.x-miroir.x-file { animation-name: fl-file-g; }
+.fl-pied.x-saute { animation: fl-saute .7s cubic-bezier(.2, .8, .3, 1) both; }
+.fl-pied.x-eclair { animation: fl-eclair .5s steps(1) both; }
+.fl-pied.x-immobile { animation: fl-immobile .5s cubic-bezier(.2, 1.6, .4, 1) both; }
+.fl-pied.x-recul { animation: fl-recul .7s cubic-bezier(.2, .8, .3, 1) both; }
+.fl-pied.x-miroir.x-recul { animation-name: fl-recul-g; }
+.fl-pied.x-file.x-tourne { animation: fl-file 1.1s cubic-bezier(.2, .8, .2, 1) both, fl-tourne .3s linear 3; }
+.fl-pied.x-miroir.x-file.x-tourne { animation-name: fl-file-g, fl-tourne; }
+.fl-pied.x-saute.x-tourne { animation: fl-saute .7s cubic-bezier(.2, .8, .3, 1) both, fl-vrille .6s ease-out both; }
+@keyframes fl-file-g { from { left: 145%; } to { left: -10%; } }
+@keyframes fl-saute { 0% { translate: -50% 40%; } 45% { translate: -50% -28%; } 100% { translate: -50% 0; } }
+@keyframes fl-eclair { 0% { opacity: 0; } 30% { opacity: 1; left: 72%; } 100% { opacity: 1; left: 72%; } }
+@keyframes fl-immobile { from { scale: .85; filter: brightness(3); } to { scale: 1; filter: none; } }
+@keyframes fl-recul { 0% { left: 62%; } 40% { left: 66%; } 100% { left: 30%; } }
+@keyframes fl-recul-g { 0% { left: 38%; } 40% { left: 34%; } 100% { left: 70%; } }
+@keyframes fl-tourne { 0%, 100% { scale: 1 1; } 50% { scale: -1 1; } }
+@keyframes fl-vrille { from { rotate: -360deg; } to { rotate: 0deg; } }
 @keyframes fl-choc-g { from { left: -30%; } to { left: 14%; } }
 @keyframes fl-choc-d { from { left: 110%; } to { left: 50%; } }
 @keyframes fl-course { from { transform: translateY(0); } to { transform: translateY(-2%); } }

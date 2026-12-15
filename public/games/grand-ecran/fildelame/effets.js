@@ -5,7 +5,8 @@
  * Les coordonnées sont en fractions de l'écran (0 à 1).
  * effet : encre, rendu, sel, verre, heron, lierre, cendre, givre, ambre, corbeau, papier, sable, eclipse,
  *         et ceux des Défaits : epines, saule, miroir, fil, griffes, eau, verre-noir, notes, masques, rouages, eau-noire, lettres, lanternes, denouer.
- * mode : 'jet' (une gerbe dans une direction), 'aura' (tourne autour du point), 'pluie' (tombe sur tout l'écran), 'explosion'.
+ * mode : 'jet' (une gerbe dans une direction), 'aura' (tourne autour du point), 'pluie' (tombe sur tout l'écran), 'explosion',
+ *        et ceux des gestes (gestes.js) : 'mur' (monte du sol), 'colonne', 'anneau' (court au sol), 'spirale', 'vague', 'nuee' (traverse l'écran), 'gel' (reste suspendu).
  */
 
 /** Les couleurs et la forme des particules de chaque effet. */
@@ -61,6 +62,14 @@ export function creerEffets(canvas) {
       if (mode === 'jet') { const a = Math.atan2(dy, dx) + alea(-0.55, 0.55), v = alea(300, 1100) * vitesse; vx = Math.cos(a) * v; vy = Math.sin(a) * v; }
       else if (mode === 'aura') { const a = alea(0, 6.28), rr = alea(0.08, 0.3) * H; px += Math.cos(a) * rr; py += Math.sin(a) * rr; vx = -Math.sin(a) * 160; vy = Math.cos(a) * 160 - 90; }
       else if (mode === 'pluie') { px = alea(0, W); py = alea(-H * 0.3, 0); vx = alea(-60, 60); vy = alea(150, 420); }
+      // Les formes des gestes (gestes.js : fx).
+      else if (mode === 'mur') { px += alea(-0.06, 0.06) * W; py = H * alea(0.9, 1.05); vx = alea(-30, 30); vy = -alea(500, 1300) * vitesse; }
+      else if (mode === 'colonne') { px += alea(-0.02, 0.02) * W; py = alea(0, H); vx = 0; vy = -alea(600, 1400) * vitesse; }
+      else if (mode === 'anneau') { const a = alea(0, 6.28), v = 900 * vitesse; vx = Math.cos(a) * v; vy = Math.sin(a) * v * 0.3; py = H * 0.85; }
+      else if (mode === 'spirale') { const a = (i / n) * 6.28 * 3, rr = (i / n) * 0.35 * H; px += Math.cos(a) * rr; py += Math.sin(a) * rr * 0.6; vx = -Math.sin(a) * 300; vy = Math.cos(a) * 180 - 120; }
+      else if (mode === 'vague') { px = (dx > 0 ? alea(0, 0.7) : alea(0.3, 1)) * W; py = H * alea(0.78, 0.95); vx = dx * alea(300, 700) * vitesse; vy = -alea(150, 500); }
+      else if (mode === 'nuee') { px = (dx > 0 ? alea(-0.1, 0.15) : alea(0.85, 1.1)) * W; py = y * H + alea(-0.15, 0.15) * H; vx = dx * alea(900, 1600) * vitesse; vy = alea(-80, 80); }
+      else if (mode === 'gel') { px += alea(-0.4, 0.4) * W; py += alea(-0.35, 0.35) * H; vx = alea(-8, 8); vy = alea(-8, 8); }
       else { const a = alea(0, 6.28), v = alea(200, 900) * vitesse; vx = Math.cos(a) * v; vy = Math.sin(a) * v; }
       parts.push({ f: E.forme, c, x: px, y: py, vx, vy, r: alea(4, 16) * (E.forme === 'tache' ? 1.6 : 1), a: alea(0, 6.28), va: alea(-8, 8), v: 0, d: alea(0.6, 1) * duree, ch: LETTRES[Math.floor(Math.random() * 26)], mode });
     }
@@ -140,9 +149,10 @@ export function creerEffets(canvas) {
     arcs = arcs.filter((a) => a.v < a.d);
     for (const p of parts) {
       p.v += dt;
-      const frein = p.mode === 'pluie' ? 1 : Math.pow(0.12, dt);
+      const frein = p.mode === 'pluie' || p.mode === 'gel' || p.mode === 'nuee' ? 1 : Math.pow(0.12, dt);
       p.vx *= frein; p.vy *= frein;
-      if (p.f === 'braise' || p.f === 'lanterne' || p.f === 'bulle') p.vy -= 260 * dt;
+      if (p.mode === 'gel') { /* suspendu dans l'air */ }
+      else if (p.f === 'braise' || p.f === 'lanterne' || p.f === 'bulle') p.vy -= 260 * dt;
       else if (p.f === 'tache' || p.f === 'goutte') p.vy += 500 * dt;
       p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.va * dt;
       const u = p.v / p.d;

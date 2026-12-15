@@ -18,8 +18,21 @@ const POSES = {
   course: { t: [238, 110], c: [228, 146], b: [194, 266], cg: [176, 200], mg: [140, 240], cd: [262, 196], md: [282, 160], gg: [140, 340], pg: [92, 360], gd: [250, 330], pd: [262, 450], lame: 150 },
   griffe: { t: [260, 140], c: [244, 176], b: [180, 270], cg: [250, 210], mg: [318, 190], cd: [276, 236], md: [346, 236], gg: [120, 340], pg: [70, 440], gd: [240, 350], pd: [290, 450], lame: null },
   'a-genoux': { t: [206, 200], c: [204, 238], b: [196, 340], cg: [176, 290], mg: [196, 330], cd: [232, 290], md: [236, 340], gg: [160, 410], pg: [120, 460], gd: [250, 400], pd: [250, 460], lame: 70 },
+  // Les poses des gestes (shared/fildelame/gestes.js).
+  haute: { t: [196, 100], c: [198, 140], b: [198, 264], cg: [176, 96], mg: [200, 40], cd: [226, 92], md: [206, 38], gg: [168, 350], pg: [150, 452], gd: [232, 344], pd: [262, 452], lame: -120 },
+  iai: { t: [210, 150], c: [206, 188], b: [190, 300], cg: [176, 240], mg: [196, 290], cd: [236, 236], md: [204, 292], gg: [140, 380], pg: [100, 452], gd: [250, 370], pd: [286, 452], lame: 170 },
+  pointe: { t: [232, 140], c: [222, 176], b: [184, 280], cg: [180, 200], mg: [140, 170], cd: [270, 190], md: [320, 194], gg: [124, 360], pg: [80, 452], gd: [250, 350], pd: [292, 452], lame: 0 },
+  basse: { t: [238, 150], c: [226, 186], b: [190, 286], cg: [246, 236], mg: [280, 250], cd: [184, 236], md: [150, 280], gg: [130, 360], pg: [90, 452], gd: [240, 360], pd: [280, 452], lame: 165 },
+  ciel: { t: [200, 110], c: [200, 150], b: [200, 270], cg: [190, 100], mg: [204, 50], cd: [214, 100], md: [206, 52], gg: [180, 356], pg: [172, 452], gd: [222, 356], pd: [232, 452], lame: -90 },
+  heron: { t: [204, 96], c: [202, 136], b: [200, 262], cg: [160, 190], mg: [110, 170], cd: [236, 190], md: [272, 200], gg: [200, 356], pg: [200, 452], gd: [252, 300], pd: [214, 340], lame: -10 },
+  tapi: { t: [250, 250], c: [234, 280], b: [180, 350], cg: [220, 320], mg: [250, 360], cd: [262, 320], md: [300, 350], gg: [130, 400], pg: [104, 458], gd: [240, 410], pd: [270, 458], lame: 10 },
+  ouvert: { t: [200, 96], c: [200, 136], b: [200, 262], cg: [150, 150], mg: [100, 140], cd: [250, 150], md: [300, 140], gg: [176, 350], pg: [160, 452], gd: [224, 350], pd: [240, 452], lame: -20 },
+  plantee: { t: [204, 110], c: [204, 150], b: [198, 272], cg: [220, 214], mg: [246, 250], cd: [234, 210], md: [252, 248], gg: [180, 356], pg: [166, 452], gd: [222, 356], pd: [236, 452], lame: 88 },
 };
 export const LES_POSES = Object.keys(POSES);
+/** La pose 2D d'une pose de geste (les poses 3D qui n'ont pas d'équivalent prennent la plus proche). */
+const PROCHE = { dos: 'iai', large: 'garde', droite: 'ciel', penchee: 'elan', genou: 'a-genoux', rengaine: 'debout', abat: 'coupe' };
+export const pose2d = (nom) => (POSES[nom] ? nom : PROCHE[nom] || 'garde');
 
 /** Une silhouette en pied. lame : la lame brille de la couleur du Nœud. */
 export function silhouette(cle, pose = 'garde', { lame = false, id = 's' } = {}) {

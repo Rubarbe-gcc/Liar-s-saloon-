@@ -10,7 +10,8 @@ import { PERSOS, NOEUDS, LIEUX, nomTechnique } from '../../../shared/fildelame/m
 import { montage, dureeTotale } from '../../../shared/fildelame/montage.js';
 import { visage, CADRES } from './visage.js';
 import { decor } from './decor.js';
-import { silhouette } from './silhouette.js';
+import { silhouette, pose2d } from './silhouette.js';
+import { gesteDe, arcsDe, TEMPOS } from '../../../shared/fildelame/gestes.js';
 import { creerEffets, EFFETS } from './effets.js';
 import * as son from './sons.js';
 
@@ -18,6 +19,11 @@ const echap = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', 
 const nomDe = (cle) => (cle ? PERSOS[cle]?.court || cle : '');
 const couleurDe = (cle) => PERSOS[cle]?.couleur || '#fff';
 const cl = (s) => String(s || "").split(/\s+/).filter(Boolean).map((t) => `x-${t}`).join(" ");
+// Les gestes (gestes.js) sur le canvas : la forme de l'effet, l'aura de la charge, le déplacement de la silhouette.
+const MODE_FX = { eclats: 'explosion', trainee: 'jet' };
+const MODE_AURA = { tombe: 'pluie', monte: 'mur', sol: 'anneau', spirale: 'spirale', vole: 'nuee', souffle: 'vague', couronne: 'aura' };
+const BOUGE = { droit: 'file', glisse: 'file', zigzag: 'file', tour: 'file tourne', saut: 'saute', plonge: 'saute', vrille: 'saute tourne', eclair: 'eclair', immobile: 'immobile', recul: 'recul' };
+const EPAIS = { pinceau: 46, large: 50, fin: 14, plume: 22, givre: 20, halo: 38, flamme: 36 };
 const TROISD = new Set(['course', 'charge', 'frappe', 'impact', 'issue', 'choc', 'chute', 'pose']);
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
@@ -166,7 +172,7 @@ export function jouerEpisode(hote, { ep, film = false, suivant = null, depart = 
         const def = PERSOS[p.qui]?.defait;
         portrait(p.qui, def ? 'demon' : 'determine', { cadre: 'gros', place: 'centre', classe: 'charge' });
         fx.vitesse('radial', `${couleurDe(p.qui)}aa`);
-        fx.lancer(p.effet, 'aura', { n: 70, x: 0.5, y: 0.5 });
+        fx.lancer(p.effet, MODE_AURA[gesteDe(p.qui, p.f, p.noeud).aura] || 'aura', { n: 70, x: 0.5, y: 0.5, dx: 1 });
         son.bruit('souffle');
         break;
       }
@@ -184,11 +190,14 @@ export function jouerEpisode(hote, { ep, film = false, suivant = null, depart = 
       }
       case 'frappe': {
         poserDecor(p, true);
-        const vers = Math.random() < 0.5;
-        acteurs.innerHTML = pied(p.qui, 'elan', { place: 'file', lame: true, miroir: !vers });
-        fx.vitesse('horizontal', `${couleurDe(p.qui)}bb`);
-        const E = EFFETS[p.effet] || EFFETS.encre;
-        setTimeout(() => { fx.arc(0.5, 0.55, 0.42, vers ? -2.6 : -0.5, vers ? 0.4 : -3.6, E.trait, 30, 0.8); fx.lancer(p.effet, 'jet', { x: 0.5, y: 0.5, dx: vers ? 1 : -1, dy: -0.2, n: 80 }); son.bruit('souffle'); }, 280);
+        // Le geste de la forme : la pose, le déplacement, les traits de lame, la forme de l'effet.
+        const G = gesteDe(p.qui, p.f, p.noeud), vers = Math.random() < 0.5 ? 1 : -1, h = (TEMPOS[G.tempo] || 0.46) * p.d * 1000;
+        acteurs.innerHTML = pied(p.qui, pose2d(G.charge), { place: 'centre', lame: true, miroir: vers < 0 });
+        plus(h * 0.85, () => { acteurs.innerHTML = pied(p.qui, pose2d(G.fin), { place: `centre ${BOUGE[G.trajet] || 'file'}`, lame: true, miroir: vers < 0 }); });
+        fx.vitesse(G.trajet === 'immobile' || G.trajet === 'plonge' ? 'radial' : 'horizontal', `${couleurDe(p.qui)}bb`);
+        const E = EFFETS[p.effet] || EFFETS.encre, ep = EPAIS[G.trait] || 30;
+        for (const a of arcsDe(G, vers)) plus(h + a.retard * 1000, () => fx.arc(a.x, a.y, a.r, a.a0, a.a1, E.trait === '#0d0d12' ? '#e8b52a' : E.trait, ep * a.ep, 0.8));
+        plus(h, () => { fx.lancer(p.effet, MODE_FX[G.fx] || G.fx, { x: 0.5, y: 0.5, dx: vers, dy: -0.2, n: 80, vitesse: G.fx === 'trainee' ? 0.5 : G.fx === 'eclats' ? 1.6 : 1 }); son.bruit('souffle'); });
         break;
       }
       case 'impact': {
@@ -276,7 +285,12 @@ export function jouerEpisode(hote, { ep, film = false, suivant = null, depart = 
     switch (p.k) {
       case 'course': son.bruit('souffle'); break;
       case 'charge': fx.vitesse('radial', `${couleurDe(p.qui)}aa`); son.bruit('souffle'); break;
-      case 'frappe': plus(d * 0.3, () => son.bruit('souffle')); plus(d * 0.46, () => eclair('#ffffffaa')); break;
+      case 'frappe': {
+        const G = gesteDe(p.qui, p.f, p.noeud), h = TEMPOS[G.tempo] || 0.46;
+        if (G.trajet !== 'immobile') fx.vitesse(G.trajet === 'plonge' || G.trajet === 'saut' || G.trajet === 'vrille' ? 'radial' : 'horizontal', `${couleurDe(p.qui)}66`);
+        plus(d * h * 0.65, () => son.bruit('souffle')); plus(d * h, () => { eclair('#ffffffaa'); if (G.fx === 'gel') fx.lancer(p.effet, 'gel', { n: 50, duree: 1.4 }); });
+        break;
+      }
       case 'impact': ecran.classList.add('inverse'); eclair('#fff'); son.bruit('impact'); break;
       case 'issue':
         if (p.issue === 'touche') { son.bruit('impact'); plus(d * 0.55, () => son.bruit('chute')); }

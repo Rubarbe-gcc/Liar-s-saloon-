@@ -10,6 +10,7 @@
 
 import * as THREE from '../../../vendor/three/three.module.min.js';
 import { PERSOS, NOEUDS } from '../../../shared/fildelame/monde.js';
+import { gesteDe, TEMPOS } from '../../../shared/fildelame/gestes.js';
 import { EFFETS } from './effets.js';
 import { MOMENTS } from './decor.js';
 
@@ -35,6 +36,28 @@ const POSES = {
   genou: P({ torse: [0.45, 0, 0], cou: [0.35, 0, 0], epD: [0.1, 0, -0.3], cdD: [-0.5, 0, 0], epG: [-0.5, 0, 0.3], cdG: [-0.6, 0, 0], hG: [-1.45, 0, 0], gG: [1.55, 0, 0], hD: [0.15, 0, 0], gD: [1.9, 0, 0], haut: -0.47, epee: [1.4, 0, 0] }),
   chute: P({ bassin: [-1.5, 0, 0], torse: [0.1, 0, 0], cou: [0.2, 0, 0], epD: [-2.4, 0, -0.6], epG: [-2.3, 0, 0.7], hG: [-0.2, 0, 0], gG: [0.3, 0, 0], hD: [0.1, 0, 0], gD: [0.5, 0, 0], haut: -0.8 }),
 };
+// Les poses des gestes (gestes.js). phi : la direction de la lame vue de profil (0 = devant, π/2 = vers le ciel, -π/2 = vers le sol).
+const PL = (o) => { const r = P(o); if (o.phi != null) r.epee = [Math.PI - (r.bassin[0] + r.torse[0] + r.epD[0] + r.cdD[0]) - o.phi, 0, 0]; return r; };
+Object.assign(POSES, {
+  haute: PL({ torse: [-0.15, -0.2, 0], epD: [-2.7, 0, -0.2], cdD: [-0.4, 0, 0], epG: [-2.5, 0, 0.35], cdG: [-0.5, 0, 0], hG: [-0.5, 0, 0], gG: [0.6, 0, 0], hD: [0.3, 0, 0], gD: [0.3, 0, 0], haut: -0.1, phi: 2.2 }),
+  iai: PL({ torse: [0.35, 0.55, 0], cou: [-0.2, -0.4, 0], epD: [-0.6, 0, -0.75], cdD: [-0.9, 0, 0], epG: [-0.4, 0, 0.6], cdG: [-1.0, 0, 0], hG: [-0.95, 0, 0], gG: [1.35, 0, 0], hD: [0.5, 0, 0], gD: [0.95, 0, 0], haut: -0.36, phi: Math.PI + 0.25 }),
+  pointe: PL({ torse: [0.25, -0.55, 0], cou: [-0.2, 0.4, 0], epD: [-1.55, 0, 0], epG: [-0.4, 0, 1.0], cdG: [-0.6, 0, 0], hG: [-0.95, 0, 0], gG: [0.65, 0, 0], hD: [0.65, 0, 0], gD: [0.2, 0, 0], haut: -0.26, phi: 0.05 }),
+  basse: PL({ torse: [0.45, 0.3, 0], cou: [-0.4, 0, 0], epD: [0.65, 0, 0.35], cdD: [-0.2, 0, 0], epG: [-0.9, 0, 0.5], cdG: [-0.8, 0, 0], hG: [-0.75, 0, 0], gG: [0.95, 0, 0], hD: [0.5, 0, 0], gD: [0.5, 0, 0], haut: -0.27, phi: Math.PI + 0.4 }),
+  dos: PL({ torse: [0.15, 0.95, 0], cou: [0, -0.8, 0], epD: [0.45, 0, 0.5], cdD: [-1.3, 0, 0], epG: [-1.25, 0, 0.3], cdG: [-0.3, 0, 0], hG: [-0.5, 0, 0], gG: [0.6, 0, 0], hD: [0.3, 0, 0], gD: [0.4, 0, 0], haut: -0.15, phi: 1.85 }),
+  ciel: PL({ torse: [-0.2, 0, 0], cou: [-0.45, 0, 0], epD: [-3.0, 0, -0.12], epG: [-2.9, 0, 0.3], cdG: [-0.2, 0, 0], hG: [-0.15, 0, -0.12], hD: [0.15, 0, 0.12], phi: Math.PI / 2 }),
+  heron: PL({ torse: [0.15, 0, 0], epD: [-1.3, 0, -0.2], cdD: [-0.3, 0, 0], epG: [-0.25, 0, 1.35], cdG: [-0.4, 0, 0], hG: [0.05, 0, 0], gG: [0.05, 0, 0], hD: [-1.45, 0, 0], gD: [2.0, 0, 0], haut: 0, phi: 0.2 }),
+  tapi: PL({ torse: [0.9, 0, 0], cou: [-0.85, 0, 0], epD: [-0.35, 0, -0.2], cdD: [-0.3, 0, 0], epG: [0.3, 0, 0.45], hG: [-1.6, 0, 0], gG: [2.2, 0, 0], hD: [-0.3, 0, 0], gD: [2.4, 0, 0], haut: -0.55, phi: -0.25 }),
+  ouvert: PL({ torse: [-0.25, 0, 0], cou: [-0.3, 0, 0], epD: [-0.45, 0, 1.3], cdD: [-0.2, 0, 0], epG: [-0.45, 0, -1.3], cdG: [-0.2, 0, 0], hG: [-0.2, 0, -0.3], hD: [0.2, 0, 0.3], phi: 0.6 }),
+  large: PL({ torse: [0.1, -0.2, 0], epD: [-1.0, 0, -0.3], cdD: [-0.6, 0, 0], epG: [-0.9, 0, 0.4], cdG: [-0.8, 0, 0], hG: [-0.3, 0, -0.55], gG: [0.95, 0, 0], hD: [0.2, 0, 0.55], gD: [0.95, 0, 0], haut: -0.3, phi: 0.55 }),
+  droite: PL({ torse: [0, -0.3, 0], epD: [-1.2, 0, -0.55], cdD: [-1.1, 0, 0], epG: [-0.2, 0, 0.15], hG: [-0.15, 0, 0], gG: [0.1, 0, 0], hD: [0.15, 0, 0], gD: [0.1, 0, 0], haut: -0.02, phi: Math.PI / 2 }),
+  penchee: PL({ torse: [0.75, 0.3, 0], cou: [-0.6, 0, 0], epD: [0.8, 0, 0.4], cdD: [-0.2, 0, 0], epG: [-1.6, 0, 0.2], hG: [-1.0, 0, 0], gG: [1.1, 0, 0], hD: [0.6, 0, 0], gD: [0.3, 0, 0], haut: -0.35, phi: Math.PI - 0.15 }),
+  plantee: PL({ torse: [0.25, 0, 0], epD: [-0.5, 0, -0.35], cdD: [-0.2, 0, 0], epG: [-0.5, 0, 0.45], cdG: [-0.2, 0, 0], hG: [-0.1, 0, -0.25], hD: [0.1, 0, 0.25], haut: -0.05, phi: -Math.PI / 2 }),
+  plonge: PL({ torse: [1.3, 0, 0], cou: [-1.0, 0, 0], epD: [-2.5, 0, 0], epG: [-2.4, 0, 0.3], hG: [0.3, 0, 0], gG: [0.6, 0, 0], hD: [0.5, 0, 0], gD: [0.8, 0, 0], phi: -1.1 }),
+  abat: PL({ torse: [0.55, 0, 0], cou: [-0.4, 0, 0], epD: [-1.1, 0, -0.2], epG: [-1.0, 0, 0.3], cdG: [-0.1, 0, 0], hG: [-0.95, 0, 0], gG: [0.95, 0, 0], hD: [0.7, 0, 0], gD: [0.25, 0, 0], haut: -0.36, phi: -0.6 }),
+  rengaine: PL({ torse: [0, 0.2, 0], cou: [0.15, 0, 0], epD: [0.1, 0, -0.45], cdD: [-1.2, 0, 0], epG: [-0.6, 0, 0.5], cdG: [-1.1, 0, 0], hG: [-0.1, 0, 0], hD: [0.1, 0, 0], phi: Math.PI + 0.35 }),
+});
+// La pose au moment où la lame touche, selon son tracé.
+const POSE_TRACE = { horizontal: 'coupe', vertical: 'abat', montant: 'haute', diagonal: 'coupe', estoc: 'pointe', croix: 'abat', cercle: 'ouvert', eventail: 'coupe', spirale: 'coupe', griffes: 'griffe' };
 const POSE_2D = { debout: 'debout', garde: 'garde', elan: 'elan', saut: 'saut', coupe: 'coupe', chute: 'chute', course: 'course', griffe: 'griffe', 'a-genoux': 'genou' };
 const copie = (p) => { const r = { haut: p.haut }; for (const k of J) r[k] = [...p[k]]; return r; };
 function melange(a, b, t) { const r = { haut: lerp(a.haut, b.haut, t) }; for (const k of J) r[k] = [0, 1, 2].map((i) => lerp(a[k][i], b[k][i], t)); return r; }
@@ -177,12 +200,14 @@ function creerParticules(scene) {
   let k = 0; const tmp = new THREE.Color();
   for (let i = 0; i < N; i++) pos[i * 3 + 1] = -99;
   return {
-    emettre(x, y, z, n, couleurs, { vitesse = 3, haut = 1, vie: v = 0.8, gravite = 2, dx = 0, etale = 1 } = {}) {
+    // v : une vitesse donnée [vx, vy, vz] (la vitesse ne fait alors qu'agiter un peu).
+    emettre(x, y, z, n, couleurs, { vitesse = 3, haut = 1, vie: v = 0.8, gravite = 2, dx = 0, etale = 1, v: vv = null } = {}) {
       for (let i = 0; i < n; i++) {
         const p = k++ % N, a = Math.random() * Math.PI * 2, b = (Math.random() - 0.3) * Math.PI;
         pos[p * 3] = x + (Math.random() - 0.5) * 0.2 * etale; pos[p * 3 + 1] = y + (Math.random() - 0.5) * 0.3 * etale; pos[p * 3 + 2] = z + (Math.random() - 0.5) * 0.2 * etale;
         const s = vitesse * (0.3 + Math.random() * 0.7);
-        vit[p * 3] = Math.cos(a) * Math.cos(b) * s + dx; vit[p * 3 + 1] = Math.sin(b) * s * haut + haut * 0.5; vit[p * 3 + 2] = Math.sin(a) * Math.cos(b) * s * 0.6;
+        if (vv) { vit[p * 3] = vv[0] + (Math.random() - 0.5) * vitesse; vit[p * 3 + 1] = vv[1] + (Math.random() - 0.5) * vitesse; vit[p * 3 + 2] = vv[2] + (Math.random() - 0.5) * vitesse; }
+        else { vit[p * 3] = Math.cos(a) * Math.cos(b) * s + dx; vit[p * 3 + 1] = Math.sin(b) * s * haut + haut * 0.5; vit[p * 3 + 2] = Math.sin(a) * Math.cos(b) * s * 0.6; }
         tmp.set(couleurs[(Math.random() * couleurs.length) | 0]);
         col[p * 3] = tmp.r; col[p * 3 + 1] = tmp.g; col[p * 3 + 2] = tmp.b;
         vie[p] = max[p] = v * (0.5 + Math.random() * 0.7); grav[p] = gravite;
@@ -276,19 +301,125 @@ export function creerArene(canvas) {
   const visAVis = (a, b) => { if (!b) return; a.dir = Math.sign(b.x - a.x) || 1; b.dir = -a.dir; };
   function poseDe(f, nom) { return copie(POSES[nom === 'garde' && PERSOS[f.cle]?.pouvoirs ? 'griffe' : nom] || POSES.garde); }
 
-  /* Les effets temporaires : arc de lame, onde au sol. */
-  function arc(x, y, couleur, dir, sens = 1) {
-    const g = new THREE.RingGeometry(1.05, 1.35, 40, 1, 0, Math.PI * 1.1);
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: couleur, transparent: true, opacity: 1, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
-    m.position.set(x, y, 0.2); m.rotation.z = sens > 0 ? -0.3 : Math.PI + 0.3; m.scale.x = dir;
-    const coeur = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.24, 40, 1, 0, Math.PI * 1.1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
-    m.add(coeur); scene.add(m);
-    effetsTemp.push({ m, vie: 0.45, max: 0.45, grandit: 0.5 });
+  /* Les effets temporaires : traits de lame, onde au sol. */
+  /**
+   * Un trait de lame (gestes.js) : 'anneau' (un arc de cercle : debut, long, r, sx, sy) ou 'rayon' (un trait droit : long, rot).
+   * Le style du Nœud (trait) donne l'épaisseur, le nombre de lignes et la finesse du dessin.
+   */
+  const TRAIT_3D = { pinceau: [1.6, 1, 40], double: [0.8, 2, 40], large: [1.8, 1, 40], fin: [0.45, 1, 48], plume: [0.8, 1, 24], vrille: [0.9, 1, 40], flamme: [1.25, 1, 18],
+    givre: [0.7, 1, 9], goutte: [1, 1, 40], dechire: [0.7, 2, 14], pli: [1, 1, 6], grain: [1, 1, 12], halo: [1.3, 1, 48] };
+  function trait({ forme = 'anneau', x, y, z = 0.2, debut = 0, long = Math.PI, r = 1.2, sx = 1, sy = 1, rot = 0, couleur, style = 'fin', vie = 0.5 }) {
+    const [ep, lignes, seg] = TRAIT_3D[style] || TRAIT_3D.fin;
+    for (let l = 0; l < lignes; l++) {
+      const dec = l * 0.16, w = 0.13 * ep;
+      const geo = forme === 'rayon' ? new THREE.PlaneGeometry(long, w * 0.9) : new THREE.RingGeometry(r - w + dec, r + w + dec, seg, 1, debut, long);
+      const mat = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false });
+      const m = new THREE.Mesh(geo, mat(couleur));
+      const coeur = new THREE.Mesh(forme === 'rayon' ? new THREE.PlaneGeometry(long, w * 0.25) : new THREE.RingGeometry(r - w * 0.2 + dec, r + w * 0.2 + dec, seg, 1, debut, long), mat(0xffffff));
+      m.add(coeur); m.position.set(x, y + (forme === 'rayon' ? dec : 0), z); m.rotation.z = rot; m.scale.set(sx, sy, 1);
+      scene.add(m);
+      effetsTemp.push({ m, vie, max: vie, grandit: forme === 'rayon' ? 0.15 : 0.5 });
+    }
   }
   function onde(x, couleur) {
     const m = new THREE.Mesh(new THREE.RingGeometry(0.2, 0.32, 40), new THREE.MeshBasicMaterial({ color: couleur, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false }));
     m.rotation.x = -Math.PI / 2; m.position.set(x, 0.05, 0); scene.add(m);
     effetsTemp.push({ m, vie: 0.6, max: 0.6, grandit: 9 });
+  }
+
+  /* ---------------- Les gestes des techniques (gestes.js) ---------------- */
+  /** Les images clés du corps pendant la frappe, selon le trajet. h : le moment où la lame touche. */
+  function cheminDe(A, G, ax, bx, dr, h) {
+    const arme = poseDe(A, G.charge), coup = poseDe(A, POSE_TRACE[G.trace] || 'coupe'), fin = poseDe(A, G.fin), saut = poseDe(A, 'saut');
+    const droit = () => [{ t: h * 0.45, pose: arme, x: ax - dr * 0.15, y: 0 }, { t: h, pose: poseDe(A, 'elan'), x: bx - dr * 0.4, y: 0 },
+      { t: Math.min(0.9, h + 0.14), pose: coup, x: bx + dr * 1.5, y: 0 }, { t: 1, pose: fin, x: bx + dr * 1.7, y: 0 }];
+    switch (G.trajet) {
+      case 'saut': return [{ t: h * 0.5, pose: saut, x: (ax + bx) / 2, y: 1.6 }, { t: h, pose: coup, x: bx - dr * 0.5, y: 0.55 }, { t: 1, pose: fin, x: bx + dr * 0.9, y: 0 }];
+      case 'plonge': return [{ t: h * 0.55, pose: saut, x: ax + dr * 0.6, y: 2.6 }, { t: h, pose: poseDe(A, 'plonge'), x: bx - dr * 0.3, y: 0.7 },
+        { t: Math.min(0.9, h + 0.14), pose: fin, x: bx + dr * 0.3, y: 0 }, { t: 1, pose: fin, x: bx + dr * 0.4, y: 0 }];
+      case 'vrille': A.salto = { t0: 0.08, t1: h, n: 1 };
+        return [{ t: h * 0.5, pose: saut, x: (ax + bx) / 2, y: 1.9 }, { t: h, pose: coup, x: bx - dr * 0.3, y: 0.6 }, { t: 1, pose: fin, x: bx + dr * 0.8, y: 0 }];
+      case 'glisse': return [{ t: h * 0.45, pose: poseDe(A, 'tapi'), x: ax + dr * 0.4, y: 0 }, { t: h, pose: { ...coup, haut: -0.5 }, x: bx, y: 0 }, { t: 1, pose: fin, x: bx + dr * 2.3, y: 0 }];
+      case 'eclair': return [{ t: h - 0.08, pose: arme, x: ax, y: 0 }, { t: h - 0.03, pose: coup, x: bx + dr * 1.5, y: 0 }, { t: Math.min(0.9, h + 0.12), pose: coup, x: bx + dr * 1.7, y: 0 }, { t: 1, pose: fin, x: bx + dr * 1.8, y: 0 }];
+      case 'immobile': return [{ t: h * 0.6, pose: arme, x: ax, y: 0 }, { t: h, pose: coup, x: ax + dr * 0.3, y: 0 }, { t: 1, pose: fin, x: ax + dr * 0.3, y: 0 }];
+      case 'zigzag': return [{ t: h * 0.3, pose: poseDe(A, 'course'), x: lerp(ax, bx, 0.3), y: 0, z: 0.9 }, { t: h * 0.65, pose: poseDe(A, 'course'), x: lerp(ax, bx, 0.65), y: 0, z: -0.9 },
+        { t: h, pose: coup, x: bx - dr * 0.3, y: 0, z: 0 }, { t: 1, pose: fin, x: bx + dr * 1.4, y: 0, z: 0 }];
+      case 'recul': return [{ t: h * 0.6, pose: arme, x: bx - dr * 1.2, y: 0 }, { t: h, pose: coup, x: bx - dr * 0.8, y: 0 },
+        { t: Math.min(0.88, h + 0.25), pose: saut, x: bx - dr * 2.2, y: 0.6 }, { t: 1, pose: fin, x: bx - dr * 2.6, y: 0 }];
+      case 'tour': A.spin = { t0: h * 0.3, t1: h + 0.1, n: G.coups > 2 ? 2 : 1 }; return droit();
+      default: return droit();
+    }
+  }
+  /** Le i-ième trait de lame (sur n) autour de la cible bx. */
+  function traitDe(G, i, n, bx, dr, A) {
+    const k = n > 1 ? i / (n - 1) - 0.5 : 0, o = { couleur: A.couleurLame, style: G.trait, x: bx, y: 1.2 };
+    switch (G.trace) {
+      case 'horizontal': trait({ ...o, y: 1.15 + k * 0.5, sy: 0.28, sx: dr }); break;
+      case 'vertical': trait({ ...o, x: bx + k * 0.6, y: 1.1, debut: -Math.PI / 2, sx: 0.55 * dr }); break;
+      case 'montant': trait({ ...o, x: bx + k * 0.5, y: 1.0, debut: -Math.PI * 0.55, long: Math.PI * 0.85, rot: 0.5 * dr, sx: 0.8 * dr, sy: 1.15 }); break;
+      case 'diagonal': trait({ ...o, y: 1.2 + k * 0.4, rot: -0.75 * dr, sy: 0.35 }); break;
+      case 'estoc': trait({ ...o, forme: 'rayon', x: bx - dr * 0.6, y: 1.25 + k * 0.4, long: 3.2 }); break;
+      case 'croix': trait({ ...o, forme: 'rayon', long: 2.4, rot: i % 2 ? -0.8 : 0.8 }); break;
+      case 'cercle': trait({ ...o, y: 1.1, long: Math.PI * 2, r: 1.0 + i * 0.1, vie: 0.7 }); break;
+      case 'eventail': { const a = -0.45 + (k + 0.5) * 1.3, L = 2.4, ox = bx - dr * 1.1, oy = 1.0;
+        trait({ ...o, forme: 'rayon', x: ox + Math.cos(a) * dr * L / 2, y: oy + Math.sin(a) * L / 2, long: L, rot: dr > 0 ? a : -a }); break; }
+      case 'spirale': trait({ ...o, y: 1.1, debut: i * 1.3, long: 3.6, r: 0.5 + i * 0.2, vie: 0.6 }); break;
+      case 'griffes': for (let j = -1; j <= 1; j++) trait({ ...o, forme: 'rayon', x: bx + j * 0.2 + k * 0.4, y: 1.2 + j * 0.06, long: 1.6, rot: -0.9 * dr }); break;
+      default: trait(o);
+    }
+  }
+  /** L'effet de la technique au moment où elle touche. c : ses couleurs. */
+  function effetDe(G, ax, bx, dr, c) {
+    switch (G.fx) {
+      case 'pluie': for (let i = 0; i < 6; i++) parts.emettre(bx + (Math.random() - 0.5) * 3, 3.6, 0, 25, c, { v: [0, -5, 0], vitesse: 1.2, vie: 1.1, gravite: 4, etale: 4 }); break;
+      case 'mur': for (let i = 0; i < 12; i++) parts.emettre(bx + dr * 0.4, 0.1, (i / 11 - 0.5) * 3, 14, c, { v: [0, 5.5, 0], vitesse: 0.8, vie: 0.9, gravite: 3 }); onde(bx, c[0]); break;
+      case 'anneau': onde(bx, c[0]); onde(bx, '#ffffff');
+        for (let i = 0; i < 48; i++) { const a = (i / 48) * Math.PI * 2; parts.emettre(bx, 0.15, 0, 3, c, { v: [Math.cos(a) * 6, 0.6, Math.sin(a) * 6], vitesse: 0.5, vie: 0.7, gravite: 1 }); } break;
+      case 'spirale': for (let i = 0; i < 60; i++) { const a = i * 0.5, r = 0.6 + i * 0.01; parts.emettre(bx + Math.cos(a) * r, 0.1 + i * 0.04, Math.sin(a) * r, 2, c, { v: [-Math.sin(a) * 3, 1.5, Math.cos(a) * 3], vitesse: 0.4, vie: 1.0, gravite: -0.5 }); } break;
+      case 'vague': for (let i = 0; i < 14; i++) parts.emettre(lerp(ax, bx + dr * 1.5, i / 13), 0.15, 0, 10, c, { v: [dr * 3, 2.5 + Math.sin(i) * 0.5, 0], vitesse: 1, vie: 0.8, gravite: 6, etale: 2 }); break;
+      case 'nuee': parts.emettre(ax + dr * 0.6, 1.3, 0, 160, c, { v: [(bx - ax) * 3.5, 0.2, 0], vitesse: 2, vie: 0.7, gravite: 0, etale: 2 }); break;
+      case 'eclats': parts.emettre(bx, 1.3, 0, 200, ['#ffffff', ...c], { vitesse: 9, vie: 0.5, gravite: 7 }); break;
+      case 'colonne': for (let y = 0; y < 4; y += 0.4) parts.emettre(bx, y, 0, 15, ['#ffffff', ...c], { v: [0, 6, 0], vitesse: 0.6, vie: 0.6, gravite: 0, etale: 0.6 }); onde(bx, '#ffffff'); break;
+      case 'gel': parts.emettre(bx, 1.2, 0, 160, c, { vitesse: 0.25, vie: 2.2, gravite: 0, etale: 6 }); break;
+      case 'trainee': parts.emettre(bx, 1.2, 0, 60, c, { vitesse: 3, dx: dr * 2 }); break;
+      default: parts.emettre(bx, 1.2, 0, 70, c, { vitesse: 4, dx: dr * 3 });
+    }
+  }
+  /** La caméra de la frappe. */
+  function cadrage(type, ax, bx, dr, h, chemin) {
+    const mid = (ax + bx) / 2, fin = chemin[chemin.length - 1].x;
+    switch (type) {
+      case 'contre': return [{ t: 0, pos: [ax - dr * 0.8, 0.2, 3.0], vise: [ax + dr, 1.5, 0] }, { t: h, pos: [bx - dr * 0.5, 0.15, 2.8], vise: [bx, 1.6, 0] }, { t: 1, pos: [fin, 0.2, 3.4], vise: [fin, 1.5, 0] }];
+      case 'plongee': return [{ t: 0, pos: [mid, 5.5, 3.0], vise: [mid, 0.6, 0] }, { t: 1, pos: [bx, 6.2, 2.4], vise: [bx, 0.3, 0] }];
+      case 'large': return [{ t: 0, pos: [mid, 1.7, 8.5], vise: [mid, 1.1, 0] }, { t: 1, pos: [mid + dr * 0.3, 1.8, 8.2], vise: [mid + dr * 0.3, 1.1, 0] }];
+      case 'serre': return [{ t: 0, pos: [ax + dr * 0.7, 1.5, 1.3], vise: [ax, 1.4, 0] }, { t: h - 0.02, pos: [ax + dr * 0.8, 1.45, 1.25], vise: [ax, 1.4, 0] },
+        { t: h + 0.02, pos: [bx, 1.3, 1.7], vise: [bx, 1.25, 0] }, { t: 1, pos: [bx + dr * 0.2, 1.3, 1.5], vise: [bx, 1.25, 0] }];
+      case 'tournant': return [0, 1, 2, 3, 4].map((i) => { const a = -1.1 + i * 0.55; return { t: i / 4, pos: [bx + Math.sin(a) * 4.2 * dr, 1.3, Math.cos(a) * 4.2], vise: [bx, 1.1, 0] }; });
+      case 'profil': return [{ t: 0, pos: [ax, 1.1, 5.2], vise: [ax, 1.1, 0] }, ...chemin.map((c) => ({ t: c.t, pos: [c.x, 1.1 + c.y * 0.5, 5.2], vise: [c.x, 1.1 + c.y * 0.5, 0] }))];
+      case 'dos': return [{ t: 0, pos: [ax - dr * 2.8, 1.9, 2.0], vise: [bx, 1.1, 0] }, { t: h, pos: [ax - dr * 1.8, 1.8, 2.2], vise: [bx, 1.1, 0] }, { t: 1, pos: [bx + dr * 3.6, 1.5, 1.4], vise: [bx, 1.0, 0] }];
+      default: return [{ t: 0, pos: [ax - dr * 0.6, 1.0, 4.3], vise: [ax + dr, 1.1, 0] }, { t: h, pos: [bx, 1.2, 3.9], vise: [bx, 1.1, 0] }, { t: 1, pos: [bx + dr * 1.2, 1.3, 4.6], vise: [bx + dr * 0.8, 1.0, 0] }];
+    }
+  }
+  /** L'aura de la charge, selon la gestuelle du Nœud. */
+  function aura(f, dt) {
+    const a = f.aura, c = a.couleurs, x = f.x, t = temps, r = Math.random;
+    if (a.mode === 'pulse') { const k = Math.floor(t * 3); if (k !== a.dernier) { a.dernier = k; parts.emettre(x, 1.2, 0, 40, c, { vitesse: 3, vie: 0.35, gravite: 0 }); } return; }
+    if (r() > dt * 60) return;
+    switch (a.mode) {
+      case 'tourne': { const an = t * 6 + r(); parts.emettre(x + Math.cos(an) * 0.8, 0.3 + r() * 1.4, Math.sin(an) * 0.8, 2, c, { v: [-Math.sin(an) * 2.5, 0.3, Math.cos(an) * 2.5], vitesse: 0.3, vie: 0.6, gravite: 0 }); break; }
+      case 'flotte': parts.emettre(x, 0.3 + r() * 1.6, 0, 2, c, { v: [0, 0.4, 0], vitesse: 0.5, vie: 1.4, gravite: -0.2, etale: 4 }); break;
+      case 'monte': parts.emettre(x, 0.05, 0, 4, c, { v: [0, 4, 0], vitesse: 0.6, vie: 0.6, gravite: 0, etale: 2.5 }); break;
+      case 'tombe': parts.emettre(x + (r() - 0.5) * 2, 2.8, 0, 1, c, { v: [0.3, -0.9, 0], vitesse: 0.6, vie: 1.6, gravite: 0 }); break;
+      case 'sol': { const an = r() * 6.28; parts.emettre(x, 0.05, 0, 3, c, { v: [Math.cos(an) * 2, 0.2, Math.sin(an) * 1.5], vitesse: 0.3, vie: 0.8, gravite: 0 }); break; }
+      case 'aspire': { const an = r() * 6.28; parts.emettre(x + Math.cos(an) * 1.8, 1 + Math.sin(an) * 1.1, 0, 2, c, { v: [-Math.cos(an) * 4, -Math.sin(an) * 2.4, 0], vitesse: 0.2, vie: 0.45, gravite: 0 }); break; }
+      case 'spirale': { const an = t * 9; parts.emettre(x + Math.cos(an) * 0.6, ((t * 1.5) % 1.8) + 0.1, Math.sin(an) * 0.6, 2, c, { v: [0, 1.2, 0], vitesse: 0.2, vie: 0.8, gravite: 0 }); break; }
+      case 'eclate': parts.emettre(x + (r() - 0.5) * 1.4, 0.4 + r() * 1.4, 0, 5, c, { vitesse: 2.5, vie: 0.25, gravite: 0 }); break;
+      case 'vole': parts.emettre(x - f.dir * 2.5, 0.6 + r() * 1.6, (r() - 0.5) * 2, 1, c, { v: [f.dir * 5, 0.3, 0], vitesse: 0.5, vie: 0.8, gravite: 0 }); break;
+      case 'plie': { const s = r() < 0.5 ? -1 : 1; parts.emettre(x + s * 0.7, 0.2, 0, 1, c, { v: [-s * 0.8, 2.2, 0], vitesse: 0.2, vie: 0.9, gravite: 0 }); break; }
+      case 'souffle': parts.emettre(x - 2.5, 0.1 + r() * 0.5, 0, 3, c, { v: [5, 0.4, 0], vitesse: 0.8, vie: 0.9, gravite: 0, etale: 1.5 }); break;
+      case 'couronne': { const an = r() * 6.28; parts.emettre(x + Math.cos(an) * 0.45, 2.1 + Math.sin(an) * 0.45, 0, 1, c, { v: [Math.cos(an) * 0.3, Math.sin(an) * 0.3, 0], vitesse: 0.1, vie: 0.5, gravite: 0 }); break; }
+      default: parts.emettre(x, 0.4 + r() * 1.4, 0, 3, c, { vitesse: 0.8, haut: 1.5, vie: 0.7, gravite: -1.5, etale: 2.5 });
+    }
   }
 
   /** Démarre l'action d'un plan, pour sa durée d. */
@@ -307,7 +438,8 @@ export function creerArene(canvas) {
     if (k === 'impact' || k === 'issue') { B = fs.find((f) => f.cle === p.qui); A = fs.find((f) => f !== B); }
     else { A = fs.find((f) => f.cle === cles[0]) || fs[0]; B = fs.find((f) => f !== A); }
     visAVis(A, B);
-    const cle = (f, liste) => { f.cles = [{ t: 0, pose: copie(f.cur), x: f.x, y: f.y }, ...liste]; };
+    const cle = (f, liste) => { f.cles = [{ t: 0, pose: copie(f.cur), x: f.x, y: f.y, z: f.z || 0 }, ...liste]; };
+    for (const f of fs) { f.spin = f.salto = f.trainee = null; f.corps.visible = !f.parti; }
     for (const f of fs) cle(f, [{ t: 1, pose: copie(f.cur), x: f.x, y: f.y }]);
     const fx = couleursEffet(p.effet || NOEUDS[PERSOS[A?.cle]?.noeud]?.effet);
     const ev = [];   // événements datés (fraction du plan)
@@ -327,24 +459,33 @@ export function creerArene(canvas) {
         break;
       }
       case 'charge': {
-        cle(A, [{ t: 0.4, pose: poseDe(A, 'garde'), x: A.x, y: 0 }, { t: 1, pose: { ...poseDe(A, 'garde'), haut: -0.22 }, x: A.x, y: 0 }]);
+        // La gestuelle du Nœud (posture, aura), puis la pose de charge de la forme.
+        const G = gesteDe(A.cle, p.f, p.noeud);
+        cle(A, [{ t: 0.35, pose: poseDe(A, G.posture), x: A.x, y: 0 }, { t: 1, pose: poseDe(A, G.charge), x: A.x, y: 0 }]);
         if (A.lame) ev.push({ t: 0.3, f: () => { A.lame.material.emissiveIntensity = 1.6; } });
         ev.push({ t: 0, f: () => onde(A.x, fx[0]) });
-        A.aura = { couleurs: fx, jusque: d };
-        camCles = [{ t: 0, pos: [A.x + dirA * 2.4, 0.35, 1.9], vise: [A.x, 1.2, 0] }, { t: 1, pos: [A.x + dirA * 1.5, 0.45, 1.2], vise: [A.x, 1.3, 0] }];
+        A.aura = { couleurs: fx, jusque: d, mode: G.aura };
+        const bas = G.cadrage === 'contre' ? 0.15 : G.cadrage === 'plongee' ? 1.9 : 0.4;
+        camCles = [{ t: 0, pos: [A.x + dirA * 2.4, bas, 1.9], vise: [A.x, 1.2, 0] }, { t: 1, pos: [A.x + dirA * 1.5, bas + 0.05, 1.3], vise: [A.x, G.charge === 'tapi' ? 0.7 : 1.3, 0] }];
         break;
       }
       case 'frappe': {
-        const bx = B ? B.x : A.x + dirA * 3;
-        cle(A, [
-          { t: 0.22, pose: poseDe(A, PERSOS[A.cle]?.pouvoirs ? 'griffe' : 'arme'), x: A.x - dirA * 0.15, y: 0 },
-          { t: 0.45, pose: poseDe(A, 'elan'), x: bx - dirA * 0.4, y: 0 },
-          { t: 0.6, pose: poseDe(A, 'coupe'), x: bx + dirA * 1.5, y: 0 },
-          { t: 1, pose: poseDe(A, 'coupe'), x: bx + dirA * 1.7, y: 0 },
-        ]);
+        // Le geste de la forme : trajet du corps, traits de lame, effet, caméra, pose d'arrivée (gestes.js).
+        const G = gesteDe(A.cle, p.f, p.noeud), h = TEMPOS[G.tempo] || 0.46;
+        const ax = A.x, bx = B ? B.x : A.x + dirA * 3, dr = dirA;
+        const chemin = cheminDe(A, G, ax, bx, dr, h);
+        cle(A, chemin);
         if (A.lame) A.lame.material.emissiveIntensity = 1.8;
-        ev.push({ t: 0.46, f: () => { arc(bx, 1.25, A.couleurLame, dirA); parts.emettre(bx, 1.2, 0, 70, fx, { vitesse: 4, dx: dirA * 3 }); secousse = 0.15; } });
-        camCles = [{ t: 0, pos: [A.x - dirA * 0.6, 1.0, 4.3], vise: [A.x + dirA, 1.1, 0] }, { t: 0.45, pos: [bx, 1.2, 3.9], vise: [bx, 1.1, 0] }, { t: 1, pos: [bx + dirA * 1.2, 1.3, 4.6], vise: [bx + dirA * 0.8, 1.0, 0] }];
+        const n = G.coups;
+        for (let i = 0; i < n; i++) {
+          ev.push({ t: Math.min(0.95, h + i * Math.min(0.07, 0.32 / n)), f: () => {
+            traitDe(G, i, n, bx, dr, A);
+            if (i === 0) { effetDe(G, ax, bx, dr, fx); secousse = 0.15 + 0.03 * n; } else secousse = Math.max(secousse, 0.1);
+          } });
+        }
+        if (G.trajet === 'eclair') ev.push({ t: h - 0.08, f: () => { A.corps.visible = false; parts.emettre(ax, 1, 0, 40, fx, { vitesse: 2 }); } }, { t: h - 0.03, f: () => { A.corps.visible = true; } });
+        if (G.fx === 'trainee') A.trainee = { couleurs: fx, jusque: d };
+        camCles = cadrage(G.cadrage, ax, bx, dr, h, chemin);
         break;
       }
       case 'impact': {
@@ -396,7 +537,7 @@ export function creerArene(canvas) {
         break;
       }
       case 'pose': default: {
-        const nom = POSE_2D[p.p] || 'garde';
+        const nom = POSE_2D[p.p] || (POSES[p.p] ? p.p : 'garde');
         cle(A, [{ t: 0.3, pose: poseDe(A, nom), x: A.x, y: nom === 'saut' ? 0.8 : 0 }, { t: 1, pose: poseDe(A, nom), x: A.x, y: nom === 'saut' ? 0.9 : 0, cycle: nom === 'course' }]);
         if (nom !== 'debout' && A.lame) A.lame.material.emissiveIntensity = 0.8;
         camCles = [{ t: 0, pos: [A.x + 2.6, 0.7, 3.4], vise: [A.x, 1.2, 0] }, { t: 1, pos: [A.x - 0.6, 0.9, 3.8], vise: [A.x, 1.2, 0] }];
@@ -425,13 +566,17 @@ export function creerArene(canvas) {
         if (!f.cles) continue;
         const [a, b, u] = interp(f.cles, t);
         f.cur = melange(a.pose, b.pose, u);
-        f.x = lerp(a.x, b.x, u); f.y = lerp(a.y, b.y, u) + (b.y > 0.5 ? Math.sin(u * Math.PI) * 0.2 : 0);
+        f.x = lerp(a.x, b.x, u); f.y = lerp(a.y, b.y, u) + (b.y > 0.5 ? Math.sin(u * Math.PI) * 0.2 : 0); f.z = lerp(a.z || 0, b.z || 0, u);
         appliquer(f, f.cur, temps, b.cycle);
-        f.racine.position.set(f.x, f.y, 0);
+        // Les tours sur soi (tour) et les saltos (vrille) des gestes.
+        const tourne = (s) => (s && t > s.t0 ? doux(Math.min(1, (t - s.t0) / (s.t1 - s.t0))) * Math.PI * 2 * s.n : 0);
+        f.j.bassin.rotation.y += tourne(f.spin); f.j.bassin.rotation.x += tourne(f.salto);
+        f.racine.position.set(f.x, f.y, f.z);
         f.racine.rotation.y = f.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
         f.ombre.position.y = 0.012 - f.y; f.ombre.material.opacity = 0.4 / (1 + f.y * 2);
-        if (f.aura && temps < f.aura.jusque && Math.random() < dt * 60) parts.emettre(f.x, 0.4 + Math.random() * 1.4, 0, 3, f.aura.couleurs, { vitesse: 0.8, haut: 1.5, vie: 0.7, gravite: -1.5, etale: 2.5 });
+        if (f.aura && temps < f.aura.jusque) aura(f, dt);
         if (f.aura && temps >= f.aura.jusque) f.aura = null;
+        if (f.trainee && temps < f.trainee.jusque && f.corps.visible) parts.emettre(f.x, f.y + 1.1, f.z, 3, f.trainee.couleurs, { vitesse: 0.3, vie: 0.5, gravite: 0, etale: 1.5 });
         if (b.cycle && Math.random() < dt * 12) parts.emettre(f.x, 0.05, 0, 2, ['#bfae98'], { vitesse: 0.8, haut: 0.4, vie: 0.5 });
       }
       const [ca, cb, cu] = interp(action.camCles, t);
@@ -444,7 +589,7 @@ export function creerArene(canvas) {
       const f = Math.max(0, e.vie / e.max);
       e.m.material.opacity = f; e.m.scale.multiplyScalar(1 + e.grandit * dt);
       if (e.m.children[0]) e.m.children[0].material.opacity = f;
-      if (e.vie <= 0) { scene.remove(e.m); e.m.geometry.dispose(); effetsTemp.splice(i, 1); }
+      if (e.vie <= 0) { scene.remove(e.m); e.m.traverse((o) => { o.geometry?.dispose(); o.material?.dispose(); }); effetsTemp.splice(i, 1); }
     }
     secousse = Math.max(0, secousse - dt);
     const sx = secousse > 0 ? (Math.random() - 0.5) * secousse * 0.6 : 0, sy = secousse > 0 ? (Math.random() - 0.5) * secousse * 0.6 : 0;

@@ -93,3 +93,42 @@ test('« Précédemment » reprend des répliques de l’épisode d’avant', ()
   const textes = avant.scenes.flatMap((s) => s.plans.filter(Array.isArray).map((p) => p[2]));
   for (const r of e2.precedent) assert.ok(textes.includes(r.texte));
 });
+
+test('les gestes : chaque Nœud a sa gestuelle, chaque forme et chaque pouvoir son geste, deux techniques ne font jamais le même', async () => {
+  const G = await import('../public/shared/fildelame/gestes.js');
+  // Chaque Nœud a un geste par forme, et une gestuelle à lui (posture, aura, trait : aucun partagé).
+  for (const [n, noeud] of Object.entries(NOEUDS)) {
+    assert.equal(G.GESTES[n]?.length, noeud.formes.length, `${n} : un geste par forme`);
+    assert.ok(G.STYLES[n], `${n} : sa gestuelle`);
+  }
+  for (const k of ['posture', 'aura', 'trait']) {
+    const vals = Object.values(G.STYLES).map((s) => s[k]);
+    assert.equal(new Set(vals).size, vals.length, `deux Nœuds ont la même ${k}`);
+  }
+  // Toutes les techniques de la série : les formes des Nœuds et les pouvoirs des Défaits.
+  const techs = [];
+  for (const n of Object.keys(NOEUDS)) NOEUDS[n].formes.forEach((f, i) => techs.push([`${n} ${i + 1} (${f})`, G.gesteDe('mio', i + 1, n)]));
+  for (const [cle, p] of Object.entries(PERSOS)) if (p.pouvoirs) p.pouvoirs.forEach(([nom], i) => techs.push([`${cle} : ${nom}`, G.gesteDe(cle, i + 1)]));
+  const champs = [...G.CHAMPS, 'posture', 'aura', 'trait'];
+  for (const [nom, g] of techs) {
+    assert.ok(G.POSES_GESTE.includes(g.charge) && G.POSES_GESTE.includes(g.posture), `${nom} : pose`);
+    assert.ok(G.TRAJETS.includes(g.trajet) && G.TRACES.includes(g.trace) && G.FX.includes(g.fx), `${nom} : trajet, trace, effet`);
+    assert.ok(G.CADRAGES.includes(g.cadrage) && G.FINS.includes(g.fin) && g.tempo in G.TEMPOS, `${nom} : cadrage, fin, tempo`);
+    assert.ok(Number.isInteger(g.coups) && g.coups >= 1 && g.coups <= 7, `${nom} : coups`);
+    assert.ok(G.AURAS.includes(g.aura) && G.TRAITS.includes(g.trait), `${nom} : aura, trait`);
+    const arcs = G.arcsDe(g, 1);
+    assert.ok(arcs.length >= g.coups && arcs.every((a) => [a.x, a.y, a.r, a.a0, a.a1, a.retard].every(Number.isFinite)), `${nom} : traits de lame`);
+  }
+  // Deux techniques différentes ne donnent jamais le même geste : au moins 3 choses changent (pas une simple nuance).
+  for (let i = 0; i < techs.length; i++) for (let j = i + 1; j < techs.length; j++) {
+    const diff = champs.filter((k) => techs[i][1][k] !== techs[j][1][k]).length;
+    assert.ok(diff >= 3, `${techs[i][0]} et ${techs[j][0]} se ressemblent trop (${diff} différence·s)`);
+  }
+  assert.equal(new Set(techs.map(([, g]) => G.signature(g) + g.posture)).size, techs.length);
+  // Le montage porte la forme jusqu'à la frappe : le lecteur retrouve le bon geste.
+  const plans = montage({ scenes: [{ lieu: 'foret', moment: 'nuit', plans: [{ tech: 'genta', f: 3, cible: 'montagnard', issue: 'touche' }] }] });
+  const frappe = plans.find((p) => p.k === 'frappe');
+  assert.equal(frappe.f, 3);
+  assert.equal(G.signature(G.gesteDe(frappe.qui, frappe.f, frappe.noeud)), G.signature(G.GESTES.sel[2]));
+  assert.notEqual(G.signature(G.gesteDe('genta', 1)), G.signature(G.gesteDe('genta', 2)));
+});
