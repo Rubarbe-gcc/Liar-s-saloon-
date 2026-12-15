@@ -63,12 +63,26 @@ export const MINIJEUX = [
     { facile: [4, 9], normal: [7, 13], expert: [11, 18] }),
   M('calcul', 'Calcul Éclair', '🧮', 'Le plus de calculs justes en 15 secondes. Une erreur fait perdre un point.', 'haut', 'bonnes réponses',
     { facile: [3, 8], normal: [6, 11], expert: [9, 15] }),
+  M('ballons', 'Ballons Pop', '🎈', 'Crevez les ballons qui montent : rouge 1 point, doré 3 points. Pas les hérissons ! 12 secondes.', 'haut', 'points',
+    { facile: [8, 18], normal: [14, 25], expert: [21, 33] }),
+  M('archer', 'Tir à l’Arc', '🏹', 'La cible file de gauche à droite : tirez quand elle passe devant vous. Cinq flèches, 10 points au centre.', 'haut', 'points',
+    { facile: [12, 26], normal: [20, 34], expert: [30, 44] }),
+  M('paires', 'Paires Express', '🃏', 'Retrouvez les six paires le plus vite possible. Une erreur coûte une seconde.', 'bas', 'ms',
+    { facile: [26000, 42000], normal: [18000, 30000], expert: [12000, 20000] }),
+  M('falaise', 'Pile au Bord', '🛒', 'Le chariot fonce vers la falaise : freinez pour l’arrêter le plus près du bord… sans tomber ! Le meilleur de deux essais.', 'bas', 'cm du bord',
+    { facile: [60, 240], normal: [25, 130], expert: [5, 60] }),
 
   /* ---- 2 contre 2 ---- */
   M('corde', 'Tir à la Corde', '🪢', 'Tirez quand le curseur passe dans le vert ! Pile au centre, c’est le grand coup. Dans le rouge, vous glissez. Les forces des deux coéquipiers s’additionnent. 10 secondes.', 'haut', 'de force',
     { facile: [12, 22], normal: [19, 30], expert: [27, 38] }, 'duo'),
   M('relais', 'Course de Relais', '🏃', 'Gauche, droite, gauche, droite… le plus vite possible sur 30 mètres ! Deux fois le même pied et vous trébuchez. Les temps des deux coéquipiers s’additionnent.', 'bas', 'ms',
     { facile: [6800, 9500], normal: [5200, 7000], expert: [4200, 5600] }, 'duo'),
+  M('tambour', 'Tambour Battant', '🥁', 'Frappez le tambour quand le cercle touche l’anneau. Pile dessus : 3 points. Douze coups, les points des coéquipiers s’additionnent.', 'haut', 'points',
+    { facile: [12, 22], normal: [19, 29], expert: [26, 35] }, 'duo'),
+  M('fleches', 'Flèches Folles', '⬅️', 'Une flèche apparaît : touchez la bonne direction ! Le plus de bonnes flèches en 12 secondes, une erreur coûte un point. Les points des coéquipiers s’additionnent.', 'haut', 'flèches',
+    { facile: [10, 18], normal: [16, 25], expert: [23, 32] }, 'duo'),
+  M('pizza', 'Pizza Express', '🍕', 'Garnissez les pizzas dans l’ordre de la commande ! Le plus de pizzas en 20 secondes. Les pizzas des coéquipiers s’additionnent.', 'haut', 'pizzas',
+    { facile: [3, 6], normal: [5, 8], expert: [7, 11] }, 'duo'),
 
   /* ---- 1 contre tous ---- */
   {
@@ -138,7 +152,58 @@ export const MINIJEUX = [
       };
     },
   },
+  {
+    ...M('belier', 'Le Bélier', '🚪', 'Le joueur seul tient la porte du château, les autres poussent le bélier ! Chacun tape le plus vite possible pendant 6 secondes. La porte tient si le gardien tape autant que la moyenne des assaillants.', 'haut', 'tapes', null, 'seul'),
+    roles: {
+      solo: 'Vous tenez la porte 🛡️ : tapez plus vite que chacun des assaillants, en moyenne !',
+      autres: 'Vous poussez le bélier 🪵 : tapez le plus vite possible, tous ensemble !',
+    },
+    unites: { solo: 'tapes', autres: 'tapes' },
+    cpuJouer(niveau, R) {
+      const [a, b] = TAPES_BELIER[niveau] || TAPES_BELIER.normal;
+      return Math.round(a + (b - a) * (R() + R()) / 2);
+    },
+    resoudre(solo, autres, val) {
+      const valeurs = { [solo]: val(solo) };
+      let somme = 0;
+      for (const a of autres) { valeurs[a] = val(a); somme += val(a); }
+      // Le gardien a un petit avantage : il tient s'il atteint 95 % de la moyenne des assaillants.
+      const moyenne = somme / autres.length;
+      const tient = val(solo) >= Math.round(moyenne * 0.95);
+      return { valeurs, equipes: [val(solo), Math.round(moyenne)], gagnante: tient ? 0 : 1, texte: tient ? `La porte tient ! ${val(solo)} tapes contre ${Math.round(moyenne)} en moyenne` : `La porte cède : ${val(solo)} tapes contre ${Math.round(moyenne)} en moyenne` };
+    },
+  },
+  {
+    ...M('chat', 'Le Chat et les Souris', '🐱', 'Trois manches. Chaque souris choisit un trou où se cacher, et le chat choisit où sauter, sans se voir ! Une souris trouvée est attrapée pour la manche. Le chat gagne s’il fait autant de prises qu’il y a de souris.', 'haut', 'prises', null, 'seul'),
+    roles: {
+      solo: 'Vous êtes le chat 🐱 : à chaque manche, choisissez le trou où bondir. Attrapez autant de prises qu’il y a de souris !',
+      autres: 'Vous êtes une souris 🐭 : à chaque manche, choisissez un trou. Évitez celui où sautera le chat !',
+    },
+    unites: { solo: 'prises', autres: 'manches libres' },
+    /** Un chiffre par manche (base 4) : le trou choisi (0 à 3). Le chat garde ses habitudes, les souris aussi. */
+    cpuJouer(niveau, R) {
+      return coder(Array.from({ length: MANCHES_CHAT }, () => Math.floor(R() * TROUS_CHAT)), TROUS_CHAT);
+    },
+    resoudre(solo, autres, val) {
+      const valeurs = {};
+      let prises = 0;
+      for (const a of autres) {
+        let libre = 0;
+        for (let k = 0; k < MANCHES_CHAT; k++) {
+          if (chiffre(val(a), TROUS_CHAT, k) === chiffre(val(solo), TROUS_CHAT, k)) prises += 1; else libre += 1;
+        }
+        valeurs[a] = libre;
+      }
+      valeurs[solo] = prises;
+      const seuil = autres.length;
+      return { valeurs, equipes: [prises, autres.length * MANCHES_CHAT - prises], gagnante: prises >= seuil ? 0 : 1, texte: `${prises} prise${prises > 1 ? 's' : ''} (il en fallait ${seuil})` };
+    },
+  },
 ];
+
+export const MANCHES_CHAT = 3;
+export const TROUS_CHAT = 4;
+const TAPES_BELIER = { facile: [20, 34], normal: [30, 44], expert: [40, 55] };
 
 export const STYLES = ['chacun', 'duo', 'seul'];
 

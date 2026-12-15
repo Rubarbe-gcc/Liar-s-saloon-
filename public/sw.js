@@ -10,7 +10,7 @@
  * plus cher qu'une poignée de millisecondes de latence.
  */
 
-const VERSION = 'v297';
+const VERSION = 'v298';
 const CACHE = `insert-coin-${VERSION}`;
 
 /** Coquille de l'application : tout ce qu'il faut pour jouer hors connexion. */
@@ -373,6 +373,7 @@ const SHELL = [
   '/games/plein-stade/foot/js/commentaires.js',
   '/games/plein-stade/foot/js/cinematiques.js',
   '/games/plein-stade/foot/js/ligue-ui.js',
+  '/games/plein-stade/foot/js/carriere-ui.js',
   '/games/plein-stade/foot/js/stats-ui.js',
   '/games/plein-stade/commun/cinematique.css',
   '/games/plein-stade/foot/js/trois/rendu3d.js',
@@ -383,6 +384,7 @@ const SHELL = [
   '/shared/foot/match.js',
   '/shared/foot/coupe.js',
   '/shared/foot/ligue.js',
+  '/shared/foot/carriere.js',
   '/shared/foot/clubs.js',
   '/shared/foot/stats.js',
   '/games/plein-stade/basket/',
@@ -483,6 +485,15 @@ const SHELL = [
   '/games/fiesta/js/jeux/relais.js',
   '/games/fiesta/js/jeux/tirs.js',
   '/games/fiesta/js/jeux/fantome.js',
+  '/games/fiesta/js/jeux/ballons.js',
+  '/games/fiesta/js/jeux/archer.js',
+  '/games/fiesta/js/jeux/paires.js',
+  '/games/fiesta/js/jeux/falaise.js',
+  '/games/fiesta/js/jeux/tambour.js',
+  '/games/fiesta/js/jeux/fleches.js',
+  '/games/fiesta/js/jeux/pizza.js',
+  '/games/fiesta/js/jeux/belier.js',
+  '/games/fiesta/js/jeux/chat.js',
   '/games/fiesta/icons/icon-192.png',
   '/shared/fiesta/minijeux.js',
   '/shared/fiesta/partie.js',

@@ -49,7 +49,7 @@ export const STYLES = {
 
 /** Les postes : G (gardien), D (défenseur), M (milieu, deux), A (attaquant). */
 export const POSTES = ['G', 'D', 'M', 'M', 'A'];
-const MOD_POSTE = {
+export const MOD_POSTE = {
   G: { vitesse: -6, tir: -20, passe: -6, defense: 0 },
   D: { vitesse: -2, tir: -6, passe: 0, defense: 7 },
   M: { vitesse: 0, tir: 0, passe: 4, defense: -2 },
@@ -241,6 +241,9 @@ export const EQUIPE = Object.fromEntries(EQUIPES.map((e) => [e.id, e]));
 
 /** Les notes d'un joueur : celles de l'équipe, ajustées au poste, plus le point fort de la vedette. */
 export function notesJoueur(eq, i) {
+  // Un joueur qui a ses propres notes (la Carrière : il progresse, vieillit, change de club).
+  const propres = eq.joueurs[i].notes;
+  if (propres) { const n = { ...propres }; for (const k of Object.keys(n)) n[k] = Math.max(30, Math.min(99, n[k])); return n; }
   const poste = POSTES[i];
   const mod = MOD_POSTE[poste];
   const n = { ...eq.notes };

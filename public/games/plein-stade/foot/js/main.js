@@ -13,6 +13,7 @@ import { DUREE_ROULETTE } from '../../../../shared/foot/terrain.js';
 import { NIVEAUX } from '../../../../shared/foot/ia.js';
 import { creerCoupe, matchDuJoueur, stadeDuTour, enregistrer, jouerSansMoi, aJouer, avancer, noterStats, TOURS } from '../../../../shared/foot/coupe.js';
 import { creerEcransLigue } from './ligue-ui.js';
+import { creerEcransCarriere } from './carriere-ui.js';
 import { htmlStatistiques } from './stats-ui.js';
 import { resumerMatch } from '../../../../shared/foot/stats.js';
 import { FORMATS } from '../../../../shared/foot/ligue.js';
@@ -93,7 +94,7 @@ function rendreEquipes() {
   $('duel-moi').classList.toggle('choisit', choix.pour === 'moi');
   $('duel-lui').classList.toggle('choisit', choix.pour === 'lui');
   $('consigne-equipes').textContent = choix.pour === 'moi' ? 'Choisis ton équipe.' : 'Choisis l’adversaire.';
-  $('equipes-titre').textContent = { solo: 'Match amical', coupe: 'La Coupe : ton équipe', ligue: 'La Ligue des Étoiles : ton équipe', enligne: 'En ligne : ton équipe', entrainement: 'Entraînement : les équipes' }[choix.mode];
+  $('equipes-titre').textContent = { solo: 'Match amical', coupe: 'La Coupe : ton équipe', ligue: 'La Ligue des Étoiles : ton équipe', carriere: 'Carrière : le club que tu entraînes', enligne: 'En ligne : ton équipe', entrainement: 'Entraînement : les équipes' }[choix.mode];
   $('grille-equipes').innerHTML = EQUIPES.map((eq) => {
     const moi = eq.id === conf.moi, lui = solo && eq.id === conf.lui;
     return `<button class="equipe${moi ? ' moi' : ''}${lui ? ' lui' : ''}" data-id="${eq.id}" style="--c1:${eq.maillot.fond}">
@@ -105,13 +106,14 @@ function rendreEquipes() {
   $('seg-niveau').innerHTML = NIVEAUX.map((n, i) => `<button data-v="${i}" class="${conf.niveau === i ? 'oui' : ''}">${n.nom}</button>`).join('');
   $('seg-duree').parentElement.classList.toggle('cache', choix.mode === 'entrainement');
   $('seg-duree').innerHTML = [2, 3, 5].map((d) => `<button data-v="${d}" class="${conf.minutes === d ? 'oui' : ''}">${d} min</button>`).join('');
-  $('opt-format').classList.toggle('cache', choix.mode !== 'ligue');
-  $('seg-format').innerHTML = [['simple', 'Aller simple', 3], ['retour', 'Aller-retour', 6]].map(([v, nom, n]) => `<button data-v="${v}" class="${conf.format === v ? 'oui' : ''}">${nom} · ${n} matchs</button>`).join('');
+  $('opt-format').classList.toggle('cache', choix.mode !== 'ligue' && choix.mode !== 'carriere');
+  const nbFormat = choix.mode === 'carriere' ? { simple: 15, retour: 30 } : { simple: 3, retour: 6 };
+  $('seg-format').innerHTML = [['simple', 'Aller simple'], ['retour', 'Aller-retour']].map(([v, nom]) => `<button data-v="${v}" class="${conf.format === v ? 'oui' : ''}">${nom} · ${nbFormat[v]} ${choix.mode === 'carriere' ? 'journées' : 'matchs'}</button>`).join('');
   const stades = choix.mode !== 'enligne';
   $('grille-stades').classList.toggle('cache', !stades);
   $('grille-stades').previousElementSibling.classList.toggle('cache', !stades);
   $('grille-stades').innerHTML = STADES.map((s) => `<button class="stade${conf.stade === s.id ? ' oui' : ''}" data-id="${s.id}" style="--ciel:${COULEURS_STADE[s.id][0]};--sol:${COULEURS_STADE[s.id][1]}"><div class="vignette"></div><b>${s.nom}</b><small>${s.desc}</small></button>`).join('');
-  $('b-jouer').querySelector('b').textContent = { solo: 'Coup d’envoi', coupe: 'Commencer la Coupe', ligue: 'Commencer la Ligue', enligne: 'C’est mon équipe', entrainement: 'C’est parti' }[choix.mode];
+  $('b-jouer').querySelector('b').textContent = { solo: 'Coup d’envoi', coupe: 'Commencer la Coupe', ligue: 'Commencer la Ligue', carriere: 'Signer au club', enligne: 'C’est mon équipe', entrainement: 'C’est parti' }[choix.mode];
 }
 
 function brancherEquipes() {
@@ -617,6 +619,7 @@ function brancher() {
   $('competitions-retour').addEventListener('click', () => aller('menu'));
   $('b-tournoi').addEventListener('click', () => { son.reveiller(); ouvrirCoupe(); });
   $('b-ligue').addEventListener('click', () => { son.reveiller(); ecransLigue.ouvrir(); });
+  $('b-carriere').addEventListener('click', () => { son.reveiller(); ecransCarriere.ouvrir(); });
   $('b-enligne').addEventListener('click', () => { son.reveiller(); ouvrirEnLigne(); });
   $('b-commandes').addEventListener('click', () => $('v-commandes').classList.remove('cache'));
   $('c-fermer').addEventListener('click', () => $('v-commandes').classList.add('cache'));
@@ -827,6 +830,7 @@ function jouerCoupe() {
 /* ---------------- La Ligue des Étoiles (ligue-ui.js) ---------------- */
 
 const ecransLigue = creerEcransLigue({ $, aller, son, conf, ouvrirEquipes, lancerMatch, montrerStats });
+const ecransCarriere = creerEcransCarriere({ $, aller, son, conf, ouvrirEquipes, lancerMatch, montrerStats });
 
 /** L'écran Statistiques d'un tournoi ; `retour` ramène à l'écran d'où l'on vient. */
 function montrerStats(stats, moi, retour) {
@@ -1027,6 +1031,7 @@ brancher();
 brancherEntrainement();
 infoCoupe();
 ecransLigue.info();
+ecransCarriere.info();
 majCompetitions();
 succes.visiter('petitpont');
 export { lancerMatch, aller, ouvrirEquipes, montrerFin, conf, garder };

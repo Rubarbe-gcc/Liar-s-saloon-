@@ -580,3 +580,90 @@ button { font: inherit; color: inherit; }
 .porte-ouverte .pris { font-size: 2.6rem; animation: tremble .4s 1s 2; }
 .porte-ouverte .vide { font-size: 2.2rem; opacity: .7; }
 .verdict-porte { font-family: var(--titre); font-weight: 900; font-size: 1.15rem; margin: 6px 0 0; animation: entre .4s 1s var(--rebond) both; }
+
+/* ---------------- Les mini-jeux de la v298 ---------------- */
+.mj-score { position: absolute; right: 16px; top: 34px; z-index: 5; font-family: var(--titre); font-weight: 900; font-size: 2rem; color: var(--jaune); text-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.mj-equipe { position: absolute; left: 16px; top: 34px; z-index: 5; font-size: 1.6rem; }
+.consigne-role { font-family: var(--titre); font-weight: 900; font-size: 1.3rem; color: var(--jaune); text-align: center; }
+
+.mj-ciel { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(180deg, #6fc6ff, #c8ecff 70%, #9be38a 70%); }
+.ballon { position: absolute; bottom: -80px; border: 0; background: none; font-size: 3.2rem; cursor: pointer; padding: 6px; animation: monte linear forwards; }
+.ballon.or { filter: drop-shadow(0 0 10px #ffd34d); }
+.ballon.creve { animation: none; transform: scale(1.6); opacity: 0; transition: transform .18s, opacity .18s; }
+@keyframes monte { to { transform: translateY(calc(-100vh - 120px)); } }
+
+.mj-archer { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; background: linear-gradient(180deg, #ffd9a8, #f2b26b 60%, #6fae4f 60%); }
+.mj-archer .piste { position: relative; width: min(92%, 640px); height: 134px; border-radius: 16px; background: rgba(0,0,0,.12); }
+.mj-archer .cible { position: absolute; top: 50%; width: 120px; height: 120px; transform: translate(-50%, -50%); border-radius: 50%; background: #fff; box-shadow: 0 6px 0 rgba(0,0,0,.25); }
+.mj-archer .cible i, .mj-archer .cible b { position: absolute; inset: 10%; border-radius: 50%; background: #e23b3b; }
+.mj-archer .cible i:nth-child(2) { inset: 22%; background: #fff; }
+.mj-archer .cible i:nth-child(3) { inset: 32%; background: #2d6fe0; }
+.mj-archer .cible i:nth-child(4) { inset: 40%; background: #fff; }
+.mj-archer .cible b { inset: 44%; background: #ffcf2e; }
+.mj-archer .viseur { position: absolute; left: 50%; top: -18px; bottom: -18px; width: 4px; transform: translateX(-50%); background: repeating-linear-gradient(#2a1b55 0 8px, transparent 8px 14px); }
+.mj-archer .carquois { font-size: 1.6rem; min-height: 2rem; }
+.mj-archer.tir .viseur { animation: pose .3s var(--rebond); }
+
+.mj-paires { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(180deg, #4b2a9a, #2a1660); }
+.mj-paires .cartes { display: grid; grid-template-columns: repeat(4, minmax(56px, 92px)); gap: 10px; }
+.carte-p { aspect-ratio: 3/4; border: 0; border-radius: 14px; cursor: pointer; background: linear-gradient(135deg, var(--rose), var(--violet)); box-shadow: 0 5px 0 rgba(0,0,0,.3); font-size: 2.2rem; }
+.carte-p span { visibility: hidden; }
+.carte-p.vue { background: #fff; }
+.carte-p.vue span { visibility: visible; }
+.carte-p.ok { background: #c9ffd9; transform: scale(.94); }
+.carte-p.non { background: #ffd1dc; animation: secoue .3s; }
+
+.mj-falaise { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: linear-gradient(180deg, #8fd8ff, #e6f7ff 58%, #c9a36b 58%); }
+.mj-falaise .piste-f { position: relative; width: min(86%, 640px); height: 70px; border-bottom: 10px solid #7a5530; }
+.mj-falaise .chariot { position: absolute; bottom: 0; font-size: 3rem; transform: translateX(-100%) scaleX(-1); }
+.mj-falaise .chariot.chute { transition: transform .7s ease-in; transform: translate(-60%, 160px) rotate(70deg) scaleX(-1); }
+.mj-falaise .bord { position: absolute; right: 0; bottom: -10px; width: 4px; height: 90px; background: var(--rose); }
+.mj-falaise .vide { position: absolute; right: -60px; bottom: -70px; font-size: 2.4rem; }
+.mj-falaise .mesure { min-height: 2.2rem; font-family: var(--titre); font-weight: 900; font-size: 1.7rem; color: var(--encre); }
+
+.mj-tambour { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: radial-gradient(circle at 50% 45%, #6b2fb8, #2a1660); }
+.mj-tambour .peau { position: relative; width: 190px; height: 190px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; background: radial-gradient(circle, #fff3d6, #e7c48a); box-shadow: 0 10px 0 #8a4b1b, 0 18px 30px rgba(0,0,0,.4); font-size: 3.4rem; }
+.mj-tambour .anneau, .mj-tambour .cercle { position: absolute; inset: -10px; border-radius: 50%; border: 6px solid var(--jaune); pointer-events: none; }
+.mj-tambour .cercle { border-color: #fff; border-width: 4px; }
+.mj-tambour .peau.boum { animation: frappe .12s ease; }
+.mj-tambour .verdict { min-height: 2rem; font-family: var(--titre); font-weight: 900; font-size: 1.6rem; }
+.verdict.or { color: var(--jaune); } .verdict.bon { color: #7dffb0; } .verdict.mauvais { color: #ff8aa8; }
+.mj-tambour .reste { color: var(--pale); font-weight: 700; }
+
+.mj-fleches { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: linear-gradient(180deg, #1d6fd6, #0d3f86); }
+.mj-fleches .grande-fleche { font-size: 6rem; line-height: 1; }
+.mj-fleches .grande-fleche.pop { animation: pose .25s var(--rebond); }
+.mj-fleches .pave { display: grid; grid-template-columns: repeat(4, 76px); gap: 10px; }
+.mj-fleches .pave button { height: 76px; border: 0; border-radius: 18px; background: #fff; font-size: 2.4rem; cursor: pointer; box-shadow: 0 5px 0 rgba(0,0,0,.3); }
+.mj-fleches .pave button:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.3); }
+.secoue { animation: secoue .3s; }
+
+.mj-pizza { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: linear-gradient(180deg, #ffe9c4, #f5c07a); color: var(--encre); }
+.mj-pizza .commande { display: flex; gap: 8px; padding: 8px 14px; border-radius: 14px; background: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.15); font-size: 2rem; min-height: 3rem; }
+.mj-pizza .commande span { opacity: .45; }
+.mj-pizza .commande span.suivant { opacity: 1; transform: scale(1.2); }
+.mj-pizza .commande span.fait { opacity: 1; filter: grayscale(1) opacity(.5); }
+.mj-pizza .pate { position: relative; width: 170px; height: 170px; border-radius: 50%; background: radial-gradient(circle, #e8503a 58%, #f3d28d 60%); box-shadow: 0 8px 0 rgba(0,0,0,.2); }
+.mj-pizza .pate.rate { animation: secoue .3s; }
+.mj-pizza .pate.servie { animation: pose .3s var(--rebond); }
+.mj-pizza .garni { position: absolute; font-size: 1.8rem; transform: translate(-50%, -50%); }
+.mj-pizza .garnitures { display: grid; grid-template-columns: repeat(6, 56px); gap: 8px; }
+.mj-pizza .garnitures button { height: 56px; border: 0; border-radius: 14px; background: #fff; font-size: 1.8rem; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.2); }
+@media (max-width: 420px) { .mj-pizza .garnitures { grid-template-columns: repeat(3, 64px); } .mj-fleches .pave { grid-template-columns: repeat(4, 64px); } }
+
+.mj-belier { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(180deg, #4a3b6b, #2a2040 62%, #5a4630 62%); }
+.mj-belier .chateau { font-size: 3rem; display: flex; gap: 8px; }
+.mj-belier .assaut { font-size: 2.2rem; display: flex; gap: 10px; align-items: center; }
+.mj-belier .tronc { display: inline-block; }
+.mj-belier .tronc.cogne { animation: cogne .15s ease; }
+@keyframes cogne { 50% { transform: translateY(-8px) rotate(-8deg); } }
+.mj-belier .gros-bouton { width: min(44vw, 190px); }
+
+.mj-chat { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: linear-gradient(180deg, #3b2a1f, #6b4a2f); }
+.mj-chat .manche { color: var(--pale); font-weight: 800; }
+.mj-chat .trous-chat { display: grid; grid-template-columns: repeat(4, minmax(64px, 96px)); gap: 12px; }
+.mj-chat .trous-chat button { display: grid; justify-items: center; gap: 2px; padding: 12px 0; border: 0; border-radius: 18px; background: rgba(0,0,0,.35); color: #fff; cursor: pointer; font-size: 2.6rem; box-shadow: inset 0 0 0 2px rgba(255,255,255,.12); }
+.mj-chat .trous-chat button small { font-size: .8rem; font-weight: 800; color: var(--pale); }
+.mj-chat .trous-chat button.pris { box-shadow: inset 0 0 0 3px var(--jaune); }
+.mj-chat .faits { min-height: 1.4rem; color: var(--pale); font-size: .9rem; }
+@keyframes secoue { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }

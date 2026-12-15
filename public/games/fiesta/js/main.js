@@ -43,6 +43,15 @@ const JEUX = {
   relais: () => import('./jeux/relais.js'),
   tirs: () => import('./jeux/tirs.js'),
   fantome: () => import('./jeux/fantome.js'),
+  ballons: () => import('./jeux/ballons.js'),
+  archer: () => import('./jeux/archer.js'),
+  paires: () => import('./jeux/paires.js'),
+  falaise: () => import('./jeux/falaise.js'),
+  tambour: () => import('./jeux/tambour.js'),
+  fleches: () => import('./jeux/fleches.js'),
+  pizza: () => import('./jeux/pizza.js'),
+  belier: () => import('./jeux/belier.js'),
+  chat: () => import('./jeux/chat.js'),
 };
 
 let p = null;

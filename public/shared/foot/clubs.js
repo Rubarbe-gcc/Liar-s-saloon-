@@ -44,8 +44,8 @@ const DEVISES = [
   'On joue pour la ville entière.', 'La patience gagne les finales.', 'Plus fort ensemble.', 'Jamais sans nos supporters.',
   'Le cœur avant le talent.', 'Chaque match est une fête.', 'Tenir bon, frapper juste.', 'Le vent tourne pour ceux qui courent.',
 ];
-const PRENOMS = ['Adrien', 'Baptiste', 'Camille', 'Dorian', 'Elias', 'Fabien', 'Gaspard', 'Hugo', 'Ismaël', 'Jérémy', 'Kilian', 'Léandre', 'Matéo', 'Noham', 'Octave', 'Pablo', 'Quentin', 'Raphaël', 'Simon', 'Tristan', 'Ulysse', 'Valentin', 'Wilfried', 'Yanis', 'Zacharie', 'Alois', 'Bastien', 'Clément', 'Damien', 'Émeric', 'Florian', 'Gabin'];
-const NOMS = ['Vaubrune', 'Tessolan', 'Marcelet', 'Ostrel', 'Brevane', 'Calvaro', 'Dunoyer', 'Escarel', 'Fontelle', 'Garance', 'Hautecour', 'Ilvane', 'Jarouel', 'Kervalet', 'Lombrant', 'Mordelle', 'Nivarel', 'Orlanne', 'Pellevoir', 'Quirelle', 'Rostane', 'Sauvelin', 'Tarmoul', 'Urvalle', 'Vernessac', 'Wallenor', 'Yserand', 'Zolbrac', 'Ardoisel', 'Bellemont', 'Cormorel', 'Dasvigne', 'Eskarpe', 'Fauvalet', 'Grisolle', 'Hirondel', 'Joubarbe', 'Lavandrel', 'Montrevel', 'Noirpierre'];
+export const PRENOMS = ['Adrien', 'Baptiste', 'Camille', 'Dorian', 'Elias', 'Fabien', 'Gaspard', 'Hugo', 'Ismaël', 'Jérémy', 'Kilian', 'Léandre', 'Matéo', 'Noham', 'Octave', 'Pablo', 'Quentin', 'Raphaël', 'Simon', 'Tristan', 'Ulysse', 'Valentin', 'Wilfried', 'Yanis', 'Zacharie', 'Alois', 'Bastien', 'Clément', 'Damien', 'Émeric', 'Florian', 'Gabin'];
+export const NOMS = ['Vaubrune', 'Tessolan', 'Marcelet', 'Ostrel', 'Brevane', 'Calvaro', 'Dunoyer', 'Escarel', 'Fontelle', 'Garance', 'Hautecour', 'Ilvane', 'Jarouel', 'Kervalet', 'Lombrant', 'Mordelle', 'Nivarel', 'Orlanne', 'Pellevoir', 'Quirelle', 'Rostane', 'Sauvelin', 'Tarmoul', 'Urvalle', 'Vernessac', 'Wallenor', 'Yserand', 'Zolbrac', 'Ardoisel', 'Bellemont', 'Cormorel', 'Dasvigne', 'Eskarpe', 'Fauvalet', 'Grisolle', 'Hirondel', 'Joubarbe', 'Lavandrel', 'Montrevel', 'Noirpierre'];
 // [maillot, accent, sombre]
 const PALETTES = [
   ['#d94141', '#ffffff', '#3b0d0d'], ['#2e7d5b', '#f2e8c9', '#0e2a1f'], ['#7a3fb5', '#f4d35e', '#25103d'], ['#e8a33d', '#1f2a44', '#1f2a44'],
