@@ -34,7 +34,7 @@ function jouerTout(p, R = Math.random) {
 
 test('le catalogue des mini-jeux est complet', () => {
   const parStyle = (st) => M.MINIJEUX.filter((m) => m.style === st).length;
-  assert.equal(parStyle('chacun'), 13);
+  assert.equal(parStyle('chacun'), 16);
   assert.equal(parStyle('duo'), 5);
   assert.equal(parStyle('seul'), 4);
   for (const m of M.MINIJEUX) {

@@ -77,7 +77,7 @@ export class Table {
     this.hoteId = hoteId;
     /** [{ id, name, av, bot, absent, remplace }] — l'ordre des places est celui de la partie. */
     this.places = [];
-    this.options = { niveau: 'normal', longueur: 'normale', modes: 'tous' };
+    this.options = { niveau: 'normal', longueur: 'normale', modes: 'tous', carte: 'prairie' };
     this.p = null;
     this.timer = null;
     this.cle = null;
@@ -141,6 +141,7 @@ export class Table {
     if (this.p || !o) return;
     if (P.NIVEAUX.includes(o.niveau)) this.options.niveau = o.niveau;
     if (P.LONGUEURS[o.longueur]) this.options.longueur = o.longueur;
+    if (P.CARTES[o.carte] || o.carte === 'hasard') this.options.carte = o.carte;
     if (P.MODES.includes(o.modes)) this.options.modes = o.modes;
     this.touch();
   }

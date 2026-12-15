@@ -131,7 +131,14 @@ function placerEtoile(p, loinDe = 0) {
 /**
  * @param {{ joueurs: Array<{nom:string, avatar:string, humain:boolean}>, niveau?: string, longueur?: string, modes?: string, graine?: string|number }} o
  */
-export function creerPartie({ joueurs, niveau = 'normal', longueur = 'normale', modes = 'tous', graine = Date.now() } = {}) {
+/** Les cartes : le même jeu, un décor 3D et un parcours différents (games/fiesta/js/plateau3d.js). */
+export const CARTES = {
+  prairie: { nom: 'Prairie des Moulins', glyphe: '🌻' },
+  ruines: { nom: 'Ruines de Jade', glyphe: '🗿' },
+  foire: { nom: 'Foire aux Lanternes', glyphe: '🎡' },
+};
+
+export function creerPartie({ joueurs, niveau = 'normal', longueur = 'normale', modes = 'tous', carte = 'prairie', graine = Date.now() } = {}) {
   if (!joueurs || joueurs.length < 2 || joueurs.length > JOUEURS_MAX) throw new Error('de 2 à 4 joueurs');
   const p = {
     v: 2, alea: graineDe(graine), niveau: NIVEAUX.includes(niveau) ? niveau : 'normal',
@@ -146,6 +153,7 @@ export function creerPartie({ joueurs, niveau = 'normal', longueur = 'normale', 
     classement: [], equipes: null, resolution: null, jeu: null, des: [], gains: [], aJouer: [], boutique: null, journal: [], bonus: [], vainqueur: null,
   };
   p.tours = LONGUEURS[p.longueur];
+  p.carte = CARTES[carte] ? carte : Object.keys(CARTES)[entier(p, Object.keys(CARTES).length)];
   p.cases = construirePlateau(p);
   placerEtoile(p, 0);
   nouveauTour(p);

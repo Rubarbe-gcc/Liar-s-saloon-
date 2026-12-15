@@ -71,6 +71,12 @@ export const MINIJEUX = [
     { facile: [26000, 42000], normal: [18000, 30000], expert: [12000, 20000] }),
   M('falaise', 'Pile au Bord', '🛒', 'Le chariot fonce vers la falaise : freinez pour l’arrêter le plus près du bord… sans tomber ! Le meilleur de deux essais.', 'bas', 'cm du bord',
     { facile: [60, 240], normal: [25, 130], expert: [5, 60] }),
+  M('sprint', 'Sprint à Pédales', '🚲', 'En 3D : gauche, droite, gauche, droite… pour pédaler sur 30 mètres. Deux fois la même pédale et le tricycle cale !', 'bas', 'ms',
+    { facile: [7500, 11000], normal: [6000, 8500], expert: [5000, 6600] }),
+  M('paniers', 'Paniers en Folie', '🏀', 'En 3D : trois rangées de paniers glissent sur le mur. Tirez quand un panier passe devant vous : bas 1 point, milieu 2, haut 3. 20 secondes.', 'haut', 'points',
+    { facile: [6, 14], normal: [11, 21], expert: [17, 29] }),
+  M('rouleau', 'La Boule Folle', '🪨', 'En 3D : une énorme boule fonce sur vous dans l’arène (puis deux). Courez pour l’éviter ! Tenez 30 secondes.', 'haut', 'secondes',
+    { facile: [6, 16], normal: [10, 22], expert: [15, 30] }),
 
   /* ---- 2 contre 2 ---- */
   M('corde', 'Tir à la Corde', '🪢', 'Tirez quand le curseur passe dans le vert ! Pile au centre, c’est le grand coup. Dans le rouge, vous glissez. Les forces des deux coéquipiers s’additionnent. 10 secondes.', 'haut', 'de force',

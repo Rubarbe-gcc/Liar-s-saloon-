@@ -13,7 +13,7 @@
 
 import * as P from '../../../shared/fiesta/partie.js';
 import { MINIJEUX, MINIJEU, meilleur, uniteDe } from '../../../shared/fiesta/minijeux.js';
-import * as PL from './plateau.js';
+import * as PL from './plateau3d.js';
 import { son, estMuet, basculerSon, attendre } from './jeux/outils.js';
 import { installerMusique } from '../../../shared/musique.js';
 import * as succes from '../../../shared/succes.js';
@@ -52,6 +52,9 @@ const JEUX = {
   pizza: () => import('./jeux/pizza.js'),
   belier: () => import('./jeux/belier.js'),
   chat: () => import('./jeux/chat.js'),
+  sprint: () => import('./jeux/sprint.js'),
+  paniers: () => import('./jeux/paniers.js'),
+  rouleau: () => import('./jeux/rouleau.js'),
 };
 
 let p = null;
@@ -206,6 +209,7 @@ function lancerPartie() {
     })),
     niveau: $('in-niveau').value,
     longueur: $('in-longueur').value,
+    carte: $('in-carte').value,
     graine: Date.now(),
   });
   // Les couleurs suivent les places choisies, pas l'ordre de la partie.

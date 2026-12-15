@@ -10,7 +10,7 @@
  * plus cher qu'une poignée de millisecondes de latence.
  */
 
-const VERSION = 'v298';
+const VERSION = 'v299';
 const CACHE = `insert-coin-${VERSION}`;
 
 /** Coquille de l'application : tout ce qu'il faut pour jouer hors connexion. */
@@ -494,6 +494,12 @@ const SHELL = [
   '/games/fiesta/js/jeux/pizza.js',
   '/games/fiesta/js/jeux/belier.js',
   '/games/fiesta/js/jeux/chat.js',
+  '/games/fiesta/js/jeux/sprint.js',
+  '/games/fiesta/js/jeux/paniers.js',
+  '/games/fiesta/js/jeux/rouleau.js',
+  '/games/fiesta/js/jeux/scene3d.js',
+  '/games/fiesta/js/plateau3d.js',
+  '/games/fiesta/js/decors3d.js',
   '/games/fiesta/icons/icon-192.png',
   '/shared/fiesta/minijeux.js',
   '/shared/fiesta/partie.js',

@@ -177,8 +177,8 @@ function rendreSalon() {
   $('en-nb-bots').textContent = bots;
   $('en-moins').disabled = bots === 0;
   $('en-plus').disabled = n >= salon.max;
-  for (const k of ['niveau', 'longueur']) {
-    $(`en-${k}`).value = salon.options[k];
+  for (const k of ['niveau', 'longueur', 'carte']) {
+    $(`en-${k}`).value = salon.options[k] || 'prairie';
     $(`en-${k}`).disabled = !hote;
   }
   $('en-lancer').hidden = !hote;
@@ -218,9 +218,9 @@ export function init(opts) {
   $('en-moins').addEventListener('click', () => envoyer({ t: 'bot', delta: -1 }));
   $('en-lancer').addEventListener('click', () => envoyer({ t: 'start' }));
   $('en-joueurs').addEventListener('click', (e) => { if (e.target.closest('[data-avatar]')) envoyer({ t: 'avatar' }); });
-  for (const k of ['niveau', 'longueur']) {
+  for (const k of ['niveau', 'longueur', 'carte']) {
     $(`en-${k}`).addEventListener('change', () => envoyer({
-      t: 'options', options: { niveau: $('en-niveau').value, longueur: $('en-longueur').value },
+      t: 'options', options: { niveau: $('en-niveau').value, longueur: $('en-longueur').value, carte: $('en-carte').value },
     }));
   }
   $('en-quitter').addEventListener('click', () => { quitter(); porte(true); });

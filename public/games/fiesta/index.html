@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b0f3a">
-<meta name="description" content="FIESTA — le jeu de plateau à mini-jeux. Jusqu’à 4 joueurs sur le même téléphone, des dés, des pièges et 13 mini-jeux, dont des jeux d’équipe et des 1 contre tous.">
+<meta name="description" content="FIESTA — le jeu de plateau à mini-jeux. Jusqu’à 4 joueurs sur le même téléphone, des pièces, des étoiles, trois cartes en 3D et 25 mini-jeux, dont des jeux d’équipe et des 1 contre tous.">
 <title>Fiesta</title>
 <link rel="icon" href="/games/fiesta/icons/icon-192.png">
 <link rel="manifest" href="/games/fiesta/manifest.webmanifest">
@@ -49,7 +49,10 @@
       <label>Ordinateurs
         <select id="in-niveau"><option value="facile">Facile</option><option value="normal" selected>Normal</option><option value="expert">Expert</option></select>
       </label>
-      <label>Plateau
+      <label>Carte
+        <select id="in-carte"><option value="prairie">🌻 Prairie des Moulins</option><option value="ruines">🗿 Ruines de Jade</option><option value="foire">🎡 Foire aux Lanternes</option><option value="hasard">🎲 Au hasard</option></select>
+      </label>
+      <label>Durée
         <select id="in-longueur"><option value="courte">Court (10 tours)</option><option value="normale" selected>Normal (15 tours)</option><option value="longue">Long (20 tours)</option></select>
       </label>
     </div>
@@ -83,7 +86,10 @@
         <label>Ordinateurs
           <select id="en-niveau"><option value="facile">Facile</option><option value="normal">Normal</option><option value="expert">Expert</option></select>
         </label>
-        <label>Plateau
+        <label>Carte
+          <select id="en-carte"><option value="prairie">🌻 Prairie des Moulins</option><option value="ruines">🗿 Ruines de Jade</option><option value="foire">🎡 Foire aux Lanternes</option><option value="hasard">🎲 Au hasard</option></select>
+        </label>
+        <label>Durée
           <select id="en-longueur"><option value="courte">Court (10 tours)</option><option value="normale">Normal (15 tours)</option><option value="longue">Long (20 tours)</option></select>
         </label>
       </div>

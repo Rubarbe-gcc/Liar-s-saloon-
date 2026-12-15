@@ -667,3 +667,24 @@ button { font: inherit; color: inherit; }
 .mj-chat .trous-chat button.pris { box-shadow: inset 0 0 0 3px var(--jaune); }
 .mj-chat .faits { min-height: 1.4rem; color: var(--pale); font-size: .9rem; }
 @keyframes secoue { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+
+/* ---------------- Le plateau en 3D ---------------- */
+.plateau.en3d { width: 100%; height: 100%; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.plateau3d { display: block; }
+.centre-plateau.en3d { position: absolute; left: 12px; bottom: 10px; top: auto; transform: none; padding: 6px 12px; border-radius: 12px; background: rgba(27,15,58,.65); backdrop-filter: blur(4px); text-align: left; pointer-events: none; }
+.centre-plateau.en3d b { font-size: .95rem; }
+.centre-plateau.en3d small { display: block; font-size: .72rem; }
+
+/* ---------------- Mini-jeux en 3D ---------------- */
+.mj-3d { position: absolute; inset: 0; z-index: 0; }
+.mj-3d canvas { display: block; }
+.mj-3d-hud { position: absolute; inset: 0; z-index: 1; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 14px 12px 18px; }
+.mj-3d-hud .mj-score { pointer-events: none; background: rgba(27,15,58,.7); padding: 4px 16px; border-radius: 14px; }
+.mj-3d-hud.secoue { animation: secoue .35s; }
+.mj-pedales { display: flex; gap: 14px; pointer-events: auto; margin-top: auto; }
+.mj-pedales button { min-width: 96px; padding: 16px 20px; border: 0; border-radius: 18px; font: 800 1.15rem var(--titre, system-ui); color: #fff; background: linear-gradient(#ff5c8a, #d63a6a); box-shadow: 0 5px 0 #8a1f45; touch-action: manipulation; }
+.mj-pedales button.on { transform: translateY(3px); box-shadow: 0 2px 0 #8a1f45; }
+.mj-pedales button small { display: block; font-size: .75rem; opacity: .85; }
+.mj-rangees button:nth-child(1) { background: linear-gradient(#4dabf7, #1c7ed6); box-shadow: 0 5px 0 #0b4a8a; }
+.mj-rangees button:nth-child(2) { background: linear-gradient(#ffd23f, #f0a500); box-shadow: 0 5px 0 #8a5a00; color: #3a2400; }
+.mj-rangees button:nth-child(3) { background: linear-gradient(#ff6b6b, #e03131); box-shadow: 0 5px 0 #8a1010; }
