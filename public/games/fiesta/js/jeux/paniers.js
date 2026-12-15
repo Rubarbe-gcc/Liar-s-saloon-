@@ -5,7 +5,7 @@
  * 20 secondes. Score : les points.
  */
 import { el, decompte, minuterie, son, envol } from './outils.js';
-import { scene3d, personnage, matiere, THREE } from './scene3d.js';
+import { scene3d, personnage, matiere, recul, THREE } from './scene3d.js';
 
 const RANGEES = [
   { y: 2.2, v: 2.2, pts: 1, n: 3 },
@@ -109,6 +109,9 @@ export function demarrer(zone, { fin, joueurs = [], moi = 0 }) {
   addEventListener('keydown', touche);
 
   S.boucle((dt) => {
+    const d = recul(camera, 7.4, 12.5);
+    camera.position.set(0, 4.6, d);
+    camera.lookAt(0, 3.9, 0);
     recharge = Math.max(0, recharge - dt);
     lui.corps.rotation.x *= Math.exp(-dt * 6);
     // Les paniers glissent ; ils reviennent de l'autre côté.
