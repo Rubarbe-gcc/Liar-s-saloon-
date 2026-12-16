@@ -15,6 +15,16 @@ import { creerManga } from './manga.js';
 import * as voixCine from './voix-cine.js';
 import { crier } from './cris.js';
 import * as musique from './musique.js';
+import { videoDuPlan } from '../../../shared/sceau/videos.js';
+
+// Les vidéos d'IA des combats (shared/sceau/videos.js) : games/sceau/videos/<nom>.mp4, listées dans videos/liste.json.
+const DOSSIER_VIDEOS = new URL('../videos/', import.meta.url);
+let videosDispo = null, videosLues = null;
+function lireVideos() {
+  videosLues ||= fetch(new URL('liste.json', DOSSIER_VIDEOS)).then((r) => (r.ok ? r.json() : [])).catch(() => [])
+    .then((l) => { videosDispo = new Map((Array.isArray(l) ? l : []).map((f) => [f.replace(/\.(mp4|webm)$/i, ''), f])); });
+  return videosLues;
+}
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const lisse = (u) => u * u * (3 - 2 * u);
@@ -46,6 +56,21 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
   let mg = null, gelT = 0, ralT = 0, dernierMot = -1, horloge = 0, lignesPlan = null, debutScene = 0;
   // L'arbitre du combat filmé (le vainqueur du scénario) et le temps écoulé depuis le K.O. du perdant (-1 : pas encore).
   let arb = null, koT = -1;
+  // La vidéo d'IA du plan (s'il y en a une) : elle passe par-dessus la 3D, le combat l'attend.
+  let video = null;
+  // La liste arrive parfois après le début du premier plan : on le rattrape s'il vient de commencer.
+  lireVideos().then(() => { const n = plan && !video && !fin && tp < 1.5 && videoDuPlan(plan); if (n && videosDispo.has(n)) montrerVideo(n); });
+  function couperVideo() { if (!video) return; video.pause(); video.remove(); video = null; }
+  function montrerVideo(nom) {
+    const v = document.createElement('video');
+    v.className = 'cine-video';
+    v.src = new URL(videosDispo.get(nom), DOSSIER_VIDEOS).href;
+    v.playsInline = true;
+    v.onended = v.onerror = () => { if (video === v) couperVideo(); };
+    hote.after(v);
+    video = v;
+    v.play().catch(() => { v.muted = true; v.play().catch(() => { if (video === v) couperVideo(); }); });
+  }
 
   /* ---------------- Les plans d'animé ---------------- */
   // Des plans comme dans les animés d'action (techniques de mise en scène, rien de copié) :
@@ -371,7 +396,10 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
   function scene0() { return scenes[iScene]; }
 
   function commencerPlan() {
+    couperVideo();
     plan = scene0().plans[iPlan];
+    const nomVideo = videosDispo && videoDuPlan(plan);
+    if (nomVideo && videosDispo.has(nomVideo)) montrerVideo(nomVideo);
     tp = 0;
     texteComplet = plan.t || '';
     voixP = voixCine.dire(scene0(), plan);
@@ -524,14 +552,14 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
       if (transition >= 0.5) { transition = 0; sceneSuivante(); }
     } else {
       noir = Math.max(0, noir - dt * 2);
-      if (finCombat() || (tp >= plan.d && ecrit >= texteComplet.length && attente > 0.6 && voixOk() && combatFini())) planSuivant();
+      if (!video && (finCombat() || (tp >= plan.d && ecrit >= texteComplet.length && attente > 0.6 && voixOk() && combatFini()))) planSuivant();
     }
     $('.cine-noir').style.opacity = noir;
     if (fin || !scene) return;
     if (progres) $('.cine-prog s').style.width = `${clamp(progres(iScene, iPlan, tp) * 100, 0, 100)}%`;
     horloge += dt;
     let dtv = dt;
-    if (scene0().combat) {
+    if (video) { /* le combat attend la fin de la vidéo */ } else if (scene0().combat) {
       // Le combat se joue à 60 images par seconde ; un arrêt sur image le fige, un ralenti le passe à 30 %.
       dir.t += dt;
       ralT = Math.max(0, ralT - dt);
@@ -553,6 +581,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
 
   function avancer() {
     if (fin || transition > 0) return;
+    if (video) { couperVideo(); return; }
     if (ecrit < texteComplet.length) { ecrit = texteComplet.length; $('.cine-texte p').textContent = texteComplet; $('.suite').classList.remove('cache'); attente = 0.6; return; }
     sonner('bip');
     planSuivant();
@@ -561,6 +590,7 @@ export function jouerScenes(scenes, { titre = null, vide = false, arene = 'cirqu
   function terminer() {
     if (fin) return;
     fin = true;
+    couperVideo();
     voixCine.taire();
     musique.arreter();
     cancelAnimationFrame(raf);

@@ -10,7 +10,7 @@
  * plus cher qu'une poignée de millisecondes de latence.
  */
 
-const VERSION = 'v303';
+const VERSION = 'v304';
 const CACHE = `insert-coin-${VERSION}`;
 
 /** Coquille de l'application : tout ce qu'il faut pour jouer hors connexion. */
@@ -324,6 +324,7 @@ const SHELL = [
   '/shared/sceau/arenes.js',
   '/shared/sceau/voyage.js',
   '/shared/sceau/cinema.js',
+  '/shared/sceau/videos.js',
   '/shared/sceau/voixcine.js',
   '/shared/sceau/ia.js',
   '/games/street-combat/',
