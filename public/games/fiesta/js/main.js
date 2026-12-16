@@ -87,7 +87,12 @@ const estMoi = (i) => (enLigne ? i === moi : !!p.joueurs[i]?.humain);
 /* Petits outils                                                        */
 /* ------------------------------------------------------------------ */
 
-function aller(id) { document.querySelectorAll('.ecran').forEach((e) => e.classList.toggle('is-active', e.id === id)); }
+let carteOuverte = false;   // la carte vue d’en haut
+let glisse = null;
+function aller(id) {
+  if (id !== 's-jeu' && carteOuverte) basculerCarte(false);
+  document.querySelectorAll('.ecran').forEach((e) => e.classList.toggle('is-active', e.id === id));
+}
 const ouvrir = (id) => { $(id).hidden = false; };
 const fermer = (id) => { $(id).hidden = true; };
 
@@ -288,7 +293,71 @@ function rendreClassement(actif = null) {
   $('tour').textContent = `Tour ${p.tour}/${p.tours}${P.derniersTours(p) ? ' 🔥' : ''}`;
   const tri = P.podium(p);
   $('classement').innerHTML = tri.map((j) => `<div class="cl${j.i === actif ? ' actif' : ''}" style="--pc:${j.couleur}">
-    <span class="av">${j.avatar}</span><span><b>${esc(j.nom)}</b><small>⭐ ${j.etoiles} · 🪙 ${j.pieces}${j.objets.length ? ` <span class="sac">${j.objets.map((o) => P.OBJETS[o].glyphe).join('')}</span>` : ''}</small></span></div>`).join('');
+    <span class="av">${j.avatar}</span><span><b>${esc(j.nom)}</b><small>⭐ ${j.etoiles} · 🪙 ${j.pieces} <span class="dist" title="Cases jusqu’à l’étoile">➜⭐ ${P.distanceEtoile(p, j.pos)}</span>${j.objets.length ? ` <span class="sac">${j.objets.map((o) => P.OBJETS[o].glyphe).join('')}</span>` : ''}</small></span></div>`).join('');
+}
+
+/* ------------------------------------------------------------------ */
+/* La carte vue d'en haut, les carrefours                               */
+/* ------------------------------------------------------------------ */
+
+
+
+
+/** Ouvre (ou ferme) la carte : tout le plateau d'en haut, la distance de chacun à l'étoile, le chemin le plus court. */
+function basculerCarte(on = !carteOuverte) {
+  if (!p) return;
+  carteOuverte = on;
+  const b = $('b-carte');
+  b.classList.toggle('on', on);
+  b.textContent = on ? '✖ Fermer la carte' : '🗺️ Carte';
+  const info = $('carte-infos');
+  if (!on) { info.hidden = true; PL.vueCarte(false); return; }
+  const qui = P.quiLance(p) ?? (enLigne ? moi : p.joueurs.find((j) => j.humain)?.i ?? 0);
+  const dist = (j) => P.distanceEtoile(p, j.pos);
+  const tri = [...p.joueurs].sort((a, c) => dist(a) - dist(c));
+  const parCase = new Map();
+  const marques = p.joueurs.map((j) => {
+    const haut = parCase.get(j.pos) || 0;
+    parCase.set(j.pos, haut + 1);
+    return { case: j.pos, texte: `${j.avatar} ➜⭐ ${dist(j)}`, couleur: j.couleur, haut };
+  });
+  PL.vueCarte(true, { chemin: P.cheminEtoile(p, p.joueurs[qui].pos), marques });
+  info.innerHTML = `<b>⭐ À combien de cases de l’étoile ?</b>
+    ${tri.map((j) => `<div class="ligne" style="--pc:${j.couleur}"><span>${j.avatar} ${esc(j.nom)}</span><b>${dist(j)} case${dist(j) > 1 ? 's' : ''}</b></div>`).join('')}
+    <small>En doré : le plus court chemin de ${p.joueurs[qui].avatar} ${esc(p.joueurs[qui].nom)}. Faites glisser pour parcourir le plateau.</small>`;
+  info.hidden = false;
+}
+
+/** Les carrefours sur le chemin d'un humain (`total` cases à faire) : il choisit sa route à chacun. */
+async function choisirChemins(i, total) {
+  const choix = [];
+  for (let garde = 0; garde < 12; garde++) {
+    const { attente } = P.parcourir(p, p.joueurs[i].pos, total, choix);
+    if (!attente) break;
+    choix.push(await demanderCarrefour(i, attente, total));
+  }
+  PL.montrerCarrefour(null);
+  return choix;
+}
+
+function demanderCarrefour(i, a, total) {
+  const j = p.joueurs[i];
+  if (carteOuverte) basculerCarte(false);
+  fermer('ov-des');
+  PL.montrerCarrefour(a.case, a.options);
+  son.top();
+  const reste = total - a.apres;
+  return new Promise((ok) => {
+    console_(`🔀 <b>Un carrefour !</b> ${j.avatar} ${esc(j.nom)} a fait ${total}, encore ${reste} case${reste > 1 ? 's' : ''} après le carrefour. Quel chemin ?
+      <div class="chemins">${a.options.map((o, k) => `<button type="button" data-chemin="${k}" class="ch-${k}">
+        <b>${k + 1}. ${o.raccourci ? '🔀' : '🛤️'} ${esc(o.nom)}</b>
+        <small>⭐ à ${o.etoile} case${o.etoile > 1 ? 's' : ''} par là${o.risque ? ' · ⚠️ risqué : cases rouges et orage' : o.raccourci ? ' · raccourci' : ''}</small></button>`).join('')}</div>`);
+    const boutons = $('console-texte').querySelectorAll('[data-chemin]');
+    const pris = (k) => { boutons.forEach((x) => { x.disabled = true; }); removeEventListener('keydown', touche); ok(k); };
+    const touche = (e) => { const k = Number(e.key) - 1; if (k >= 0 && k < a.options.length) pris(k); };
+    addEventListener('keydown', touche);
+    boutons.forEach((bt) => { bt.onclick = () => pris(Number(bt.dataset.chemin)); });
+  });
 }
 
 function console_(texte, bouton = null, action = null) {
@@ -707,14 +776,19 @@ function tourDeDes() {
     if (i === moi) {
       console_(`${j.avatar} <b>À vous de lancer</b> : ${quoi}${sac}`, 'Lancer ! 🎲', async () => {
         EL.envoyer({ t: 'roule' });
-        EL.envoyer({ t: 'lancer', tirage: d.des === 0 ? [] : await arreterDes(d.des) });
+        const tirage = d.des === 0 ? [] : await arreterDes(d.des);
+        const choix = d.des === 0 ? [] : await choisirChemins(i, tirage.reduce((a, x) => a + x, 0) + d.bonus);
+        EL.envoyer({ t: 'lancer', tirage, choix });
       });
       branche((k) => EL.envoyer({ t: 'objet', k }));
     } else console_(`${j.avatar} <b>${esc(j.nom)}</b> va lancer ${quoi}…`);
     return;
   }
   if (j.humain) {
-    console_(`${j.avatar} <b>${esc(j.nom)}</b>, à vous de lancer : ${quoi}${sac}`, 'Lancer ! 🎲', async () => lancer(d.des === 0 ? [] : await arreterDes(d.des)));
+    console_(`${j.avatar} <b>${esc(j.nom)}</b>, à vous de lancer : ${quoi}${sac}`, 'Lancer ! 🎲', async () => {
+      const tirage = d.des === 0 ? [] : await arreterDes(d.des);
+      lancer(tirage, d.des === 0 ? [] : await choisirChemins(i, tirage.reduce((a, x) => a + x, 0) + d.bonus));
+    });
     branche(async (k) => {
       const r = P.utiliser(p, k);
       if (!r.ok) return;
@@ -818,11 +892,11 @@ function arreterDes(n) {
 }
 
 /** Sur un même téléphone : `tirage`, les dés qu'un humain vient d'arrêter (ils sont déjà à l'écran). */
-async function lancer(tirage = null) {
+async function lancer(tirage = null, choix = null) {
   if (occupe) return;
   occupe = true;
   const avant = p.joueurs.map((j) => j.pos);
-  const res = P.lancer(p, tirage);
+  const res = P.lancer(p, tirage, choix);
   if (!res.ok) { occupe = false; fermer('ov-des'); suivre(); return; }
   // Le moteur a tout calculé ; l'écran rejoue le chemin depuis les anciennes places.
   const apres = p.joueurs.map((j) => j.pos);
@@ -842,6 +916,7 @@ async function lancer(tirage = null) {
  * qui avance case par case, la case spéciale et ses effets.
  */
 async function animerLancer(r, desMontres = false) {
+  if (carteOuverte) basculerCarte(false);
   const j = p.joueurs[r.i];
   const nomDe = (k) => `${p.joueurs[k].avatar} ${esc(p.joueurs[k].nom)}`;
   // L'étoile est là où elle était avant ce lancer.
@@ -1238,6 +1313,14 @@ function brancher() {
     if (suivante >= 0) placeActive = suivante;
     rendrePlaces();
   });
+  $('b-carte').addEventListener('click', () => basculerCarte());
+  addEventListener('keydown', (e) => {
+    if ((e.key === 'm' || e.key === 'M') && $('s-jeu').classList.contains('is-active') && !e.target.closest?.('input')) basculerCarte();
+  });
+  $('plateau').addEventListener('pointerdown', (e) => { if (carteOuverte) { glisse = { x: e.clientX, y: e.clientY }; e.preventDefault(); } });
+  addEventListener('pointermove', (e) => { if (!glisse) return; PL.glisserCarte(e.clientX - glisse.x, e.clientY - glisse.y); glisse = { x: e.clientX, y: e.clientY }; });
+  addEventListener('pointerup', () => { glisse = null; });
+  $('plateau').addEventListener('wheel', (e) => { if (!carteOuverte) return; e.preventDefault(); PL.glisserCarte(0, 0, e.deltaY > 0 ? 1.1 : 0.9); }, { passive: false });
   $('cartes-choix').addEventListener('click', (e) => {
     const c = e.target.closest('.carte-choix');
     if (!c) return;

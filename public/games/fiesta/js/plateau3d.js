@@ -13,7 +13,7 @@
  */
 
 import * as THREE from '../../../vendor/three/three.module.min.js';
-import { CASES, PRIX_ETOILE, CARTES, construirePlateau } from '../../../shared/fiesta/partie.js';
+import { CASES, PRIX_ETOILE, CARTES, construirePlateau, reseau } from '../../../shared/fiesta/partie.js';
 import * as P2 from './plateau.js';
 import { DECORS } from './decors3d.js';
 import { figurine } from './jeux/scene3d.js';
@@ -78,11 +78,27 @@ function webglOk() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
 }
 
-/** Les positions des cases : un parcours fermé, propre à la carte, parcouru à pas égaux. */
-function parcours(decor, n) {
-  const pts = decor.chemin.map(([x, z]) => new THREE.Vector3(x, 0, z));
-  const courbe = new THREE.CatmullRomCurve3(pts, true, 'centripetal');
-  return courbe.getSpacedPoints(n).slice(0, n).map((v) => new THREE.Vector3(v.x, decor.hauteur ? decor.hauteur(v.x, v.z) : 0, v.z));
+/** Les positions des cases : le réseau de la carte (une boucle et ses raccourcis). */
+function parcours(decor, g) {
+  return g.xy.map(([x, z]) => new THREE.Vector3(x, decor.hauteur ? decor.hauteur(x, z) : 0, z));
+}
+
+/** Une étiquette dessinée (texte sur une bulle), toujours face à la caméra. */
+function etiquette(texte, fond = '#1b0f3a', large = 1) {
+  const c = document.createElement('canvas');
+  c.width = 512 * large; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = fond; g.strokeStyle = '#ffffff'; g.lineWidth = 8;
+  g.beginPath(); g.roundRect(6, 6, c.width - 12, 116, 52); g.fill(); g.stroke();
+  g.fillStyle = '#ffffff'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.font = '900 58px system-ui, "Segoe UI Emoji", sans-serif';
+  g.fillText(texte, c.width / 2, 68, c.width - 40);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
+  sp.scale.set(4 * large, 1, 1);
+  sp.renderOrder = 10;
+  return sp;
 }
 
 function construire(p, hote) {
@@ -110,7 +126,8 @@ function construire(p, hote) {
   scene.background = new THREE.Color(decor.fond);
   scene.fog = new THREE.Fog(decor.fond, 55, 120);
 
-  const cases = parcours(decor, p.cases.length);
+  const g = reseau(p);
+  const cases = parcours(decor, g);
   const monde = new THREE.Group();
   scene.add(monde);
   // Le décor (sol, arbres, bâtiments…), qui évite le chemin.
@@ -119,8 +136,11 @@ function construire(p, hote) {
   // Le chemin : des dalles entre les cases, avec des flèches dans le sens de la marche.
   const matChemin = new THREE.MeshStandardMaterial({ color: decor.chemin3d || 0xf2d9a0, roughness: 0.95 });
   const matFleche = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.6, transparent: true, opacity: 0.75 });
-  cases.forEach((a, i) => {
-    const b = cases[(i + 1) % cases.length];
+  let nDalle = 0;
+  const liens = [];
+  g.suiv.forEach((ss, i) => ss.forEach((x) => liens.push([i, x])));
+  liens.forEach(([i, x]) => {
+    const a = cases[i], b = cases[x];
     const long = a.distanceTo(b);
     const dalle = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.12, long + 0.2), matChemin);
     dalle.position.copy(a).add(b).multiplyScalar(0.5);
@@ -128,13 +148,35 @@ function construire(p, hote) {
     dalle.lookAt(b.x, dalle.position.y, b.z);
     dalle.receiveShadow = true;
     monde.add(dalle);
-    if (i % 3 === 1) {
+    if (nDalle++ % 3 === 1 || g.suiv[i].length > 1) {
       const f = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 3), matFleche);
       f.position.copy(dalle.position); f.position.y += 0.1;
       f.lookAt(b.x, f.position.y, b.z);
       f.rotateX(Math.PI / 2);
       monde.add(f);
     }
+  });
+
+  // Un poteau indicateur à chaque carrefour.
+  const bois = new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.9 });
+  const planche = new THREE.MeshStandardMaterial({ color: 0xe8c48a, roughness: 0.8 });
+  g.suiv.forEach((ss, c) => {
+    if (ss.length < 2) return;
+    const a = cases[c];
+    const avant = cases[g.suiv[c][0]].clone().sub(a).normalize();
+    const cote = new THREE.Vector3(-avant.z, 0, avant.x);
+    const pied = a.clone().addScaledVector(cote, 1.7);
+    const poteau = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 2.2, 8), bois);
+    poteau.position.copy(pied).setY(a.y + 1.1); poteau.castShadow = true;
+    monde.add(poteau);
+    ss.forEach((x, k) => {
+      const v = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.32, 0.08), planche);
+      v.position.copy(pied).setY(a.y + 1.75 - k * 0.42);
+      const vers = cases[x];
+      v.lookAt(vers.x, v.position.y, vers.z); v.rotateY(Math.PI / 2);
+      v.castShadow = true;
+      monde.add(v);
+    });
   });
 
   // Les cases : des palets colorés, l'icône sur le dessus.
@@ -169,7 +211,8 @@ function construire(p, hote) {
 
   hote.prepend(renderer.domElement);
   const etat = {
-    p, decor, renderer, scene, camera, cases, palets, etoile, corpsEtoile, anime,
+    p, g, decor, renderer, scene, camera, cases, palets, etoile, corpsEtoile, anime,
+    vueCarte: false, pan: new THREE.Vector3(), zoom: 1, surligne: new Set(), marques: [],
     carte: p.carte, signature: p.cases.join(','), pions: new Map(), etoileCase: -1, etoileVol: null,
     suivi: -1, cible: new THREE.Vector3(), regard: new THREE.Vector3(), vise: null, t: 0, dernier: performance.now(),
   };
@@ -256,10 +299,21 @@ function boucle(t) {
     if (m) m.material[1].emissive.setRGB(...(R.vise.t > 0 && Math.sin(R.t * 18) > 0 ? [0.5, 0.5, 0.5] : [0, 0, 0]));
     if (R.vise.t <= 0) R.vise = null;
   }
+  // Les cases du plus court chemin vers l'étoile brillent (vue de la carte).
+  if (R.surligne.size) for (const c of R.surligne) R.palets[c]?.material[1].emissive.setRGB(...[0.55, 0.45, 0.05].map((v) => v * (0.55 + 0.45 * Math.sin(R.t * 6 - c * 0.5))));
   // La caméra suit celui qui joue (ou regarde tout le plateau), en douceur.
   const pi = R.pions.get(R.suivi);
   const recul = R.portrait ? 1.35 : 1;
-  if (pi) {
+  if (R.vueCarte) {
+    const d = Math.max(40, 64 / R.camera.aspect) * R.zoom;
+    R.cible.copy(R.centre).add(R.pan);
+    const pos = new THREE.Vector3(R.cible.x, d * 0.97, R.cible.z + d * 0.22);
+    R.camera.position.lerp(pos, 1 - Math.exp(-dt * 5));
+  } else if (R.focus) {
+    R.cible.copy(R.focus);
+    const pos = new THREE.Vector3(R.cible.x + 1, R.cible.y + 17 * recul, R.cible.z + 10 * recul);
+    R.camera.position.lerp(pos, 1 - Math.exp(-dt * 3));
+  } else if (pi) {
     R.cible.copy(pi.g.position);
     const pos = new THREE.Vector3(R.cible.x + 1.5, R.cible.y + 14 * recul, R.cible.z + 8.5 * recul);
     R.camera.position.lerp(pos, 1 - Math.exp(-dt * 3));
@@ -332,7 +386,7 @@ export function placerPion(i, caseI, p, net = false) {
   if (net || pi.case < 0) { pi.g.position.copy(cible); pi.arrivee.copy(cible); pi.t = 1; }
   else { pi.depart.copy(pi.g.position); pi.depart.y = pi.arrivee.y; pi.arrivee.copy(cible); pi.t = 0; }
   // Le pion regarde où il va.
-  const suivant = R.cases[(caseI + 1) % R.cases.length];
+  const suivant = R.cases[R.g.suiv[caseI]?.[0] ?? 0];
   pi.g.lookAt(suivant.x, pi.g.position.y, suivant.z);
   pi.case = caseI;
   if (!net) R.suivi = i;
@@ -366,7 +420,7 @@ export function apercu(carte, W = 520, H = 320) {
   const k = `${carte}|${W}x${H}`;
   if (apercus.has(k)) return apercus.get(k);
   if (!webglOk() || !DECORS[carte]) return null;
-  const p = { carte, cases: construirePlateau({ alea: 7 }) };
+  const p = { carte, reseau: true, cases: construirePlateau({ alea: 7 }, carte) };
   const e = construire(p, document.createElement('div'));
   let url = null;
   try {
@@ -374,7 +428,7 @@ export function apercu(carte, W = 520, H = 320) {
     e.renderer.setSize(W, H, false);
     e.camera.aspect = W / H;
     e.camera.updateProjectionMatrix();
-    e.camera.position.set(e.centre.x, 36, e.centre.z + 27);
+    e.camera.position.set(e.centre.x, 41, e.centre.z + 31);
     e.camera.lookAt(e.centre.x, 0, e.centre.z + 1);
     const bleue = p.cases.findIndex((t, i) => t === 'bleue' && i > 8);
     e.etoile.position.copy(e.cases[Math.max(0, bleue)]).add(new THREE.Vector3(0, 2, 0));
@@ -388,4 +442,76 @@ export function apercu(carte, W = 520, H = 320) {
   }
   apercus.set(k, url);
   return url;
+}
+
+/* ------------------------------------------------------------------ */
+/* La vue de la carte, les carrefours                                   */
+/* ------------------------------------------------------------------ */
+
+function oterMarques() {
+  for (const m of R?.marques || []) { R.scene.remove(m); m.material.map?.dispose(); m.material.dispose(); }
+  if (R) R.marques = [];
+}
+
+function eteindre() {
+  if (!R) return;
+  for (const c of R.surligne) R.palets[c]?.material[1].emissive.setRGB(0, 0, 0);
+  R.surligne.clear();
+}
+
+/**
+ * La carte vue d'en haut (true) ou le retour au jeu (false). `chemin` : les
+ * cases à faire briller (le plus court chemin vers l'étoile) ; `marques` :
+ * des étiquettes [{ case, texte, couleur }] (la distance de chaque joueur).
+ * On la fait glisser au doigt ou à la souris, la molette rapproche.
+ */
+export function vueCarte(on, { chemin = [], marques = [] } = {}) {
+  if (sans3D || !R) return false;
+  R.vueCarte = on;
+  eteindre();
+  oterMarques();
+  R.pan.set(0, 0, 0);
+  R.zoom = 1;
+  R.scene.fog.far = on ? 400 : 120;
+  if (!on) return true;
+  for (const c of chemin) R.surligne.add(c);
+  for (const m of marques) {
+    const sp = etiquette(m.texte, m.couleur, 0.75);
+    sp.scale.multiplyScalar(1.6);
+    sp.position.copy(R.cases[m.case]).setY(R.cases[m.case].y + 4.6 + (m.haut || 0) * 1.7);
+    R.scene.add(sp);
+    R.marques.push(sp);
+  }
+  return true;
+}
+
+/** Glisser la carte (vue d'en haut) : un déplacement en pixels, ou un facteur de zoom. */
+export function glisserCarte(dx, dy, facteur = 1) {
+  if (!R?.vueCarte) return;
+  const h = R.renderer.domElement.clientHeight || 400;
+  const d = Math.max(40, 64 / R.camera.aspect) * R.zoom;
+  const k = (d * 0.77) / h;
+  R.pan.x = Math.max(-30, Math.min(30, R.pan.x - dx * k));
+  R.pan.z = Math.max(-22, Math.min(22, R.pan.z - dy * k));
+  R.zoom = Math.max(0.4, Math.min(1.3, R.zoom * facteur));
+}
+
+/** Un carrefour : la caméra s'y pose, une étiquette au-dessus de chaque chemin (null : on repart). */
+export function montrerCarrefour(c, options = []) {
+  if (sans3D || !R) return;
+  oterMarques();
+  eteindre();
+  if (c == null) { R.focus = null; return; }
+  R.focus = R.cases[c].clone();
+  const couleurs = ['#3f8cff', '#ff7a2f', '#3ecf6e', '#b05cff'];
+  options.forEach((o, k) => {
+    const sp = etiquette(`${k + 1} · ⭐ ${o.etoile}`, couleurs[k % 4], 0.8);
+    const a = R.cases[c], b = R.cases[o.vers];
+    sp.position.copy(a).lerp(b, 1.6).setY(a.y + 2.6);
+    R.scene.add(sp);
+    R.marques.push(sp);
+    // Les premières cases du chemin brillent, à la couleur de l'étiquette.
+    let x = o.vers;
+    for (let n = 0; n < 4; n++) { R.surligne.add(x); x = R.g.suiv[x][0]; }
+  });
 }

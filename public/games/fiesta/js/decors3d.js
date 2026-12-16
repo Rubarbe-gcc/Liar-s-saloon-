@@ -1,5 +1,6 @@
 /**
- * FIESTA — les décors 3D des cartes (plateau3d.js). Chaque carte : son parcours
+ * FIESTA — les décors 3D des cartes (plateau3d.js). Les cases viennent du réseau
+ * de shared/fiesta/cartes.js (`chemin` ici : l'ancien tracé, gardé pour mémoire). Chaque carte : son parcours
  * (`chemin`, des points [x, z] reliés en boucle douce), ses couleurs, et
  * `construire(monde, { THREE, cases, graine })` qui pose le décor en évitant
  * les cases, et rend une fonction d'animation (dt, t).
@@ -302,7 +303,7 @@ const crique = {
       }
       for (let k = 0; k < 3; k++) poser(new THREE.SphereGeometry(0.2, 8, 6), mat(0x7a4a22), x + dx * Math.cos(-g.rotation.y) + (R() - 0.5) * 0.4, y - 0.3, z + dx * Math.sin(-g.rotation.y) + (R() - 0.5) * 0.4, false);
     };
-    for (let k = 0; k < 22; k++) { const q = place(2.2, 26, 18); if (q) palmier(...q); }
+    for (let k = 0; k < 26; k++) { const q = place(3.6, 26, 18); if (q && q[1] < 13) palmier(...q); }
     // Des coffres au trésor ouverts (pièces qui brillent), des tonneaux, des rochers.
     for (let k = 0; k < 6; k++) {
       const q = place(1.6, 24, 16); if (!q) continue;
@@ -367,12 +368,12 @@ const engrenages = {
         monde.add(f); fumees.push([f, ch.position.x, ch.position.y + 1.5, ch.position.z, k / 3]);
       }
     };
-    for (let k = 0; k < 10; k++) { const q = place(3.2, 30, 20); if (q) usine(...q); }
+    for (let k = 0; k < 12; k++) { const q = place(4.2, 30, 20); if (q && q[1] < 12) usine(...q); }
     anim.push((dt, t) => fumees.forEach(([f, x, y, z, d]) => { const u = (t * 0.25 + d) % 1; f.position.set(x + u * 1.5, y + u * 4, z); f.scale.setScalar(0.6 + u * 1.6); f.material.opacity = 0.6 * (1 - u); }));
     // Des tuyaux de cuivre qui courent au sol, des petites roues qui tournent, des caisses.
     for (let k = 0; k < 12; k++) {
-      const q = place(1.4, 28, 19); if (!q) continue;
-      const t = poser(new THREE.CylinderGeometry(0.22, 0.22, 3 + R() * 3, 10), cuivre, q[0], 0.3, q[1]); t.rotation.set(Math.PI / 2, 0, R() * 3);
+      const q = place(3.4, 28, 19); if (!q) continue;
+      const t = poser(new THREE.CylinderGeometry(0.22, 0.22, 2.5 + R() * 2.5, 10), cuivre, q[0], 0.3, q[1]); t.rotation.set(Math.PI / 2, 0, R() * 3);
     }
     for (let k = 0; k < 8; k++) {
       const q = place(1.6, 28, 19); if (!q) continue;

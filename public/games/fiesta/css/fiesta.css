@@ -746,3 +746,19 @@ img.pret + .emoji-secours { display: none; }
   .place .av.grand { max-height: 140px; }
   .galerie { grid-template-columns: repeat(5, 1fr); }
 }
+
+/* ---------- La carte vue d'en haut, les carrefours ---------- */
+.plateau-cadre { position: relative; }
+.b-carte { position: absolute; top: 8px; right: 8px; z-index: 3; padding: 7px 12px; border: 0; border-radius: 999px; cursor: pointer; font: 900 .85rem var(--titre, system-ui); color: #1b0f3a; background: #ffd23f; box-shadow: 0 3px 0 #b8860b, 0 6px 14px rgba(0,0,0,.3); }
+.b-carte.on { background: #fff; box-shadow: 0 3px 0 #999, 0 6px 14px rgba(0,0,0,.3); }
+.carte-infos { position: absolute; top: 50px; right: 8px; z-index: 3; width: min(250px, 60%); padding: 10px 12px; border-radius: 14px; background: rgba(27,15,58,.86); backdrop-filter: blur(4px); font-size: .82rem; }
+.carte-infos > b { display: block; margin-bottom: 6px; font-family: var(--titre); }
+.carte-infos .ligne { display: flex; justify-content: space-between; gap: 8px; padding: 3px 8px; margin: 3px 0; border-left: 4px solid var(--pc); border-radius: 6px; background: rgba(255,255,255,.08); }
+.carte-infos small { display: block; margin-top: 6px; opacity: .75; font-size: .7rem; }
+.plateau.en3d { touch-action: none; }
+.cl .dist { margin-left: 4px; padding: 0 5px; border-radius: 6px; background: rgba(255,210,63,.22); color: #ffe27a; font-weight: 900; white-space: nowrap; }
+.chemins { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chemins button { flex: 1 1 180px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 9px 12px; border: 0; border-radius: 14px; cursor: pointer; color: #fff; text-align: left; box-shadow: 0 3px 0 rgba(0,0,0,.35); }
+.chemins button small { opacity: .9; font-size: .74rem; }
+.chemins .ch-0 { background: #3f8cff; } .chemins .ch-1 { background: #ff7a2f; } .chemins .ch-2 { background: #3ecf6e; } .chemins .ch-3 { background: #b05cff; }
+.chemins button:disabled { opacity: .5; }

@@ -18,6 +18,7 @@
 
 import { MINIJEUX, MINIJEU, scoreOrdinateur } from './minijeux.js';
 import * as CC from './cachecache.js';
+import { grapheDe, boucleSeule } from './cartes.js';
 
 export const JOUEURS_MAX = 4;
 export const NIVEAUX = ['facile', 'normal', 'expert'];
@@ -99,17 +100,119 @@ function melanger(p, l) {
 /* Création                                                            */
 /* ------------------------------------------------------------------ */
 
-/** La boucle : le départ, puis des cases mêlées ; les boutiques face à face, jamais deux cases rares côte à côte. */
-export function construirePlateau(p, n = NB_CASES) {
+/* ------------------------------------------------------------------ */
+/* Le réseau : une grande boucle et ses raccourcis (cartes.js)          */
+/* ------------------------------------------------------------------ */
+
+const vieux = new Map();
+/** Le réseau de la partie (une vieille partie, sans réseau : la boucle seule). */
+export function reseau(p) {
+  if (p.reseau) return grapheDe(p.carte);
+  const k = `${p.carte}|${p.cases.length}`;
+  if (!vieux.has(k)) vieux.set(k, boucleSeule(p.carte, p.cases.length));
+  return vieux.get(k);
+}
+
+/** Les distances (en pas, dans le sens de la marche) d'une case à toutes les autres. */
+function distances(g) {
+  if (g.dist) return g.dist;
+  const n = g.xy.length;
+  g.preds = g.xy.map(() => []);
+  g.suiv.forEach((ss, c) => ss.forEach((x) => g.preds[x].push(c)));
+  g.dist = g.xy.map((_, de) => {
+    const d = Array(n).fill(Infinity);
+    d[de] = 0;
+    const file = [de];
+    while (file.length) { const c = file.shift(); for (const x of g.suiv[c]) if (d[x] === Infinity) { d[x] = d[c] + 1; file.push(x); } }
+    return d;
+  });
+  return g.dist;
+}
+
+/** Combien de pas pour atteindre la case `vers` depuis `de` (sur la case même : un tour). */
+export function pas(p, de, vers) {
+  const g = reseau(p);
+  const D = distances(g);
+  if (de !== vers) return D[de]?.[vers] ?? Infinity;
+  return Math.min(...g.suiv[de].map((x) => 1 + D[x][vers]));
+}
+
+/** À combien de cases de l'étoile est cette case (par le plus court chemin). */
+export const distanceEtoile = (p, de) => pas(p, de, p.etoile);
+
+/** Le plus court chemin vers l'étoile depuis une case (les cases, dans l'ordre, l'étoile comprise). */
+export function cheminEtoile(p, de) {
+  const g = reseau(p);
+  const D = distances(g);
+  const res = [];
+  let c = de;
+  for (let k = 0; k < 200; k++) {
+    c = g.suiv[c].reduce((a, b) => (D[b][p.etoile] < D[a][p.etoile] ? b : a));
+    res.push(c);
+    if (c === p.etoile) break;
+  }
+  return res;
+}
+
+/** Un carrefour : les chemins qui en partent, avec leur nom et la distance à l'étoile par là. */
+export function optionsCarrefour(p, c) {
+  const g = reseau(p);
+  const D = distances(g);
+  return g.suiv[c].map((vers, k) => {
+    const b = g.branches.find((x) => x.cases[0] === vers);
+    return { k, vers, nom: b ? b.nom : 'La grande boucle', risque: !!b?.risque, raccourci: !!b, etoile: 1 + D[vers][p.etoile] };
+  });
+}
+
+/**
+ * Le chemin de `n` pas depuis `de`, avec les choix `choix` aux carrefours
+ * (sans hasard : l'écran s'en sert pour demander). `attente` : le premier
+ * carrefour où il manque un choix ({ apres, case, options }), ou null.
+ */
+export function parcourir(p, de, n, choix = []) {
+  const g = reseau(p);
+  const chemin = [];
+  let c = de, k = 0;
+  for (let x = 0; x < n; x++) {
+    const ss = g.suiv[c];
+    if (ss.length > 1) {
+      const v = choix[k];
+      if (!Number.isInteger(v) || v < 0 || v >= ss.length) return { chemin, attente: { apres: x, case: c, options: optionsCarrefour(p, c) } };
+      c = ss[v]; k += 1;
+    } else c = ss[0];
+    chemin.push(c);
+  }
+  return { chemin, attente: null };
+}
+
+/** Le plateau : le départ, puis des cases mêlées ; deux boutiques face à face, les raccourcis risqués plus rouges. */
+export function construirePlateau(p, carte = 'prairie') {
+  const g = grapheDe(carte);
+  distances(g);
+  const n = g.xy.length, nb = g.nBoucle;
   const cases = Array(n).fill('bleue');
+  const carrefour = (c) => g.suiv[c].length > 1 || g.preds[c].length > 1;
+  const voisins = (c) => [...g.suiv[c], ...g.preds[c]];
   cases[0] = 'depart';
-  const b1 = 6 + entier(p, 5);
+  let b1 = 6 + entier(p, 5);
+  while (carrefour(b1) || carrefour((b1 + Math.round(nb / 2)) % nb)) b1 += 1;
   cases[b1] = 'boutique';
-  cases[(b1 + n / 2) % n] = 'boutique';
+  cases[(b1 + Math.round(nb / 2)) % nb] = 'boutique';
+  const compte = { orage: 0, chance: 0, objet: 0, rouge: 0 };
+  // Les raccourcis : un risqué a un orage au milieu et une case rouge sur deux ; un sûr, une case chance.
+  for (const b of g.branches) {
+    const m = Math.floor(b.cases.length / 2);
+    if (b.risque) {
+      b.cases.forEach((c, k) => { if (k === m) { cases[c] = 'orage'; compte.orage += 1; } else if (k % 2 === 0) { cases[c] = 'rouge'; compte.rouge += 1; } });
+    } else { cases[b.cases[m]] = 'chance'; compte.chance += 1; }
+  }
+  const echelle = n / NB_CASES;
   const places = melanger(p, Array.from({ length: n - 1 }, (_, i) => i + 1));
   for (const [type, k] of Object.entries(MELANGE)) {
-    for (let x = 0; x < k - (type === 'boutique' ? 2 : 0); x++) {
-      const at = places.findIndex((c) => cases[c] === 'bleue' && (type === 'rouge' || (cases[(c + n - 1) % n] === 'bleue' && cases[(c + 1) % n] === 'bleue')));
+    if (type === 'boutique') continue;
+    const voulu = Math.round(k * echelle) - (compte[type] || 0);
+    for (let x = 0; x < voulu; x++) {
+      const at = places.findIndex((c) => cases[c] === 'bleue' && !carrefour(c) && (type === 'rouge' || voisins(c).every((v) => cases[v] === 'bleue' || cases[v] === 'rouge')));
       if (at < 0) continue;
       cases[places[at]] = type;
       places.splice(at, 1);
@@ -120,10 +223,9 @@ export function construirePlateau(p, n = NB_CASES) {
 
 /** L'étoile se pose sur une case bleue, loin d'où elle était (et loin des joueurs si possible). */
 function placerEtoile(p, loinDe = 0) {
-  const n = p.cases.length;
-  const dist = (a, b) => Math.min((a - b + n) % n, (b - a + n) % n);
+  const loin = (i) => Math.min(pas(p, i, loinDe), pas(p, loinDe, i));
   const bleues = p.cases.map((t, i) => i).filter((i) => p.cases[i] === 'bleue');
-  let choix = bleues.filter((i) => dist(i, loinDe) >= 10 && p.joueurs.every((j) => j.pos !== i));
+  let choix = bleues.filter((i) => loin(i) >= 10 && p.joueurs.every((j) => j.pos !== i));
   if (!choix.length) choix = bleues.filter((i) => i !== loinDe);
   p.etoile = choix[entier(p, choix.length)];
 }
@@ -143,7 +245,7 @@ export const CARTES = {
 export function creerPartie({ joueurs, niveau = 'normal', longueur = 'normale', modes = 'tous', carte = 'prairie', graine = Date.now() } = {}) {
   if (!joueurs || joueurs.length < 2 || joueurs.length > JOUEURS_MAX) throw new Error('de 2 à 4 joueurs');
   const p = {
-    v: 2, alea: graineDe(graine), niveau: NIVEAUX.includes(niveau) ? niveau : 'normal',
+    v: 3, reseau: true, alea: graineDe(graine), niveau: NIVEAUX.includes(niveau) ? niveau : 'normal',
     longueur: LONGUEURS[longueur] ? longueur : 'normale',
     modes: MODES.includes(modes) ? modes : 'tous',
     joueurs: joueurs.map((j, i) => ({
@@ -156,7 +258,7 @@ export function creerPartie({ joueurs, niveau = 'normal', longueur = 'normale', 
   };
   p.tours = LONGUEURS[p.longueur];
   p.carte = CARTES[carte] ? carte : Object.keys(CARTES)[entier(p, Object.keys(CARTES).length)];
-  p.cases = construirePlateau(p);
+  p.cases = construirePlateau(p, p.carte);
   placerEtoile(p, 0);
   nouveauTour(p);
   return p;
@@ -453,7 +555,6 @@ export function versLesDes(p) {
 
 export const quiLance = (p) => (p.phase === 'des' ? p.aJouer[0] ?? null : null);
 export const desDe = (p, i) => p.des.find((d) => d.i === i);
-const distance = (p, de, vers) => ((vers - de + p.cases.length) % p.cases.length) || p.cases.length;
 const plusRicheAutre = (p, j) => [...p.joueurs].filter((x) => x !== j).sort((a, b) => b.pieces - a.pieces)[0];
 
 /**
@@ -474,7 +575,7 @@ export function utiliser(p, k) {
   if (id === 'double') d.des = 2;
   else if (id === 'triple') d.des = 3;
   else if (id === 'turbo') d.bonus += 5;
-  else if (id === 'cle') { d.des = 0; d.bonus = distance(p, j.pos, p.etoile); }
+  else if (id === 'cle') { d.des = 0; d.bonus = distanceEtoile(p, j.pos); }
   else if (id === 'aimant') {
     const v = plusRicheAutre(p, j);
     effet.de = v.i;
@@ -488,7 +589,7 @@ export function utiliser(p, k) {
 /** L'ordinateur choisit l'objet du tour (ou rien). */
 function objetOrdi(p, j) {
   if (!j.objets.length) return null;
-  const a = distance(p, j.pos, p.etoile);
+  const a = distanceEtoile(p, j.pos);
   const peutPayer = j.pieces >= PRIX_ETOILE;
   const pris = (id) => { const k = j.objets.indexOf(id); return k >= 0 ? utiliser(p, k).effet : null; };
   if (peutPayer && j.objets.includes('cle')) return pris('cle');
@@ -519,22 +620,25 @@ function donnerObjet(p, j) {
  * chemin case par case, l'étoile achetée en passant, l'effet de la case.
  *
  * `tirage` : les faces sur lesquelles un humain a arrêté ses dés (sinon, les
- * dés sont tirés ici).
+ * dés sont tirés ici). `choix` : ses chemins aux carrefours, dans l'ordre
+ * (un choix qui manque : il reste sur la grande boucle ; l'ordinateur choisit seul).
  */
-export function lancer(p, tirage = null) {
+export function lancer(p, tirage = null, choix = null) {
   if (p.phase !== 'des') return refus('phase');
   const i = p.aJouer[0];
   const j = p.joueurs[i];
   const d = desDe(p, i);
   const valide = (t) => Array.isArray(t) && t.length === d.des && t.every((x) => Number.isInteger(x) && x >= 1 && x <= FACES);
   if (tirage != null && !valide(tirage)) return refus('tirage');
-  const objet = tirage == null && !j.humain && !d.objet ? objetOrdi(p, j) : null;
+  if (choix != null && !(Array.isArray(choix) && choix.length <= 30 && choix.every((x) => Number.isInteger(x) && x >= 0 && x < 4))) return refus('choix');
+  const auto = tirage == null;
+  const objet = auto && !j.humain && !d.objet ? objetOrdi(p, j) : null;
   p.aJouer.shift();
   if (tirage == null) tirage = Array.from({ length: d.des }, () => 1 + entier(p, FACES));
   else tirage = [...tirage];
   const total = tirage.reduce((s, x) => s + x, 0) + d.bonus;
-  const r = { i, tirage, bonus: d.bonus, total, chemin: [], etoiles: [], effet: null, bloque: false, autres: [], objet: objet || d.effet || null, boutique: false };
-  avancer(p, j, total, r);
+  const r = { i, tirage, bonus: d.bonus, total, chemin: [], carrefours: [], etoiles: [], effet: null, bloque: false, autres: [], objet: objet || d.effet || null, boutique: false };
+  avancer(p, j, total, r, d.objet === 'cle' ? 'etoile' : auto ? 'ordi' : (choix || []));
   appliquerCase(p, j, r);
   p.journal.push(r);
   if (p.journal.length > 30) p.journal.shift();
@@ -549,10 +653,33 @@ function suite(p) {
   else nouveauTour(p);
 }
 
-/** Avance case par case sur la boucle ; en passant devant l'étoile, on l'achète si on peut. */
-function avancer(p, j, n, r) {
-  for (let k = 0; k < n; k++) {
-    j.pos = (j.pos + 1) % p.cases.length;
+/**
+ * Le chemin qu'un ordinateur prend à un carrefour : droit sur l'étoile s'il
+ * peut la payer (ou presque), sinon il évite plutôt les raccourcis risqués.
+ */
+function choixOrdi(p, j, c) {
+  const opts = optionsCarrefour(p, c);
+  if (j.pieces >= PRIX_ETOILE - 5) return opts.reduce((a, b) => (b.etoile < a.etoile ? b : a)).k;
+  const surs = opts.filter((o) => !o.risque);
+  const parmi = surs.length && hasard(p) < 0.75 ? surs : opts;
+  return parmi[entier(p, parmi.length)].k;
+}
+
+/** Avance case par case ; aux carrefours, le chemin choisi ; en passant devant l'étoile, on l'achète si on peut. */
+function avancer(p, j, n, r, choix) {
+  const g = reseau(p);
+  let k = 0;
+  for (let x = 0; x < n; x++) {
+    const ss = g.suiv[j.pos];
+    let v = 0;
+    if (ss.length > 1) {
+      if (choix === 'etoile') v = optionsCarrefour(p, j.pos).reduce((a, b) => (b.etoile < a.etoile ? b : a)).k;
+      else if (choix === 'ordi') v = choixOrdi(p, j, j.pos);
+      else v = Number.isInteger(choix[k]) && choix[k] < ss.length ? choix[k] : 0;
+      k += 1;
+      r.carrefours.push({ apres: r.chemin.length, case: j.pos, k: v });
+    }
+    j.pos = ss[v];
     r.chemin.push(j.pos);
     if (j.pos === p.etoile) {
       const achat = j.pieces >= PRIX_ETOILE;

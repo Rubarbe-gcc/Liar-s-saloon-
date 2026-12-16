@@ -74,7 +74,7 @@ test('FIESTA en ligne : une table, un ordi, une partie entière jusqu’au podiu
   assert.ok(b.dernier('fi:debut'));
   let v = a.dernier('fi:etat').vue;
   assert.equal(v.p.phase, 'minijeu');
-  assert.equal(v.p.cases.length, 36);
+  assert.ok(v.p.cases.length > 36 && v.p.reseau, 'le plateau a ses raccourcis');
   assert.equal(v.p.tours, 10);
   assert.equal(v.p.alea, 0, 'le hasard de la table reste au serveur');
   assert.equal(v.faits[2], true, 'l’ordi a déjà joué…');

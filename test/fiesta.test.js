@@ -75,15 +75,17 @@ function tomberSur(type, prep = () => {}) {
   return { p, r, j: p.joueurs[0] };
 }
 
-test('le plateau : une boucle de 36 cases, des boutiques face à face, et l’étoile sur une case bleue', () => {
+test('le plateau : une boucle et ses raccourcis, des boutiques face à face, et l’étoile sur une case bleue', () => {
   for (let g = 0; g < 30; g++) {
     const p = P.creerPartie({ joueurs: joueurs(4), graine: g });
-    assert.equal(p.cases.length, P.NB_CASES);
+    const G = P.reseau(p);
+    assert.equal(p.cases.length, G.xy.length);
+    assert.ok(G.nBoucle >= 36 && G.branches.length >= 2);
     assert.equal(p.cases[0], 'depart');
     for (const t of ['bleue', 'rouge', 'chance', 'objet', 'boutique', 'orage']) assert.ok(p.cases.includes(t), `${g} : ${t}`);
     const bq = p.cases.map((t, i) => i).filter((i) => p.cases[i] === 'boutique');
     assert.equal(bq.length, 2);
-    assert.equal(bq[1] - bq[0], P.NB_CASES / 2);
+    assert.equal(bq[1] - bq[0], Math.round(G.nBoucle / 2));
     assert.equal(p.cases[p.etoile], 'bleue');
     for (const j of p.joueurs) assert.equal(j.pieces, P.PIECES_DEPART);
   }
@@ -120,7 +122,7 @@ test('lancer : on avance du dé sur la boucle, dans l’ordre du classement', ()
   const p = auxDes();
   p.etoile = 30;
   assert.equal(P.quiLance(p), 0);
-  p.joueurs[0].pos = 33;
+  p.joueurs[0].pos = P.reseau(p).nBoucle - 3;
   const r = P.lancer(p, [7]).resultat;
   assert.equal(p.joueurs[0].pos, 4, 'la boucle repart du début');
   assert.equal(r.chemin.length, 7);
@@ -196,7 +198,8 @@ test('les objets : double et triple dé, turbo, aimant, clé de l’étoile', ()
   assert.equal(p.joueurs[1].pieces, 20);
   p = avec('cle'); p.joueurs[0].pieces = 20;
   P.utiliser(p, 0);
-  assert.equal(P.lancer(p, []).resultat.total, 30);
+  assert.equal(P.desDe(p, 0).bonus, P.distanceEtoile(p, 0), 'la clé : le plus court chemin (raccourcis compris)');
+  assert.ok(P.lancer(p, []).ok);
   assert.equal(p.joueurs[0].etoiles, 1);
   // Un seul objet par tour, trois au plus dans le sac.
   p = avec('double'); p.joueurs[0].objets.push('turbo');
@@ -473,4 +476,72 @@ test('la galerie : un personnage par avatar, noms uniques, et un décor 3D pour 
     assert.ok(DECORS[id].chemin.length >= 8, id);
     assert.equal(P.creerPartie({ joueurs: joueurs(2), carte: id }).carte, id);
   }
+});
+
+test('les carrefours : on choisit son chemin, l’ordinateur aussi, la clé prend le plus court', () => {
+  const p = auxDes();
+  const g = P.reseau(p);
+  const c = g.suiv.findIndex((x) => x.length > 1);
+  const b = g.branches.find((x) => x.de === c);
+  p.etoile = g.branches.find((x) => x !== b).cases[0];
+  p.joueurs[0].pos = c - 2;
+  // L'écran demande au carrefour : la distance à l'étoile par chaque chemin.
+  const att = P.parcourir(p, c - 2, 6).attente;
+  assert.equal(att.case, c);
+  assert.equal(att.apres, 2);
+  assert.equal(att.options.length, 2);
+  assert.equal(att.options[1].nom, b.nom);
+  assert.equal(att.options[1].raccourci, true);
+  for (const o of att.options) assert.equal(o.etoile, 1 + P.pas(p, o.vers, p.etoile));
+  assert.equal(P.parcourir(p, c - 2, 6, [1]).attente, null);
+  // Le raccourci choisi.
+  const r = P.lancer(p, [6], [1]).resultat;
+  assert.deepEqual(r.carrefours, [{ apres: 2, case: c, k: 1 }]);
+  assert.equal(r.chemin[2], b.cases[0]);
+  assert.equal(p.joueurs[0].pos, b.cases[3]);
+  // Sans choix, un humain reste sur la grande boucle.
+  const q = auxDes(); q.joueurs[0].pos = c - 2;
+  P.lancer(q, [6]);
+  assert.equal(q.joueurs[0].pos, c + 4);
+  assert.equal(P.lancer(auxDes(), [3], ['x']).raison, 'choix');
+  // La distance à l'étoile, et le plus court chemin.
+  const d = P.distanceEtoile(p, 0);
+  const ch = P.cheminEtoile(p, 0);
+  assert.equal(ch.length, d);
+  assert.equal(ch.at(-1), p.etoile);
+  // La clé : tout droit vers l'étoile par le plus court.
+  const k = auxDes();
+  k.joueurs[0].objets = ['cle'];
+  k.joueurs[0].pieces = 30;
+  k.etoile = p.etoile;
+  P.utiliser(k, 0);
+  const rk = P.lancer(k, []).resultat;
+  assert.equal(rk.chemin.length, P.distanceEtoile(p, 0));
+  assert.equal(k.joueurs[0].etoiles, 1);
+});
+
+test('chaque plateau : tout se rejoint, les raccourcis sont plus courts et l’étoile toujours accessible', () => {
+  for (const carte of Object.keys(P.CARTES)) {
+    const p = P.creerPartie({ joueurs: joueurs(4), carte, graine: 2 });
+    const g = P.reseau(p);
+    for (let a = 0; a < g.xy.length; a++) assert.ok(P.pas(p, 0, a) < Infinity && P.pas(p, a, 0) < Infinity, `${carte} : case ${a}`);
+    for (const b of g.branches) {
+      assert.ok(b.cases.length + 1 < P.pas(p, b.de, b.vers) + 1 + 99);
+      const parBoucle = (b.vers - b.de + g.nBoucle) % g.nBoucle;
+      assert.ok(b.cases.length + 1 < parBoucle, `${carte} : ${b.nom} est un raccourci`);
+      if (b.risque) assert.ok(b.cases.some((c) => p.cases[c] === 'rouge'));
+    }
+    // Les cases ne se chevauchent pas.
+    for (let i = 0; i < g.xy.length; i++) for (let k = i + 1; k < g.xy.length; k++) assert.ok(Math.hypot(g.xy[i][0] - g.xy[k][0], g.xy[i][1] - g.xy[k][1]) > 2.2, `${carte} : ${i}/${k}`);
+  }
+});
+
+test('une vieille partie (sans réseau) garde sa boucle', () => {
+  const p = auxDes();
+  delete p.reseau;
+  p.cases = p.cases.slice(0, 36);
+  p.etoile = 30;
+  p.joueurs[0].pos = 33;
+  P.lancer(p, [7]);
+  assert.equal(p.joueurs[0].pos, 4);
 });

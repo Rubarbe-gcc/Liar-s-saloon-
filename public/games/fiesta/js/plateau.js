@@ -5,24 +5,19 @@
  * taille de l'écran (plus de colonnes à l'horizontale qu'en portrait).
  */
 
-import { CASES, PRIX_ETOILE } from '../../../shared/fiesta/partie.js';
+import { CASES, PRIX_ETOILE, reseau } from '../../../shared/fiesta/partie.js';
 
 const $ = (id) => document.getElementById(id);
 let disposition = null;   // { cols, rangs, pos: [{x, y}] en % }
 
-/** Les coordonnées de chaque case, en boucle autour d'un rectangle (plus large que haut à l'horizontale). */
-function calculer(n) {
-  const demi = (n + 4) / 2;
-  const large = innerWidth > innerHeight * 1.1;
-  const cols = Math.max(3, Math.round(demi * (large ? 0.6 : 0.35)));
-  const rangs = demi - cols;
-  const cases = [];
-  for (let c = 0; c < cols; c++) cases.push([c, 0]);
-  for (let r = 1; r < rangs - 1; r++) cases.push([cols - 1, r]);
-  for (let c = cols - 1; c >= 0; c--) cases.push([c, rangs - 1]);
-  for (let r = rangs - 2; r >= 1; r--) cases.push([0, r]);
-  const pos = cases.slice(0, n).map(([c, r]) => ({ x: ((c + 0.5) / cols) * 100, y: ((r + 0.5) / rangs) * 100 }));
-  return { cols, rangs, pos };
+/** Les coordonnées de chaque case : le réseau de la carte (cartes.js), ramené au cadre, en %. */
+function calculer(p) {
+  const g = reseau(p);
+  const xs = g.xy.map((q) => q[0]), zs = g.xy.map((q) => q[1]);
+  const x0 = Math.min(...xs) - 2, x1 = Math.max(...xs) + 2, z0 = Math.min(...zs) - 2, z1 = Math.max(...zs) + 2;
+  const cols = (x1 - x0) / 3, rangs = (z1 - z0) / 3;
+  const pos = g.xy.map(([x, z]) => ({ x: ((x - x0) / (x1 - x0)) * 100, y: ((z - z0) / (z1 - z0)) * 100 }));
+  return { cols, rangs, pos, g };
 }
 
 /** Une petite décalée pour chaque joueur, pour que les pions ne se cachent pas. */
@@ -31,8 +26,8 @@ const DECALAGES = [[-0.22, -0.22], [0.22, -0.22], [-0.22, 0.22], [0.22, 0.22]];
 export function dessiner(p) {
   const h = $('plateau');
   const cadre = h.parentElement;
-  disposition = calculer(p.cases.length);
-  const { cols, rangs, pos } = disposition;
+  disposition = calculer(p);
+  const { cols, rangs, pos, g } = disposition;
   // Le plateau garde ses proportions et tient dans son cadre.
   const ratio = cols / rangs;
   const W = cadre.clientWidth;
@@ -43,9 +38,9 @@ export function dessiner(p) {
   const cellule = largeur / cols;
   h.style.setProperty('--tc', `${Math.min(46, cellule * 0.62)}px`);
   h.style.setProperty('--tp', `${Math.min(34, cellule * 0.46)}px`);
-  const points = [...pos, pos[0]].map((q) => `${q.x * 10},${(q.y * 10) / ratio}`).join(' ');
+  const liens = g.suiv.flatMap((ss, i) => ss.map((x) => `M${pos[i].x * 10},${(pos[i].y * 10) / ratio} L${pos[x].x * 10},${(pos[x].y * 10) / ratio}`)).join(' ');
   h.innerHTML = `<svg viewBox="0 0 1000 ${1000 / ratio}" preserveAspectRatio="none" aria-hidden="true">
-      <polyline class="chemin" points="${points}"/><polyline class="chemin-pointille" points="${points}"/></svg>
+      <path class="chemin" d="${liens}"/><path class="chemin-pointille" d="${liens}"/></svg>
     ${p.cases.map((t, i) => `<div class="case c-${t}" data-i="${i}" style="left:${pos[i].x}%;top:${pos[i].y}%"
       title="${CASES[t].nom}${CASES[t].texte ? ` — ${CASES[t].texte}` : ''}">${CASES[t].glyphe || ''}</div>`).join('')}
     <div class="etoile-plateau" id="etoile-plateau" title="L’étoile : ${PRIX_ETOILE} pièces en passant devant">⭐</div>

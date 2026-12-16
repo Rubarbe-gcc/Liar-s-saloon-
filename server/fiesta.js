@@ -372,10 +372,10 @@ export class Table {
   }
 
   /** Un joueur lance (ses faces arrêtées), ou l'ordinateur pour lui. */
-  lancerPour(i, tirage = null) {
+  lancerPour(i, tirage = null, choix = null) {
     const p = this.p;
     if (!p || p.phase !== 'des' || P.quiLance(p) !== i) return { ok: false };
-    const res = P.lancer(p, tirage);
+    const res = P.lancer(p, tirage, choix);
     if (!res.ok) return res;
     this.diffuser({ t: 'fi:lance', r: res.resultat });
     this.libreA = Date.now() + dureeAnimation(res.resultat);
@@ -385,10 +385,10 @@ export class Table {
     return res;
   }
 
-  lancer(id, tirage) {
+  lancer(id, tirage, choix) {
     const i = this.indexOf(id);
     if (i < 0 || !Array.isArray(tirage)) return;
-    const r = this.lancerPour(i, tirage.slice(0, 3).map(Number));
+    const r = this.lancerPour(i, tirage.slice(0, 3).map(Number), Array.isArray(choix) ? choix.slice(0, 30).map(Number) : null);
     if (r.ok === false && r.raison) this.envoyer(id, { t: 'fi:erreur', msg: 'Ces dés ne sont pas valables.' });
   }
 
@@ -617,7 +617,7 @@ export function handleMessage(conn, msg) {
       return;
 
     case 'lancer':
-      if (t) t.lancer(id, msg.tirage);
+      if (t) t.lancer(id, msg.tirage, msg.choix);
       return;
 
     case 'objet':
