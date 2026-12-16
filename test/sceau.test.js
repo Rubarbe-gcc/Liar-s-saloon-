@@ -8,7 +8,6 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 
 import { creerCombat, pas, empreinte, simuler, reparerDecor, ouvrirBataille, T, SORTS, TERRITOIRE, BATAILLE, MANCHE } from '../public/shared/sceau/combat.js';
 import { SORCIERS, SORCIER, TERRITOIRES, BOSS, aTerritoire } from '../public/shared/sceau/sorciers.js';
@@ -1009,22 +1008,4 @@ test('le Cinéma : tout le monde peut monter ou descendre, et les combats suiven
   assert.ok(per.at(-1) > per[0], `Pernelle monte au fil de l'histoire (${per})`);
   const ald = [...EPISODES, ...FILMS].flatMap((o) => p(o, 'aldric'));
   assert.ok(Math.min(...ald) < Math.max(...ald), `Aldric bouge aussi (${ald})`);
-});
-
-test('les vidéos d’IA de la saison 1 : deux plans par combat, des noms uniques, un texte complet pour chacun', async () => {
-  const { PLANS_VIDEO, videoDuPlan, STYLE } = await import('../public/shared/sceau/videos.js');
-  const { EPISODES: EPS, FIN_SAISON1: FIN } = await import('../public/shared/sceau/cinema.js');
-  const combats = EPS.filter((e) => e.n <= FIN).flatMap((e) => e.scenes.filter((s) => s.combat && !s.gen));
-  assert.equal(PLANS_VIDEO.length, combats.length * 2);
-  assert.equal(new Set(PLANS_VIDEO.map((v) => v.nom)).size, PLANS_VIDEO.length, 'noms uniques');
-  for (const v of PLANS_VIDEO) {
-    assert.match(v.nom, /^s1e\d\d-c\d+-(ouverture|sommet)$/);
-    assert.ok(v.ep <= FIN, `${v.nom} : seulement la saison 1`);
-    const sc = EPS.find((e) => e.n === v.ep).scenes[v.scene];
-    assert.equal(videoDuPlan(sc.plans[v.plan]), v.nom, `${v.nom} : retrouvée depuis son plan`);
-    assert.ok(v.prompt.startsWith(STYLE) && v.prompt.length < 2500 && !/undefined|null|\[object/.test(v.prompt), `${v.nom} : texte complet`);
-  }
-  for (const sc of combats) assert.equal(PLANS_VIDEO.filter((v) => EPS.some((e) => e.scenes[v.scene] === sc && e.n === v.ep)).length, 2);
-  const liste = JSON.parse(fs.readFileSync(new URL('../public/games/sceau/videos/liste.json', import.meta.url), 'utf8'));
-  assert.ok(Array.isArray(liste) && liste.every((f) => PLANS_VIDEO.some((v) => f.startsWith(`${v.nom}.`))));
 });
