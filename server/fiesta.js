@@ -557,10 +557,12 @@ export function handleMessage(conn, msg) {
       if (!t || t.p) return;
       const x = t.places[t.indexOf(id)];
       if (!x) return;
-      // L'avatar suivant qui n'est pas déjà pris.
-      const k = P.AVATARS.indexOf(x.av);
       const pris = new Set(t.places.filter((y) => y !== x).map((y) => y.av));
-      for (let d = 1; d <= P.AVATARS.length; d++) {
+      // Le personnage choisi dans la galerie, s'il est libre ; sinon, le suivant qui n'est pas pris.
+      if (msg.av !== undefined) {
+        if (!P.AVATARS.includes(msg.av) || pris.has(msg.av)) return;
+        x.av = msg.av;
+      } else for (let d = 1, k = P.AVATARS.indexOf(x.av); d <= P.AVATARS.length; d++) {
         const a = P.AVATARS[(k + d) % P.AVATARS.length];
         if (!pris.has(a)) { x.av = a; break; }
       }

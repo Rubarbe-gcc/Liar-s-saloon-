@@ -191,7 +191,7 @@ let fileImages = null;
 function remplirImages() {
   if (fileImages) return;
   fileImages = setTimeout(function suivante() {
-    const img = document.querySelector('#s-config img[data-attente]');
+    const img = document.querySelector(':is(#s-config, #s-enligne) img[data-attente]');
     if (!img) { fileImages = null; return; }
     const d = img.dataset;
     const url = d.carte ? PL.apercu(d.carte) : portrait(d.av, { couleur: d.c, cadre: d.cadre });
@@ -212,9 +212,8 @@ function rendreGalerie() {
   remplirImages();
 }
 
-function rendreCartesChoix() {
-  const choix = $('in-carte').value;
-  $('cartes-choix').innerHTML = Object.entries(P.CARTES).map(([id, c], k) => `<button type="button" class="carte-choix${id === choix ? ' on' : ''}" data-carte="${id}">
+function rendreCartesChoix(hote = 'cartes-choix', choix = $('in-carte').value) {
+  $(hote).innerHTML = Object.entries(P.CARTES).map(([id, c], k) => `<button type="button" class="carte-choix${id === choix ? ' on' : ''}" data-carte="${id}">
       <img alt="" data-attente data-carte="${id}"><span class="emoji-secours">${c.glyphe}</span>
       <span class="num">${k + 1}</span><b>${esc(c.nom)}</b><small>${esc(c.texte || '')}</small></button>`).join('')
     + `<button type="button" class="carte-choix hasard${choix === 'hasard' ? ' on' : ''}" data-carte="hasard"><span class="mystere">?</span><b>Au hasard</b><small>Le plateau sera tiré au sort.</small></button>`;
@@ -1344,7 +1343,7 @@ function brancher() {
 
 brancher();
 EL.init({
-  aller, toast, recevoir,
+  aller, toast, recevoir, imgPerso, remplirImages, cartesChoix: rendreCartesChoix,
   finir: () => { finirEnLigne(); },
   nomPrefere: () => succes.pseudo?.() || lire(CLE_PLACES, null)?.find((x) => x.type === 'humain')?.nom || '',
   avatarPrefere: () => {

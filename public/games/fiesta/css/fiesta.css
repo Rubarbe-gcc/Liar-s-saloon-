@@ -762,3 +762,8 @@ img.pret + .emoji-secours { display: none; }
 .chemins button small { opacity: .9; font-size: .74rem; }
 .chemins .ch-0 { background: #3f8cff; } .chemins .ch-1 { background: #ff7a2f; } .chemins .ch-2 { background: #3ecf6e; } .chemins .ch-3 { background: #b05cff; }
 .chemins button:disabled { opacity: .5; }
+.cartes-choix.lecture .carte-choix { pointer-events: none; }
+.cartes-choix.lecture .carte-choix:not(.on) { opacity: .55; }
+.tuile:disabled { cursor: default; opacity: .6; }
+.tuile:disabled:hover { transform: none; }
+#en-salon .place { cursor: default; }

@@ -11,6 +11,7 @@
  * et shared/reprise.js).
  */
 
+import { PERSOS, persoDe } from '../../../shared/fiesta/persos.js';
 import * as P from '../../../shared/fiesta/partie.js';
 import * as reprise from '../../../shared/reprise.js';
 import { creerConnexion } from '../../../shared/connexion.js';
@@ -165,12 +166,25 @@ function rendreSalon() {
   porte(false);
   const hote = salon.hostId === monId;
   $('en-code-table').textContent = salon.code;
-  const vides = Array.from({ length: salon.max - salon.joueurs.length }, () => '<div class="place vide"><span class="av">·</span><span class="sous" style="margin:0">Place libre</span></div>');
-  $('en-joueurs').innerHTML = salon.joueurs.map((j) => `<div class="place${j.id === monId ? ' moi' : ''}" style="--pc:${j.couleur}">
-      <button class="av" ${j.id === monId ? 'data-avatar title="Changer d’avatar"' : 'disabled'}>${j.av}</button>
+  const vides = Array.from({ length: salon.max - salon.joueurs.length }, () => '<div class="place vide"><span class="av grand"><span class="emoji-secours" style="display:block">＋</span></span><b class="nom-perso">Place libre</b></div>');
+  $('en-joueurs').innerHTML = salon.joueurs.map((j, i) => `<div class="place${j.id === monId ? ' moi active' : ''}" style="--pc:${j.couleur}">
+      <span class="num">J${i + 1}</span>
+      <span class="av grand">${o.imgPerso(j.av, j.couleur, 'pied')}</span>
+      <b class="nom-perso">${esc(persoDe(j.av).nom || j.av)}</b>
       <b>${esc(j.name)}</b>
       <span class="etiquettes">${j.id === salon.hostId ? '<i class="etiq">hôte</i>' : ''}${j.bot ? '<i class="etiq">ordi</i>' : ''}${j.id === monId ? '<i class="etiq vous">vous</i>' : ''}</span>
     </div>`).join('') + vides.join('');
+  // La galerie : on touche un personnage pour le prendre (s'il est libre).
+  const prises = new Map(salon.joueurs.map((j, i) => [j.av, { i, j }]));
+  $('en-galerie').innerHTML = PERSOS.map((x) => {
+    const pr = prises.get(x.av);
+    return `<button type="button" class="tuile${pr ? ' prise' : ''}" data-av="${x.av}" style="--fc:${x.corps}${pr ? `;--pc:${pr.j.couleur}` : ''}" title="${esc(x.nom)} — ${esc(x.devise)}"${pr && pr.j.id !== monId ? ' disabled' : ''}>
+      ${o.imgPerso(x.av, '#ffffff', 'buste')}<small>${esc(x.nom)}</small>${pr ? `<b class="num">${pr.i + 1}</b>` : ''}</button>`;
+  }).join('');
+  // Les plateaux : l'hôte choisit, les autres voient son choix.
+  o.cartesChoix('en-cartes', salon.options.carte || 'prairie');
+  $('en-cartes').classList.toggle('lecture', !hote);
+  o.remplirImages();
   const n = salon.joueurs.length;
   const bots = salon.joueurs.filter((j) => j.bot).length;
   $('en-bots').hidden = !hote;
@@ -217,7 +231,16 @@ export function init(opts) {
   $('en-plus').addEventListener('click', () => envoyer({ t: 'bot', delta: 1 }));
   $('en-moins').addEventListener('click', () => envoyer({ t: 'bot', delta: -1 }));
   $('en-lancer').addEventListener('click', () => envoyer({ t: 'start' }));
-  $('en-joueurs').addEventListener('click', (e) => { if (e.target.closest('[data-avatar]')) envoyer({ t: 'avatar' }); });
+  $('en-galerie').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-av]');
+    if (t && !t.disabled) envoyer({ t: 'avatar', av: t.dataset.av });
+  });
+  $('en-cartes').addEventListener('click', (e) => {
+    const c = e.target.closest('.carte-choix');
+    if (!c || !salon || salon.hostId !== monId) return;
+    $('en-carte').value = c.dataset.carte;
+    envoyer({ t: 'options', options: { niveau: $('en-niveau').value, longueur: $('en-longueur').value, carte: c.dataset.carte } });
+  });
   for (const k of ['niveau', 'longueur', 'carte']) {
     $(`en-${k}`).addEventListener('change', () => envoyer({
       t: 'options', options: { niveau: $('en-niveau').value, longueur: $('en-longueur').value, carte: $('en-carte').value },

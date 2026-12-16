@@ -62,6 +62,13 @@ test('FIESTA en ligne : une table, un ordi, une partie entière jusqu’au podiu
   assert.equal(s.joueurs.length, 2);
   assert.equal(s.joueurs[0].av, '🐼');
   assert.notEqual(s.joueurs[1].av, '🐼', 'deux joueurs n’ont jamais le même avatar');
+  // La galerie : un personnage libre se prend, un personnage pris non.
+  dire(b, { t: 'avatar', av: '🐼' });
+  assert.notEqual(b.dernier('fi:salon').joueurs[1].av, '🐼');
+  dire(b, { t: 'avatar', av: '🦖' });
+  assert.equal(b.dernier('fi:salon').joueurs[1].av, '🦖');
+  dire(b, { t: 'avatar', av: 'X' });
+  assert.equal(b.dernier('fi:salon').joueurs[1].av, '🦖');
   dire(b, { t: 'bot', delta: 1 });
   assert.match(b.dernier('fi:erreur').msg, /hôte/);
   dire(a, { t: 'bot', delta: 1 });
@@ -104,8 +111,10 @@ test('FIESTA en ligne : une table, un ordi, une partie entière jusqu’au podiu
     assert.equal(a.recus.filter((m) => m.t === 'fi:lance').length, 0, 'seul celui dont c’est le tour lance');
     dire(lanceur, { t: 'roule' });
     assert.equal((lanceur === a ? b : a).dernier('fi:roule').i, qui, 'les autres voient les dés rouler');
-    dire(lanceur, { t: 'lancer', tirage: Array(n).fill(5) });
-    assert.deepEqual(a.dernier('fi:lance').r.tirage, Array(n).fill(5));
+    dire(lanceur, { t: 'lancer', tirage: Array(n).fill(5), choix: [1, 1, 1] });
+    const lance = a.dernier('fi:lance').r;
+    assert.deepEqual(lance.tirage, Array(n).fill(5));
+    for (const c of lance.carrefours) assert.equal(c.k, 1, 'aux carrefours, le chemin choisi');
   }
 
   const fin = Date.now() + 20000;
