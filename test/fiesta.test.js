@@ -460,3 +460,17 @@ test('arrêter ses dés : le tirage du joueur est pris tel quel, s’il est vala
   assert.deepEqual(r.tirage, [10]);
   assert.equal(p.joueurs[0].pos, 10);
 });
+
+test('la galerie : un personnage par avatar, noms uniques, et un décor 3D pour chaque plateau', async () => {
+  const { PERSOS, persoDe } = await import('../public/shared/fiesta/persos.js');
+  const { DECORS } = await import('../public/games/fiesta/js/decors3d.js');
+  assert.deepEqual(PERSOS.map((x) => x.av), P.AVATARS);
+  assert.equal(new Set(PERSOS.map((x) => x.nom)).size, PERSOS.length);
+  for (const x of PERSOS) assert.ok(x.nom && x.corps && x.devise, x.av);
+  assert.equal(persoDe('🛸', '#123456').corps, '#123456');
+  for (const id of Object.keys(P.CARTES)) {
+    assert.ok(DECORS[id], id);
+    assert.ok(DECORS[id].chemin.length >= 8, id);
+    assert.equal(P.creerPartie({ joueurs: joueurs(2), carte: id }).carte, id);
+  }
+});

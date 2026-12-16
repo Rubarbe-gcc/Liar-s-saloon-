@@ -60,7 +60,7 @@ export const BONUS = {
 };
 
 export const COULEURS = ['#ff4d6d', '#3fa9ff', '#3ecf6e', '#ffc83d'];
-export const AVATARS = ['🦊', '🐼', '🐸', '🐙', '🦄', '🐯', '🐧', '🐵', '🦁', '🐨', '🐷', '🐲', '🤖', '👽', '🦖', '🐝'];
+export const AVATARS = ['🦊', '🐼', '🐸', '🐙', '🦄', '🐯', '🐧', '🐵', '🦁', '🐨', '🐷', '🐲', '🤖', '👽', '🦖', '🐝', '🐰', '🦉', '🐻', '🐱'];
 export const NOMS_ORDI = ['Robotto', 'Pixel', 'Bip-Bop', 'Turbo', 'Gizmo', 'Néon'];
 
 /** Les styles de mini-jeux (voir minijeux.js). */
@@ -133,9 +133,11 @@ function placerEtoile(p, loinDe = 0) {
  */
 /** Les cartes : le même jeu, un décor 3D et un parcours différents (games/fiesta/js/plateau3d.js). */
 export const CARTES = {
-  prairie: { nom: 'Prairie des Moulins', glyphe: '🌻' },
-  ruines: { nom: 'Ruines de Jade', glyphe: '🗿' },
-  foire: { nom: 'Foire aux Lanternes', glyphe: '🎡' },
+  prairie: { nom: 'Prairie des Moulins', glyphe: '🌻', texte: 'Moulins, champs de fleurs et ruisseau : la balade tranquille.' },
+  ruines: { nom: 'Ruines de Jade', glyphe: '🗿', texte: 'Un temple perdu dans la jungle, et son joyau qui brille.' },
+  foire: { nom: 'Foire aux Lanternes', glyphe: '🎡', texte: 'La fête foraine de nuit : grande roue, manège et lanternes.' },
+  crique: { nom: 'Baie des Corsaires', glyphe: '🏴‍☠️', texte: 'Sable chaud, galion échoué et coffres au trésor.' },
+  engrenages: { nom: 'Cité des Engrenages', glyphe: '⚙️', texte: 'Une ville d’usines au crépuscule : roues dentées et vapeur.' },
 };
 
 export function creerPartie({ joueurs, niveau = 'normal', longueur = 'normale', modes = 'tous', carte = 'prairie', graine = Date.now() } = {}) {

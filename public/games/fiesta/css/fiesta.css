@@ -701,3 +701,48 @@ button { font: inherit; color: inherit; }
 .stade-3d .coins-3d { display: flex; gap: 14px; margin-top: 6vh; opacity: 0; transition: opacity .2s; }
 .stade-3d.vise .coins-3d { opacity: 1; pointer-events: auto; }
 .stade-3d .coins-3d .coin { opacity: 1; width: 74px; height: 74px; border-radius: 20px; background: rgba(255,255,255,.85); box-shadow: 0 5px 0 rgba(0,0,0,.25); }
+
+/* ---------- Le choix des personnages (grandes cartes + galerie) et des plateaux ---------- */
+#s-config .panneau { max-width: 980px; }
+.places { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.place { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px; cursor: pointer;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--pc) 30%, transparent) 0%, rgba(255,255,255,.06) 70%); transition: transform .15s, box-shadow .15s; }
+.place.active { transform: translateY(-4px); box-shadow: inset 0 0 0 4px var(--pc), 0 0 0 3px #fff, 0 10px 24px rgba(0,0,0,.35); }
+.place .num { position: absolute; top: 8px; left: 10px; padding: 1px 8px; border-radius: 999px; background: var(--pc); color: #1b0f3a; font: 900 .8rem var(--titre, system-ui); }
+.place .av.grand { width: 100%; height: auto; aspect-ratio: 4 / 5; max-height: 190px; border-radius: 16px; background: radial-gradient(circle at 50% 60%, rgba(255,255,255,.35), rgba(255,255,255,0) 70%); padding: 0; display: grid; place-items: center; overflow: hidden; }
+.place .av.grand:hover { transform: none; }
+.place .av.grand img { width: 100%; height: 100%; object-fit: contain; }
+.place .nom-perso { font: 900 1.05rem var(--titre, system-ui); letter-spacing: .02em; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+.place.vide .nom-perso { opacity: .7; font-size: .9rem; }
+.place .types button { font-size: .72rem; }
+.place input { font-size: .85rem; }
+img[data-attente], img.sans { display: none; }
+img.pret + .emoji-secours { display: none; }
+.emoji-secours { font-size: 3rem; line-height: 1; }
+.galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; margin: 4px 0 16px; padding: 10px; border-radius: 18px; background: rgba(0,0,0,.22); }
+.tuile { --fc: #fff; position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 4px 2px 6px; border: 0; border-radius: 14px; cursor: pointer; color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--fc) 55%, #fff 10%), color-mix(in srgb, var(--fc) 30%, #1b0f3a)); box-shadow: 0 3px 0 rgba(0,0,0,.3); transition: transform .12s; }
+.tuile:hover { transform: translateY(-3px) scale(1.04); }
+.tuile img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+.tuile .emoji-secours { font-size: 2.2rem; padding: 8px 0; }
+.tuile small { font-weight: 900; font-size: .68rem; text-shadow: 0 1px 0 rgba(0,0,0,.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tuile.prise { box-shadow: 0 0 0 3px var(--pc), 0 3px 0 rgba(0,0,0,.3); }
+.tuile .num { position: absolute; top: 3px; left: 4px; min-width: 18px; height: 18px; border-radius: 6px; background: var(--pc); color: #1b0f3a; font: 900 .7rem/18px var(--titre, system-ui); }
+.tuile.hasard { background: linear-gradient(180deg, #8a7aff, #4a3aa8); justify-content: center; }
+.titre-choix { margin: 4px 0 8px; font-family: var(--titre); text-align: center; }
+.cartes-choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.carte-choix { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 2px; padding: 0 0 8px; border: 0; border-radius: 16px; overflow: hidden; cursor: pointer; color: #fff; text-align: left;
+  background: #2a1a5a; box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 4px 0 rgba(0,0,0,.35); transition: transform .12s, box-shadow .12s; }
+.carte-choix:hover { transform: translateY(-3px); }
+.carte-choix.on { box-shadow: 0 0 0 4px #ffd23f, 0 0 22px rgba(255,210,63,.6); transform: translateY(-3px); }
+.carte-choix img { width: 100%; aspect-ratio: 520 / 320; object-fit: cover; display: block; }
+.carte-choix .emoji-secours { display: grid; place-items: center; aspect-ratio: 520 / 320; font-size: 3rem; background: rgba(255,255,255,.08); }
+.carte-choix .num { position: absolute; top: 6px; right: 8px; font: 900 1.6rem var(--titre, system-ui); color: #ffd23f; text-shadow: 0 2px 0 #1b0f3a, 0 0 6px #1b0f3a; }
+.carte-choix b { padding: 6px 10px 0; font: 900 .95rem var(--titre, system-ui); }
+.carte-choix small { padding: 0 10px; font-size: .72rem; opacity: .8; }
+.carte-choix .mystere { display: grid; place-items: center; aspect-ratio: 520 / 320; font: 900 4rem var(--titre, system-ui); color: #fff; background: repeating-linear-gradient(45deg, #5a2a9a 0 14px, #6a3aaa 14px 28px); }
+@media (max-width: 560px) {
+  .places { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .place .av.grand { max-height: 140px; }
+  .galerie { grid-template-columns: repeat(5, 1fr); }
+}

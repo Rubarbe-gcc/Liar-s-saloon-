@@ -257,4 +257,142 @@ const foire = {
   },
 };
 
-export const DECORS = { prairie, ruines, foire };
+/* ------------------------------------------------------------------ */
+/* La Baie des Corsaires                                                */
+/* ------------------------------------------------------------------ */
+
+const crique = {
+  chemin: [[-19, -9], [-10, -13], [-2, -8], [6, -13], [17, -11], [21, -2], [15, 4], [19, 11], [8, 13], [2, 6], [-6, 12], [-17, 11], [-21, 2]],
+  fond: 0x7fd6ff, ciel: 0xd6f4ff, sol: 0xe8cf8a, chemin3d: 0x9a6b3a,
+  construire(monde, { THREE, cases, graine }) {
+    const { R, mat, poser, place, libre } = atelier(THREE, monde, cases, graine);
+    // L'île de sable au milieu de la mer, qui ondule.
+    const mer = new THREE.Mesh(new THREE.CircleGeometry(90, 64), mat(0x2aa7d8, { roughness: 0.15, metalness: 0.1 }));
+    mer.rotation.x = -Math.PI / 2; mer.position.y = -0.35; monde.add(mer);
+    const ile = new THREE.Mesh(new THREE.CylinderGeometry(30, 33, 0.6, 48), mat(0xf0d68f, { roughness: 1 }));
+    ile.scale.z = 0.72; ile.position.y = -0.38; ile.receiveShadow = true; monde.add(ile);
+    const ecume = new THREE.Mesh(new THREE.TorusGeometry(31.5, 0.5, 6, 64), mat(0xffffff, { roughness: 0.4 }));
+    ecume.rotation.x = Math.PI / 2; ecume.scale.y = 0.72; ecume.position.y = -0.25; monde.add(ecume);
+    const anim = [(dt, t) => { mer.position.y = -0.35 + Math.sin(t * 0.8) * 0.06; ecume.scale.x = 1 + Math.sin(t * 0.8) * 0.01; }];
+    // Le galion échoué, penché, au centre.
+    const galion = new THREE.Group(); galion.position.set(1, 0, 0); galion.rotation.set(0.08, 0.5, 0.12); monde.add(galion);
+    const coque = new THREE.Mesh(new THREE.BoxGeometry(8, 2.2, 3), mat(0x7a4a22)); coque.position.y = 1; coque.castShadow = true; galion.add(coque);
+    const proue = new THREE.Mesh(new THREE.ConeGeometry(1.5, 2.4, 4), mat(0x7a4a22)); proue.rotation.z = -Math.PI / 2; proue.rotation.x = Math.PI / 4; proue.position.set(5.1, 1, 0); galion.add(proue);
+    const pont = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.2, 2.7), mat(0xb5803a)); pont.position.y = 2.15; galion.add(pont);
+    const chateau = new THREE.Mesh(new THREE.BoxGeometry(2, 1.4, 2.8), mat(0x6a3a1a)); chateau.position.set(-3, 2.9, 0); galion.add(chateau);
+    const voiles = [];
+    for (const [x, h] of [[-0.8, 6.5], [2.2, 5.4]]) {
+      const mat_ = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, h, 8), mat(0x5a3a1a)); mat_.position.set(x, 2.2 + h / 2, 0); galion.add(mat_);
+      const voile = new THREE.Mesh(new THREE.BoxGeometry(0.08, h * 0.5, 2.6), mat(0xf6efe0));
+      voile.position.set(x + 0.2, 2.2 + h * 0.6, 0); voile.castShadow = true; galion.add(voile); voiles.push(voile);
+    }
+    const drapeau = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.7, 1.1), mat(0x1b1b1b)); drapeau.position.set(-0.8, 9.1, 0.55); galion.add(drapeau);
+    anim.push((dt, t) => { voiles.forEach((v, k) => { v.scale.z = 1 + Math.sin(t * 1.3 + k) * 0.05; }); drapeau.rotation.y = Math.sin(t * 3) * 0.3; });
+    // Des palmiers penchés.
+    const palmier = (x, z) => {
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = R() * 6; monde.add(g);
+      let y = 0, dx = 0;
+      for (let k = 0; k < 7; k++) {
+        const s = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.24, 0.8, 8), mat(0xa0703a)); s.position.set(dx, y + 0.4, 0); s.castShadow = true; g.add(s);
+        y += 0.72; dx += 0.1 * k;
+      }
+      for (let k = 0; k < 7; k++) {
+        const p = new THREE.Mesh(new THREE.ConeGeometry(0.3, 2.6, 4), mat(0x3aa83a)); p.position.set(dx, y, 0);
+        p.rotation.set(0, (k / 7) * Math.PI * 2, 1.9); p.translateY(1.2); p.castShadow = true; g.add(p);
+      }
+      for (let k = 0; k < 3; k++) poser(new THREE.SphereGeometry(0.2, 8, 6), mat(0x7a4a22), x + dx * Math.cos(-g.rotation.y) + (R() - 0.5) * 0.4, y - 0.3, z + dx * Math.sin(-g.rotation.y) + (R() - 0.5) * 0.4, false);
+    };
+    for (let k = 0; k < 22; k++) { const q = place(2.2, 26, 18); if (q) palmier(...q); }
+    // Des coffres au trésor ouverts (pièces qui brillent), des tonneaux, des rochers.
+    for (let k = 0; k < 6; k++) {
+      const q = place(1.6, 24, 16); if (!q) continue;
+      const c = poser(new THREE.BoxGeometry(1.2, 0.7, 0.8), mat(0x8a5a2b), q[0], 0.35, q[1]); c.rotation.y = R() * 3;
+      const couvercle = poser(new THREE.BoxGeometry(1.2, 0.12, 0.8), mat(0x6a3a1a), q[0], 0.95, q[1] - 0.3, false); couvercle.rotation.set(-1.1, c.rotation.y, 0);
+      poser(new THREE.CylinderGeometry(0.5, 0.5, 0.15, 12), mat(0xffc83d, { emissive: 0xffb000, emissiveIntensity: 0.6, metalness: 0.7, roughness: 0.3 }), q[0], 0.72, q[1], false);
+    }
+    for (let k = 0; k < 14; k++) { const q = place(1.2, 26, 18); if (q) poser(new THREE.CylinderGeometry(0.4, 0.4, 0.9, 12), mat(0x9a6b3a), q[0], 0.45, q[1]); }
+    for (let k = 0; k < 18; k++) { const q = place(1.4, 30, 21); if (!q) continue; const r = poser(new THREE.DodecahedronGeometry(0.6 + R() * 0.8), mat(0x8a8a80), q[0], 0.2, q[1]); r.scale.y = 0.6; }
+    // Une mouette ou deux qui tournent.
+    const mouettes = [];
+    for (let k = 0; k < 3; k++) {
+      const m = new THREE.Group();
+      for (const s of [-1, 1]) { const aile = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.05, 0.25), mat(0xffffff)); aile.position.x = s * 0.4; m.add(aile); }
+      monde.add(m); mouettes.push(m);
+    }
+    anim.push((dt, t) => mouettes.forEach((m, k) => { const a = t * 0.3 + k * 2; m.position.set(Math.cos(a) * (14 + k * 4), 9 + k, Math.sin(a) * (10 + k * 3)); m.rotation.y = -a; m.children.forEach((c, s) => { c.rotation.z = (s ? -1 : 1) * Math.sin(t * 6 + k) * 0.4; }); }));
+    return (dt, t) => anim.forEach((f) => f(dt, t));
+  },
+};
+
+/* ------------------------------------------------------------------ */
+/* La Cité des Engrenages (au crépuscule)                               */
+/* ------------------------------------------------------------------ */
+
+const engrenages = {
+  chemin: [[-20, -12], [-8, -12], [-8, -4], [2, -4], [2, -12], [20, -12], [20, -2], [12, -2], [12, 6], [20, 6], [20, 12], [-4, 12], [-4, 4], [-20, 4]],
+  fond: 0xf6b07a, ciel: 0xfff0dc, sol: 0x9a8a80, soleil: 0xffe0b8, chemin3d: 0xf0dcb8,
+  construire(monde, { THREE, cases, graine }) {
+    const { R, mat, poser, place, sol, libre } = atelier(THREE, monde, cases, graine);
+    sol(0xa8a8b0);
+    const anim = [];
+    const cuivre = mat(0xc8813a, { metalness: 0.7, roughness: 0.35 });
+    const fer = mat(0x7a8088, { metalness: 0.6, roughness: 0.45 });
+    // Des roues dentées géantes qui tournent, dressées.
+    const roueDentee = (r, m) => {
+      const g = new THREE.Group();
+      const disque = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.5, 32), m); disque.rotation.x = Math.PI / 2; disque.castShadow = true; g.add(disque);
+      const n = Math.round(r * 6);
+      for (let k = 0; k < n; k++) {
+        const a = (k / n) * Math.PI * 2;
+        const dent = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), m); dent.position.set(Math.cos(a) * (r + 0.2), Math.sin(a) * (r + 0.2), 0); dent.rotation.z = a; g.add(dent);
+      }
+      const moyeu = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.25, r * 0.25, 0.7, 16), fer); moyeu.rotation.x = Math.PI / 2; g.add(moyeu);
+      return g;
+    };
+    const geantes = [[-6, 6.5, -18, 6, 0.2], [5.4, 4.4, -18, 4, -0.3], [14, 3.2, -17, 3, 0.4], [-16, 4, -17, 4, -0.25]];
+    for (const [x, y, z, r, v] of geantes) {
+      const g = roueDentee(r, (x + z) % 2 ? cuivre : fer); g.position.set(x, y, z); monde.add(g);
+      anim.push((dt) => { g.rotation.z += dt * v; });
+    }
+    // Des usines : murs de briques, cheminées qui fument.
+    const fumees = [];
+    const usine = (x, z) => {
+      const l = 3 + R() * 2, h = 2.5 + R() * 2.5;
+      poser(new THREE.BoxGeometry(l, h, 3), mat([0x9a4a3a, 0x8a3a2a, 0xa85a42][Math.floor(R() * 3)]), x, h / 2, z);
+      poser(new THREE.BoxGeometry(l + 0.3, 0.3, 3.3), fer, x, h + 0.15, z, false);
+      for (let k = 0; k < 2; k++) poser(new THREE.BoxGeometry(0.6, 0.6, 0.05), mat(0xffd27a, { emissive: 0xffa83a, emissiveIntensity: 1.2 }), x - l / 4 + k * (l / 2), h * 0.6, z + 1.53, false);
+      const ch = poser(new THREE.CylinderGeometry(0.3, 0.4, 3, 10), mat(0x5a3a32), x + l / 3, h + 1.5, z);
+      for (let k = 0; k < 3; k++) {
+        const f = new THREE.Mesh(new THREE.SphereGeometry(0.5, 8, 6), new THREE.MeshStandardMaterial({ color: 0xdddddd, transparent: true, opacity: 0.6, roughness: 1 }));
+        monde.add(f); fumees.push([f, ch.position.x, ch.position.y + 1.5, ch.position.z, k / 3]);
+      }
+    };
+    for (let k = 0; k < 10; k++) { const q = place(3.2, 30, 20); if (q) usine(...q); }
+    anim.push((dt, t) => fumees.forEach(([f, x, y, z, d]) => { const u = (t * 0.25 + d) % 1; f.position.set(x + u * 1.5, y + u * 4, z); f.scale.setScalar(0.6 + u * 1.6); f.material.opacity = 0.6 * (1 - u); }));
+    // Des tuyaux de cuivre qui courent au sol, des petites roues qui tournent, des caisses.
+    for (let k = 0; k < 12; k++) {
+      const q = place(1.4, 28, 19); if (!q) continue;
+      const t = poser(new THREE.CylinderGeometry(0.22, 0.22, 3 + R() * 3, 10), cuivre, q[0], 0.3, q[1]); t.rotation.set(Math.PI / 2, 0, R() * 3);
+    }
+    for (let k = 0; k < 8; k++) {
+      const q = place(1.6, 28, 19); if (!q) continue;
+      const g = roueDentee(0.8, R() < 0.5 ? cuivre : fer); g.position.set(q[0], 1.1, q[1]); g.rotation.y = R() * 3; monde.add(g);
+      const v = (R() < 0.5 ? -1 : 1) * (0.8 + R());
+      anim.push((dt) => { g.rotateZ(dt * v); });
+    }
+    for (let k = 0; k < 14; k++) { const q = place(1.1, 28, 19); if (q) { const c = poser(new THREE.BoxGeometry(0.9, 0.9, 0.9), mat(0xb08a5a), q[0], 0.45, q[1]); c.rotation.y = R() * 3; } }
+    // Des réverbères à gaz le long du chemin.
+    cases.forEach((c, i) => {
+      if (i % 5) return;
+      const suiv = cases[(i + 1) % cases.length];
+      const nx = -(suiv.z - c.z), nz = suiv.x - c.x, l = Math.hypot(nx, nz) || 1;
+      const x = c.x + (nx / l) * 2.2, z = c.z + (nz / l) * 2.2;
+      if (!libre(x, z, 1.1)) return;
+      poser(new THREE.CylinderGeometry(0.07, 0.1, 2.6, 6), fer, x, 1.3, z, false);
+      poser(new THREE.BoxGeometry(0.35, 0.45, 0.35), mat(0xffe0a0, { emissive: 0xffb050, emissiveIntensity: 1.4 }), x, 2.75, z, false);
+    });
+    return (dt, t) => anim.forEach((f) => f(dt, t));
+  },
+};
+
+export const DECORS = { prairie, ruines, foire, crique, engrenages };

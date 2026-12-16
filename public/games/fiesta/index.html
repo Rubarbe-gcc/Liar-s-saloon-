@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1b0f3a">
-<meta name="description" content="FIESTA — le jeu de plateau à mini-jeux. Jusqu’à 4 joueurs sur le même téléphone, des pièces, des étoiles, trois cartes en 3D et 25 mini-jeux, dont des jeux d’équipe et des 1 contre tous.">
+<meta name="description" content="FIESTA — le jeu de plateau à mini-jeux. Jusqu’à 4 joueurs sur le même téléphone, des pièces, des étoiles, cinq plateaux en 3D, 20 personnages et 25 mini-jeux, dont des jeux d’équipe et des 1 contre tous.">
 <title>Fiesta</title>
 <link rel="icon" href="/games/fiesta/icons/icon-192.png">
 <link rel="manifest" href="/games/fiesta/manifest.webmanifest">
@@ -45,12 +45,13 @@
     <h2>Qui joue ?</h2>
     <p class="sous">De 2 à 4 joueurs. Les humains se passent le téléphone pour les mini-jeux.</p>
     <div class="places" id="places"></div>
+    <div class="galerie" id="galerie"></div>
+    <h3 class="titre-choix">Le plateau</h3>
+    <div class="cartes-choix" id="cartes-choix"></div>
+    <input type="hidden" id="in-carte" value="prairie">
     <div class="reglages">
       <label>Ordinateurs
         <select id="in-niveau"><option value="facile">Facile</option><option value="normal" selected>Normal</option><option value="expert">Expert</option></select>
-      </label>
-      <label>Carte
-        <select id="in-carte"><option value="prairie">🌻 Prairie des Moulins</option><option value="ruines">🗿 Ruines de Jade</option><option value="foire">🎡 Foire aux Lanternes</option><option value="hasard">🎲 Au hasard</option></select>
       </label>
       <label>Durée
         <select id="in-longueur"><option value="courte">Court (10 tours)</option><option value="normale" selected>Normal (15 tours)</option><option value="longue">Long (20 tours)</option></select>
@@ -87,7 +88,7 @@
           <select id="en-niveau"><option value="facile">Facile</option><option value="normal">Normal</option><option value="expert">Expert</option></select>
         </label>
         <label>Carte
-          <select id="en-carte"><option value="prairie">🌻 Prairie des Moulins</option><option value="ruines">🗿 Ruines de Jade</option><option value="foire">🎡 Foire aux Lanternes</option><option value="hasard">🎲 Au hasard</option></select>
+          <select id="en-carte"><option value="prairie">🌻 Prairie des Moulins</option><option value="ruines">🗿 Ruines de Jade</option><option value="foire">🎡 Foire aux Lanternes</option><option value="crique">🏴‍☠️ Baie des Corsaires</option><option value="engrenages">⚙️ Cité des Engrenages</option><option value="hasard">🎲 Au hasard</option></select>
         </label>
         <label>Durée
           <select id="en-longueur"><option value="courte">Court (10 tours)</option><option value="normale">Normal (15 tours)</option><option value="longue">Long (20 tours)</option></select>

@@ -7,6 +7,8 @@
 
 import * as THREE from '../../../../vendor/three/three.module.min.js';
 
+import { persoDe } from '../../../../shared/fiesta/persos.js';
+
 export { THREE };
 
 function toile(taille, dessin) {
@@ -33,20 +35,139 @@ export function texteEmoji(texte, taille = 128) {
 
 /** Un personnage : `g` (le groupe à déplacer), `corps` (à pencher), `tete`. */
 export function personnage(avatar, couleur = '#ffffff') {
+  return figurine(avatar, couleur);
+}
+
+/** L'accessoire d'un personnage (voir shared/fiesta/persos.js), posé sur son corps. */
+function accessoire(corps, acc, c) {
+  const m = new THREE.MeshStandardMaterial({ color: new THREE.Color(c), roughness: 0.5 });
+  const fonce = new THREE.MeshStandardMaterial({ color: new THREE.Color(c).multiplyScalar(0.7), roughness: 0.5 });
+  const or = new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.7, roughness: 0.3 });
+  const mesh = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => {
+    const o = new THREE.Mesh(geo, mat);
+    o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true;
+    corps.add(o);
+    return o;
+  };
+  const noeud = (y, z, s = 1) => {
+    mesh(new THREE.ConeGeometry(0.13 * s, 0.26 * s, 12), m, -0.14 * s, y, z, 0, 0, -Math.PI / 2);
+    mesh(new THREE.ConeGeometry(0.13 * s, 0.26 * s, 12), m, 0.14 * s, y, z, 0, 0, Math.PI / 2);
+    mesh(new THREE.SphereGeometry(0.07 * s, 10, 8), fonce, 0, y, z + 0.02);
+  };
+  switch (acc) {
+    case 'echarpe':
+      mesh(new THREE.TorusGeometry(0.3, 0.09, 10, 24), m, 0, 1.02, 0, Math.PI / 2);
+      mesh(new THREE.BoxGeometry(0.16, 0.42, 0.07), m, 0.16, 0.82, 0.3, 0.2, 0, 0.15);
+      break;
+    case 'bandeau': case 'karate':
+      mesh(new THREE.TorusGeometry(0.5, 0.06, 8, 28), m, 0, 1.78, 0, Math.PI / 2 - 0.12);
+      mesh(new THREE.BoxGeometry(0.08, 0.36, 0.05), m, 0.22, 1.6, -0.48, 0.3, 0, 0.5);
+      if (acc === 'karate') mesh(new THREE.TorusGeometry(0.34, 0.05, 8, 24), new THREE.MeshStandardMaterial({ color: 0x1b1b1b }), 0, 0.5, 0, Math.PI / 2);
+      break;
+    case 'paille':
+      mesh(new THREE.CylinderGeometry(0.72, 0.74, 0.05, 28), m, 0, 2.02, 0, -0.1);
+      mesh(new THREE.CylinderGeometry(0.36, 0.4, 0.3, 24), m, 0, 2.18, -0.02, -0.1);
+      mesh(new THREE.CylinderGeometry(0.405, 0.405, 0.08, 24), new THREE.MeshStandardMaterial({ color: 0xe8364f }), 0, 2.08, -0.01, -0.1);
+      break;
+    case 'lunettes':
+      for (const s of [-1, 1]) mesh(new THREE.TorusGeometry(0.15, 0.035, 8, 20), m, s * 0.2, 1.62, 0.56);
+      mesh(new THREE.BoxGeometry(0.12, 0.03, 0.03), m, 0, 1.64, 0.56);
+      break;
+    case 'cape': {
+      const cape = mesh(new THREE.CylinderGeometry(0.34, 0.62, 1.05, 20, 1, true, Math.PI * 0.6, Math.PI * 0.8), new THREE.MeshStandardMaterial({ color: new THREE.Color(c), roughness: 0.6, side: THREE.DoubleSide }), 0, 0.62, -0.04);
+      cape.rotation.y = Math.PI;
+      mesh(new THREE.TorusGeometry(0.3, 0.05, 8, 20), or, 0, 1.08, 0, Math.PI / 2);
+      break;
+    }
+    case 'noeud': noeud(1.02, 0.3); break;
+    case 'ruban': noeud(2.12, 0, 1.6); break;
+    case 'casquette':
+      mesh(new THREE.SphereGeometry(0.46, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 1.86, 0, -0.15);
+      mesh(new THREE.BoxGeometry(0.5, 0.04, 0.42), fonce, 0, 1.88, 0.52, -0.15);
+      break;
+    case 'couronne': {
+      mesh(new THREE.CylinderGeometry(0.34, 0.3, 0.2, 20, 1, true), new THREE.MeshStandardMaterial({ color: 0xffc83d, metalness: 0.7, roughness: 0.3, side: THREE.DoubleSide }), 0, 2.12, 0);
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2;
+        mesh(new THREE.ConeGeometry(0.07, 0.2, 6), or, Math.cos(a) * 0.32, 2.3, Math.sin(a) * 0.32);
+      }
+      mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshStandardMaterial({ color: 0xe8364f, emissive: 0x6a0010 }), 0, 2.13, 0.33);
+      break;
+    }
+    case 'casque':
+      mesh(new THREE.TorusGeometry(0.56, 0.05, 8, 24, Math.PI), fonce, 0, 1.6, 0, 0, 0, 0);
+      for (const s of [-1, 1]) mesh(new THREE.CylinderGeometry(0.17, 0.17, 0.14, 16), m, s * 0.56, 1.58, 0, 0, 0, Math.PI / 2);
+      break;
+    case 'bulle':
+      mesh(new THREE.SphereGeometry(0.72, 24, 16), new THREE.MeshStandardMaterial({ color: new THREE.Color(c), transparent: true, opacity: 0.25, roughness: 0.05, metalness: 0.2, depthWrite: false }), 0, 1.58, 0);
+      mesh(new THREE.TorusGeometry(0.42, 0.06, 8, 24), new THREE.MeshStandardMaterial({ color: 0xb8c0c8, metalness: 0.7, roughness: 0.3 }), 0, 1.0, 0, Math.PI / 2);
+      break;
+    case 'melon':
+      mesh(new THREE.SphereGeometry(0.33, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), m, 0, 2.02, 0);
+      mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 24), m, 0, 2.03, 0);
+      mesh(new THREE.CylinderGeometry(0.335, 0.335, 0.07, 24), new THREE.MeshStandardMaterial({ color: 0xe8364f }), 0, 2.08, 0);
+      break;
+    case 'ailes':
+      for (const s of [-1, 1]) {
+        const a = mesh(new THREE.SphereGeometry(0.4, 14, 10), new THREE.MeshStandardMaterial({ color: new THREE.Color(c), roughness: 0.4, transparent: true, opacity: 0.85 }), s * 0.42, 0.95, -0.28, 0, s * 0.5, s * 0.5);
+        a.scale.set(1, 0.6, 0.12);
+      }
+      break;
+    case 'jetpack':
+      for (const s of [-1, 1]) {
+        mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.62, 14), new THREE.MeshStandardMaterial({ color: 0xb8c0c8, metalness: 0.7, roughness: 0.3 }), s * 0.17, 0.78, -0.36);
+        mesh(new THREE.ConeGeometry(0.11, 0.3, 12), new THREE.MeshBasicMaterial({ color: new THREE.Color(c) }), s * 0.17, 0.32, -0.36, Math.PI);
+      }
+      break;
+    case 'sac':
+      mesh(new THREE.BoxGeometry(0.5, 0.56, 0.28), m, 0, 0.76, -0.38);
+      mesh(new THREE.BoxGeometry(0.4, 0.2, 0.06), fonce, 0, 0.62, -0.53);
+      break;
+    case 'bonnet':
+      mesh(new THREE.ConeGeometry(0.44, 0.62, 20), m, 0, 2.18, -0.04, -0.15);
+      mesh(new THREE.TorusGeometry(0.42, 0.08, 8, 24), new THREE.MeshStandardMaterial({ color: 0xffffff }), 0, 1.9, 0, Math.PI / 2 - 0.15);
+      mesh(new THREE.SphereGeometry(0.13, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff }), 0, 2.5, -0.09);
+      break;
+    default: break;
+  }
+}
+
+/**
+ * Le personnage en pied : socle à la couleur du joueur (pour le reconnaître),
+ * corps et ventre aux couleurs du personnage, petits bras et pieds, la tête
+ * (son avatar) et son accessoire. `{ g, corps, tete }`.
+ */
+export function figurine(avatar, couleur = '#ffffff') {
+  const P = persoDe(avatar, couleur);
   const g = new THREE.Group();
-  const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(couleur), roughness: 0.45 });
-  const socle = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.16, 24), mat);
+  const matJoueur = new THREE.MeshStandardMaterial({ color: new THREE.Color(couleur), roughness: 0.45 });
+  const matCorps = new THREE.MeshStandardMaterial({ color: new THREE.Color(P.corps), roughness: 0.5 });
+  const matVentre = new THREE.MeshStandardMaterial({ color: new THREE.Color(P.ventre), roughness: 0.6 });
+  const socle = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.16, 24), matJoueur);
   socle.position.y = 0.08;
   const corps = new THREE.Group();
-  const buste = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.45, 6, 14), mat);
+  const buste = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.45, 6, 14), matCorps);
   buste.position.y = 0.62;
+  const ventre = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), matVentre);
+  ventre.scale.set(0.9, 1.1, 0.45);
+  ventre.position.set(0, 0.6, 0.2);
+  corps.add(buste, ventre);
+  for (const s of [-1, 1]) {
+    const bras = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.26, 4, 8), matCorps);
+    bras.position.set(s * 0.36, 0.72, 0.02); bras.rotation.z = s * 0.5;
+    const pied = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), matCorps);
+    pied.scale.set(1, 0.6, 1.4); pied.position.set(s * 0.15, 0.2, 0.08);
+    bras.castShadow = pied.castShadow = true;
+    corps.add(bras, pied);
+  }
   const tete = new THREE.Sprite(new THREE.SpriteMaterial({ map: texteEmoji(avatar), transparent: true }));
   tete.scale.set(1.25, 1.25, 1);
   tete.position.y = 1.55;
   socle.castShadow = buste.castShadow = true;
-  corps.add(buste, tete);
+  corps.add(tete);
+  if (P.acc) accessoire(corps, P.acc, P.accC);
   g.add(socle, corps);
-  return { g, corps, tete };
+  return { g, corps, tete, socle };
 }
 
 /**

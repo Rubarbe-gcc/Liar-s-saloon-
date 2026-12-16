@@ -13,9 +13,10 @@
  */
 
 import * as THREE from '../../../vendor/three/three.module.min.js';
-import { CASES, PRIX_ETOILE, CARTES } from '../../../shared/fiesta/partie.js';
+import { CASES, PRIX_ETOILE, CARTES, construirePlateau } from '../../../shared/fiesta/partie.js';
 import * as P2 from './plateau.js';
 import { DECORS } from './decors3d.js';
+import { figurine } from './jeux/scene3d.js';
 
 const $ = (id) => document.getElementById(id);
 const COULEUR_CASE = { depart: 0xffffff, bleue: 0x3f8cff, rouge: 0xff4d5e, chance: 0x3ecf6e, objet: 0xff7ab8, boutique: 0xffc83d, orage: 0x6a4c93 };
@@ -182,26 +183,17 @@ function construire(p, hote) {
 
 /** Un pion : un socle à sa couleur, un petit corps, et sa tête (l'avatar). */
 function creerPion(j) {
-  const g = new THREE.Group();
   const couleur = new THREE.Color(j.couleur || '#ffffff');
-  const mat = new THREE.MeshStandardMaterial({ color: couleur, roughness: 0.45 });
-  const socle = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.16, 24), mat);
-  socle.position.y = 0.08;
-  const corps = new THREE.Mesh(new THREE.CapsuleGeometry(0.3, 0.45, 6, 14), mat);
-  corps.position.y = 0.62;
-  socle.castShadow = corps.castShadow = true;
-  const tete = new THREE.Sprite(new THREE.SpriteMaterial({ map: texteEmoji(j.avatar), depthWrite: true, transparent: true }));
-  tete.scale.set(1.25, 1.25, 1);
-  tete.position.y = 1.55;
+  const { g } = figurine(j.avatar, j.couleur || '#ffffff');
   const anneau = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.07, 8, 40), new THREE.MeshBasicMaterial({ color: couleur }));
   anneau.rotation.x = Math.PI / 2;
   anneau.position.y = 0.05;
   anneau.visible = false;
   const fleche = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.4, 4), new THREE.MeshBasicMaterial({ color: couleur }));
   fleche.rotation.x = Math.PI;
-  fleche.position.y = 2.55;
+  fleche.position.y = 2.9;
   fleche.visible = false;
-  g.add(socle, corps, tete, anneau, fleche);
+  g.add(anneau, fleche);
   return { g, anneau, fleche, depart: new THREE.Vector3(), arrivee: new THREE.Vector3(), t: 1, saut: 0, case: -1 };
 }
 
@@ -363,4 +355,37 @@ export function marquerActif(i) {
 export function viserCase(c) {
   if (sans3D) { P2.viserCase(c); return; }
   if (R) R.vise = { c, t: 1.2 };
+}
+
+/**
+ * L'aperçu d'une carte, pour l'écran de choix : le plateau vu d'en haut, rendu
+ * une fois dans une image (data URL). null sans WebGL.
+ */
+const apercus = new Map();
+export function apercu(carte, W = 520, H = 320) {
+  const k = `${carte}|${W}x${H}`;
+  if (apercus.has(k)) return apercus.get(k);
+  if (!webglOk() || !DECORS[carte]) return null;
+  const p = { carte, cases: construirePlateau({ alea: 7 }) };
+  const e = construire(p, document.createElement('div'));
+  let url = null;
+  try {
+    e.renderer.setPixelRatio(1);
+    e.renderer.setSize(W, H, false);
+    e.camera.aspect = W / H;
+    e.camera.updateProjectionMatrix();
+    e.camera.position.set(e.centre.x, 36, e.centre.z + 27);
+    e.camera.lookAt(e.centre.x, 0, e.centre.z + 1);
+    const bleue = p.cases.findIndex((t, i) => t === 'bleue' && i > 8);
+    e.etoile.position.copy(e.cases[Math.max(0, bleue)]).add(new THREE.Vector3(0, 2, 0));
+    e.anime?.(0.016, 1);
+    e.renderer.render(e.scene, e.camera);
+    url = e.renderer.domElement.toDataURL('image/jpeg', 0.85);
+  } finally {
+    e.scene.traverse((o) => { o.geometry?.dispose?.(); });
+    e.renderer.dispose();
+    e.renderer.forceContextLoss?.();
+  }
+  apercus.set(k, url);
+  return url;
 }

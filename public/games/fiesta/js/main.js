@@ -14,6 +14,8 @@
 import * as P from '../../../shared/fiesta/partie.js';
 import { MINIJEUX, MINIJEU, meilleur, uniteDe } from '../../../shared/fiesta/minijeux.js';
 import * as PL from './plateau3d.js';
+import { PERSOS, persoDe } from '../../../shared/fiesta/persos.js';
+import { portrait } from './portraits.js';
 import { son, estMuet, basculerSon, attendre } from './jeux/outils.js';
 import { installerMusique } from '../../../shared/musique.js';
 import * as succes from '../../../shared/succes.js';
@@ -176,22 +178,74 @@ function placesParDefaut() {
   ];
 }
 
+/** La place dont on choisit le personnage dans la galerie. */
+let placeActive = 0;
+
+/** Remplit, une par une sans figer l'écran, les images 3D en attente (portraits, aperçus). */
+let fileImages = null;
+function remplirImages() {
+  if (fileImages) return;
+  fileImages = setTimeout(function suivante() {
+    const img = document.querySelector('#s-config img[data-attente]');
+    if (!img) { fileImages = null; return; }
+    const d = img.dataset;
+    const url = d.carte ? PL.apercu(d.carte) : portrait(d.av, { couleur: d.c, cadre: d.cadre });
+    img.removeAttribute('data-attente');
+    if (url) { img.src = url; img.classList.add('pret'); } else img.classList.add('sans');
+    fileImages = setTimeout(suivante, 0);
+  }, 30);
+}
+const imgPerso = (av, couleur, cadre) => `<img alt="" data-attente data-av="${av}" data-c="${couleur}" data-cadre="${cadre}"><span class="emoji-secours">${av}</span>`;
+
+function rendreGalerie() {
+  const prises = new Map(places.map((pl, i) => [pl.type === 'vide' ? null : pl.avatar, i]));
+  $('galerie').innerHTML = PERSOS.map((x) => {
+    const i = prises.get(x.av);
+    return `<button type="button" class="tuile${i !== undefined ? ' prise' : ''}" data-av="${x.av}" style="--fc:${x.corps}${i !== undefined ? `;--pc:${P.COULEURS[i]}` : ''}" title="${esc(x.nom)} — ${esc(x.devise)}">
+      ${imgPerso(x.av, '#ffffff', 'buste')}<small>${esc(x.nom)}</small>${i !== undefined ? `<b class="num">${i + 1}</b>` : ''}</button>`;
+  }).join('') + '<button type="button" class="tuile hasard" data-av="hasard" title="Un personnage au hasard"><span class="emoji-secours" style="display:block">🎲</span><small>Au hasard</small></button>';
+  remplirImages();
+}
+
+function rendreCartesChoix() {
+  const choix = $('in-carte').value;
+  $('cartes-choix').innerHTML = Object.entries(P.CARTES).map(([id, c], k) => `<button type="button" class="carte-choix${id === choix ? ' on' : ''}" data-carte="${id}">
+      <img alt="" data-attente data-carte="${id}"><span class="emoji-secours">${c.glyphe}</span>
+      <span class="num">${k + 1}</span><b>${esc(c.nom)}</b><small>${esc(c.texte || '')}</small></button>`).join('')
+    + `<button type="button" class="carte-choix hasard${choix === 'hasard' ? ' on' : ''}" data-carte="hasard"><span class="mystere">?</span><b>Au hasard</b><small>Le plateau sera tiré au sort.</small></button>`;
+  remplirImages();
+}
+
 function rendrePlaces() {
-  $('places').innerHTML = places.map((pl, i) => `<div class="place${pl.type === 'vide' ? ' vide' : ''}" style="--pc:${P.COULEURS[i]}" data-i="${i}">
-    <button class="av" data-avatar="${i}" title="Changer d’avatar">${pl.avatar}</button>
+  if (places[placeActive]?.type === 'vide') placeActive = Math.max(0, places.findIndex((x) => x.type !== 'vide'));
+  $('places').innerHTML = places.map((pl, i) => {
+    const perso = persoDe(pl.avatar);
+    return `<div class="place${pl.type === 'vide' ? ' vide' : ''}${i === placeActive ? ' active' : ''}" style="--pc:${P.COULEURS[i]}" data-i="${i}">
+    <span class="num">J${i + 1}</span>
+    <button class="av grand" data-avatar="${i}" title="Choisir ce joueur, puis un personnage en dessous">
+      ${pl.type === 'vide' ? '<span class="emoji-secours" style="display:block">＋</span>' : imgPerso(pl.avatar, P.COULEURS[i], 'pied')}
+    </button>
+    <b class="nom-perso">${pl.type === 'vide' ? 'Place libre' : esc(perso.nom || pl.avatar)}</b>
     <div class="types">
       <button data-type="humain" class="${pl.type === 'humain' ? 'on' : ''}">👤 Humain</button>
       <button data-type="ordi" class="${pl.type === 'ordi' ? 'on' : ''}">🤖 Ordi</button>
       <button data-type="vide" class="${pl.type === 'vide' ? 'on' : ''}">—</button>
     </div>
-    ${pl.type === 'vide' ? '<span class="sous" style="margin:0">Place libre</span>'
-      : `<input value="${esc(pl.nom)}" maxlength="12" data-nom="${i}" ${pl.type === 'ordi' ? 'readonly' : ''}>`}
-  </div>`).join('');
+    ${pl.type === 'vide' ? ''
+      : `<input value="${esc(pl.type === 'ordi' ? `🤖 ${perso.nom || pl.nom}` : pl.nom)}" maxlength="12" data-nom="${i}" ${pl.type === 'ordi' ? 'readonly' : ''}>`}
+  </div>`;
+  }).join('');
+  rendreGalerie();
+  remplirImages();
 }
 
 function ouvrirConfig() {
   places = lire(CLE_PLACES, null) || placesParDefaut();
+  // Un avatar d'une ancienne version qui n'est plus dans la galerie : on en prend un libre.
+  for (const pl of places) if (!P.AVATARS.includes(pl.avatar)) pl.avatar = P.AVATARS.find((a) => !places.some((x) => x.avatar === a));
+  placeActive = Math.max(0, places.findIndex((x) => x.type === 'humain'));
   rendrePlaces();
+  rendreCartesChoix();
   aller('s-config');
 }
 
@@ -203,7 +257,7 @@ function lancerPartie() {
   let n = 0;
   p = P.creerPartie({
     joueurs: joueurs.map((pl) => ({
-      nom: pl.type === 'ordi' ? P.NOMS_ORDI[n++ % P.NOMS_ORDI.length] : pl.nom.trim() || 'Joueur',
+      nom: pl.type === 'ordi' ? persoDe(pl.avatar).nom || P.NOMS_ORDI[n++ % P.NOMS_ORDI.length] : pl.nom.trim() || 'Joueur',
       avatar: pl.avatar,
       humain: pl.type === 'humain',
     })),
@@ -1158,16 +1212,37 @@ function brancher() {
       rendrePlaces();
       return;
     }
-    const a = e.target.closest('[data-avatar]');
-    if (a) {
-      const i = Number(a.dataset.avatar);
-      if (places[i].type === 'vide') return;
-      const pris = new Set(places.filter((_, k) => k !== i).map((x) => x.avatar));
-      let k = P.AVATARS.indexOf(places[i].avatar);
-      do { k = (k + 1) % P.AVATARS.length; } while (pris.has(P.AVATARS[k]));
-      places[i].avatar = P.AVATARS[k];
+    const a = e.target.closest('.place');
+    if (a && !e.target.closest('input')) {
+      const i = Number(a.dataset.i);
+      if (places[i].type === 'vide') { places[i].type = 'ordi'; }
+      placeActive = i;
       rendrePlaces();
     }
+  });
+  // La galerie : le personnage choisi va à la place active (échange s'il était déjà pris).
+  $('galerie').addEventListener('click', (e) => {
+    const t = e.target.closest('[data-av]');
+    if (!t || places[placeActive]?.type === 'vide') return;
+    let av = t.dataset.av;
+    if (av === 'hasard') {
+      const libres = P.AVATARS.filter((x) => !places.some((pl, k) => k !== placeActive && pl.avatar === x));
+      av = libres[Math.floor(Math.random() * libres.length)];
+    }
+    const autre = places.findIndex((pl, k) => k !== placeActive && pl.avatar === av);
+    if (autre >= 0) places[autre].avatar = places[placeActive].avatar;
+    places[placeActive].avatar = av;
+    son.tic?.();
+    // Au suivant : la prochaine place occupée.
+    const suivante = places.findIndex((pl, k) => k > placeActive && pl.type !== 'vide');
+    if (suivante >= 0) placeActive = suivante;
+    rendrePlaces();
+  });
+  $('cartes-choix').addEventListener('click', (e) => {
+    const c = e.target.closest('.carte-choix');
+    if (!c) return;
+    $('in-carte').value = c.dataset.carte;
+    for (const b of $('cartes-choix').children) b.classList.toggle('on', b === c);
   });
   $('places').addEventListener('input', (e) => {
     const n = e.target.closest('[data-nom]');
